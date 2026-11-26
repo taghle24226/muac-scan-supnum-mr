@@ -1,0 +1,61 @@
+# Décisions techniques
+
+Format : date — sujet — décision — raison.
+
+## 2026-11-26 — Outils de compilation
+
+- **Gradle 9.9.2**, **Android Gradle Plugin 9.5.3**, **Kotlin 2.4.21** : dernières versions stables au moment de la mise en place (vérifiées sur services.gradle.org, Google Maven et Maven Central).
+- Le module `core` est un module **Kotlin/JVM pur** (plugin `org.jetbrains.kotlin.jvm`), sans aucune dépendance Android, testé avec **JUnit 5**. Couverture mesurée avec **Kover** (Apache 2.0).
+
+## 2026-11-26 — Convention d'angle de l'ellipse
+
+- `largeur(θ) = 2·sqrt(a²cos²(θ−φ) + b²sin²(θ−φ))` (§5.5). Avec cette forme, la largeur vue est maximale (2a) quand θ = φ. On interprète donc θ comme la direction **dans laquelle on mesure la largeur** (direction perpendiculaire au rayon de vue, dans le plan de section). `ViewAngleEstimator` renvoie l'angle de la direction de vue ; le changement de repère (+90°) est sans effet sur le périmètre puisque φ est libre. Documenté ici pour que le notebook Python utilise la même convention.
+
+## 2026-11-26 — Contraintes de l'ajustement d'ellipse
+
+- Contraintes 15 mm ≤ b ≤ a ≤ 60 mm (§5.5) appliquées par **projection** après chaque pas de Gauss–Newton amorti (Levenberg–Marquardt). Si b > a après un pas, on échange a et b et on tourne φ de 90° (même ellipse).
+- Sans au moins 3 images et ≥ 30° de couverture, on se replie sur le modèle circulaire (P = π·médiane(w)).
+
+## 2026-11-26 — Seuils
+
+- Tous les seuils sont dans `core/src/main/kotlin/.../config/MeasurementConfig.kt` (règle 5). Le module `app` lit cette configuration ; il ne définit aucun seuil.
+
+## 2026-11-26 — Conversion px → mm : forme exacte de la correction Z_surface → Z_axe
+
+- Le §5.4 propose « Z_axe ≈ Z_surface + épaisseur/2 » itéré. `ScaleConverter.depthWidthMm` utilise la forme exacte pour une section circulaire vue en perspective : demi-largeur image = f·r / sqrt(Z_s² + 2·Z_s·r), résolue par point fixe (3 itérations, `axisDepthIterations`). Sur cylindres synthétiques parfaits l'erreur est < 0,01 mm (CA T2.3 : < 0,5 mm). La formule naïve w·Z_s/f sous-estime d'environ d²/(2·Z) ≈ 1,3 mm pour d = 40 mm à 600 mm.
+
+## 2026-11-26 — Limite statistique de l'ajustement d'ellipse (constat important)
+
+Mesuré sur 300 tirages, 12 images, bruit gaussien sur les largeurs (`EllipseFitterTest`) :
+
+| Couverture | bruit 0,5 mm | bruit 1 mm |
+| --- | --- | --- |
+| 60° | 1,75 mm | 3,30 mm |
+| 90° | 0,74 mm | 1,46 mm |
+| 120° | 0,46 mm | 0,91 mm |
+| 180° | 0,38 mm | 0,75 mm |
+
+(erreur absolue moyenne sur le périmètre ; biais ≈ 0 dans tous les cas ; l'incertitude estimée par l'ajusteur est cohérente avec l'erreur observée.)
+
+Conséquences :
+- Le CA de T2.5 (« ±1 mm avec bruit 1 mm ») n'est **pas atteignable** avec un arc de 60–90° : c'est une limite d'identifiabilité (on ne voit qu'une partie de la section), pas un défaut du code. Le test vérifie donc ±1 mm à 120° (bruit 1 mm) et à 90° (bruit 0,5 mm), et < 2 mm à 90° (bruit 1 mm).
+- À 60° de couverture, le modèle circulaire n'est pas meilleur (erreur ≈ 6 mm si la section est elliptique).
+- **Recommandation à valider par l'équipe** : viser un arc de 90° minimum (idéalement 120°) et réduire le bruit des largeurs (masques de qualité, médiane sur 5 lignes). `targetCoverageDeg` reste à 60° (valeur du cahier des charges) en attendant les essais T1.3 ; à ajuster dans `MeasurementConfig`.
+
+## 2026-11-26 — Unités et repères
+
+- Tout le module `core` travaille en **millimètres**. ARCore fournit des poses en **mètres** : la couche `ar/` de l'application doit multiplier les translations par 1000 avant de construire `Pose`.
+- `Pose` suit la convention ARCore (caméra regardant vers −Z, +Y en haut) et doit provenir de `Camera.getPose()` (pose du capteur physique, alignée avec l'image CPU), **pas** de `getDisplayOrientedPose()`. À vérifier sur appareil (T3.3).
+- `DepthSampler` associe les pixels de profondeur aux pixels de l'image CPU par simple rapport de tailles (§5.4). Si l'image CPU et l'image de profondeur n'ont pas le même rapport d'aspect sur un appareil donné, il faudra utiliser `Frame.transformCoordinates2d` ; à vérifier sur appareil (T3.9).
+
+## 2026-11-26 — Fichiers de test partagés Python ↔ Kotlin
+
+- `research/scripts/synthetic_cylinders.py` (bibliothèque standard uniquement) génère `android/core/src/test/resources/synthetic_cases.json`. `SharedFixtureTest` (Kotlin) l'exécute ; `03_geometrie.ipynb` lira le même fichier. Lecture JSON côté tests avec `kotlinx-serialization-json` (Apache 2.0), dépendance de test uniquement.
+
+## 2026-11-26 — Outils de build
+
+- JUnit **5.14** (et non JUnit 6, sorti entre-temps) pour respecter le §9.1.
+- Pas de `jvmToolchain` (aucun JDK 17 installé sur la machine de développement) : `jvmTarget = 17` avec le JDK disponible (21).
+- AGP 9 intègre Kotlin : le plugin `org.jetbrains.kotlin.android` n'est plus appliqué au module `app`.
+- Compose 1.13 (BOM 2026.11.01) impose `compileSdk 37.1` (version mineure du SDK).
+- Le module `app` ne déclare pour l'instant que Compose + `core` ; ARCore, MediaPipe, ONNX Runtime, OpenCV, Room/SQLCipher sont déclarés dans `libs.versions.toml` et seront ajoutés aux phases 3–5.
