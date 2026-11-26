@@ -19,6 +19,7 @@ data class MeasurementConfig(
     val classification: Classification = Classification(),
     val card: Card = Card(),
     val guidance: Guidance = Guidance(),
+    val objectTest: ObjectTest = ObjectTest(),
 ) {
     /** MediaPipe landmark acceptance (§5.1). */
     data class Landmarks(
@@ -65,6 +66,8 @@ data class MeasurementConfig(
         /** Valid raw depth range in millimetres (ARCore reports 0 for missing). */
         val minValidDepthMm: Int = 100,
         val maxValidDepthMm: Int = 3000,
+        /** T1.2: distance overlay uses a square window of ± this many image pixels around the centre. */
+        val centerWindowHalfPx: Double = 40.0,
     )
 
     /** Live and per-keyframe quality checks (§5.6). */
@@ -107,6 +110,8 @@ data class MeasurementConfig(
         val reducedKeyframes: Int = 6,
         /** Target processing time budget (ms). */
         val processingBudgetMs: Long = 3000,
+        /** T4.1: preferred minimum CPU image width from ARCore camera configs. */
+        val minCpuImageWidthPx: Int = 1280,
     )
 
     /** Non-linear ellipse fit (§5.5). */
@@ -168,6 +173,16 @@ data class MeasurementConfig(
         val minLivePoseFps: Double = 10.0,
         /** Haptic pulse duration at start and end of capture. */
         val hapticPulseMs: Long = 60,
+    )
+
+    /** Phase 1 "test objet" mode (T1.3). */
+    data class ObjectTest(
+        /** Depth window across the object: ± this fraction of the tapped width around the midpoint. */
+        val depthAcrossFraction: Double = 0.25,
+        /** Depth window along the object axis: ± this fraction of the tapped width. */
+        val depthAlongFraction: Double = 1.0,
+        /** Go/no-go threshold on the mean absolute perimeter error over objects (§8, T1.3). */
+        val goNoGoMaxMeanErrorMm: Double = 10.0,
     )
 
     companion object {

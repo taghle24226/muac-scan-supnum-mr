@@ -1,6 +1,7 @@
 package mr.supnum.muacscan.core.geometry
 
 import mr.supnum.muacscan.core.config.MeasurementConfig
+import mr.supnum.muacscan.core.model.Point2
 import mr.supnum.muacscan.core.util.Stats
 import kotlin.math.abs
 
@@ -22,9 +23,19 @@ data class DepthSample(val medianMm: Double, val reliablePixels: Int, val robust
  */
 class DepthSampler(private val config: MeasurementConfig.Depth, private val edgeThreshold: Double) {
 
-    fun sample(depth: DepthMap, mask: FloatMask, arm: ArmFrame, halfSpreadPx: Double): DepthSample? {
-        val sx = mask.width.toDouble() / depth.width
-        val sy = mask.height.toDouble() / depth.height
+    fun sample(depth: DepthMap, mask: FloatMask, arm: ArmFrame, halfSpreadPx: Double): DepthSample? =
+        sampleRegion(depth, mask.width, mask.height) { ix, iy ->
+            val rel = Point2(ix - arm.mid.x, iy - arm.mid.y)
+            abs(rel dot arm.axis) <= halfSpreadPx && mask.sample(ix, iy) >= edgeThreshold
+        }
+
+    /**
+     * Median of confident, valid depth pixels whose centre, mapped to camera-image coordinates
+     * (imageWidth × imageHeight), satisfies [inRegion].
+     */
+    fun sampleRegion(depth: DepthMap, imageWidth: Int, imageHeight: Int, inRegion: (Double, Double) -> Boolean): DepthSample? {
+        val sx = imageWidth.toDouble() / depth.width
+        val sy = imageHeight.toDouble() / depth.height
         val values = ArrayList<Double>()
         for (dy in 0 until depth.height) {
             val iy = (dy + 0.5) * sy
@@ -33,14 +44,15 @@ class DepthSampler(private val config: MeasurementConfig.Depth, private val edge
                 if (depth.confidence[idx] < config.minConfidence) continue
                 val z = depth.depthMm[idx]
                 if (z < config.minValidDepthMm || z > config.maxValidDepthMm) continue
-                val ix = (dx + 0.5) * sx
-                val rel = mr.supnum.muacscan.core.model.Point2(ix - arm.mid.x, iy - arm.mid.y)
-                if (abs(rel dot arm.axis) > halfSpreadPx) continue
-                if (mask.sample(ix, iy) < edgeThreshold) continue
+                if (!inRegion((dx + 0.5) * sx, iy)) continue
                 values.add(z.toDouble())
             }
         }
         if (values.isEmpty()) return null
         return DepthSample(Stats.median(values), values.size, Stats.robustSigma(values))
     }
+
+    /** Median depth in a square window of ± halfWindowPx (image pixels) around a point (T1.2). */
+    fun sampleAround(depth: DepthMap, imageWidth: Int, imageHeight: Int, center: Point2, halfWindowPx: Double): DepthSample? =
+        sampleRegion(depth, imageWidth, imageHeight) { x, y -> abs(x - center.x) <= halfWindowPx && abs(y - center.y) <= halfWindowPx }
 }
