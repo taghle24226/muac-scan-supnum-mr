@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Placeholder launcher icon: a stylised arm band. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M44,26h20v56h-20z" />
+    <path android:fillColor="#FFE53935"
+        android:pathData="M38,48h32v6h-32z" />
+    <path android:fillColor="#FFFDD835"
+        android:pathData="M38,54h32v3h-32z" />
+    <path android:fillColor="#FF43A047"
+        android:pathData="M38,57h32v3h-32z" />
+</vector>

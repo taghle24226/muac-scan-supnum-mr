@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MUAC-Scan</string>
+    <string name="placeholder_home">MUAC-Scan — prototype en cours de développement</string>
+    <string name="offline_ok">Hors ligne OK</string>
+</resources>

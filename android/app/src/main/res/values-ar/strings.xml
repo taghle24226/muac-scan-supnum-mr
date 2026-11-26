@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="placeholder_home">MUAC-Scan — نموذج أولي قيد التطوير</string>
+    <string name="offline_ok">يعمل بدون إنترنت</string>
+</resources>
