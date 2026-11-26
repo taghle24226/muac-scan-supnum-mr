@@ -1,0 +1,17 @@
+# MUAC-Scan research environment (Python 3.10+). Licences: Apache 2.0 / BSD / MIT only.
+# On Google Colab most of these are preinstalled; run: !pip install -r requirements.txt
+numpy>=1.26
+scipy>=1.11
+pandas>=2.1
+scikit-learn>=1.4
+matplotlib>=3.8
+opencv-python>=4.9          # includes the aruco module (cv2.aruco) since 4.7
+mediapipe>=0.10.14
+onnx>=1.16
+onnxruntime>=1.18
+torch>=2.2
+torchvision>=0.17
+timm>=0.9                   # required by MobileSAM's TinyViT encoder
+reportlab>=4.0              # ArUco card PDF
+# MobileSAM (Apache 2.0) is installed from source in the notebooks:
+#   pip install git+https://github.com/ChaoningZhang/MobileSAM.git
