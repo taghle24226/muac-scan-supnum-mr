@@ -468,16 +468,16 @@ Chaque tâche a un identifiant. **CA** = critère d'acceptation.
 
 ### Phase 8 — Recherche, calibration et évaluation (jours 3–4)
 
-- [ ] **T8.1** Notebook `03_geometrie.ipynb` : même algorithme qu'au §5 en Python ; comparaison avec le module Kotlin sur les mêmes sessions (écart < 0,5 mm).
-- [ ] **T8.2** Notebook `04_calibration.ipynb` : lire les sessions et les mesures au ruban ; séparer **entraînement / test** par personne (par exemple 2/3 – 1/3) ; régression linéaire → α, β ; reporter l'erreur **sur l'ensemble de test uniquement**.
-- [ ] **T8.3** Notebook `05_evaluation.ipynb` :
+- [x] **T8.1** Notebook `03_geometrie.ipynb` : même algorithme qu'au §5 en Python ; comparaison avec le module Kotlin sur les mêmes sessions (écart < 0,5 mm).
+- [x] **T8.2** *(prêt ; résultats réels après les mesures de l'équipe)* Notebook `04_calibration.ipynb` : lire les sessions et les mesures au ruban ; séparer **entraînement / test** par personne (par exemple 2/3 – 1/3) ; régression linéaire → α, β ; reporter l'erreur **sur l'ensemble de test uniquement**.
+- [x] **T8.3** *(prêt ; résultats réels après les mesures de l'équipe)* Notebook `05_evaluation.ipynb` :
   - erreur moyenne absolue (mm), erreur quadratique moyenne, biais ;
   - graphique de Bland-Altman (biais et limites d'accord à 95 %) ;
   - répétabilité (écart entre 3 mesures du même bras) ;
   - résultats par objet, par distance, par condition de lumière ;
   - taux de captures refusées et temps de calcul ;
   - (phase 2, enfants) sensibilité et spécificité pour MAS (< 115 mm) et MAG (< 125 mm), matrice de confusion.
-- [ ] **T8.4** Générer automatiquement un tableau et des graphiques prêts pour le rapport (`research/output/`).
+- [x] **T8.4** *(prêt ; résultats réels après les mesures de l'équipe)* Générer automatiquement un tableau et des graphiques prêts pour le rapport (`research/output/`).
 
 ### Phase 9 — Livraison (jour 4)
 

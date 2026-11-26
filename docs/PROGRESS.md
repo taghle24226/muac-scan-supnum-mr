@@ -112,10 +112,21 @@ Tests d'interface : 8 tests Compose instrumentés, tous OK sur l'émulateur Andr
 
 Tests instrumentés sur émulateur : `offline` 11/11, `sync` 12/12 (interface, migration, MediaPipe + MobileSAM sur Android, blocage de googleapis.com). APK release : offline 71,8 Mo (CAMERA, VIBRATE), sync 71,9 Mo. Lint 0/0. Audit des licences (sync) : 149 dépendances, 0 à revoir.
 
+## Phase 8 — Recherche, calibration, évaluation (2026-11-26)
+
+| Tâche | Statut | Notes |
+| --- | --- | --- |
+| T8.1 `03_geometrie` | ✅ | Port Python du §5 ; écart Python ↔ Kotlin 4,9 × 10⁻⁷ mm sur 30 cas (critère < 0,5 mm) ; recalcul complet des sessions de recherche (MobileSAM + profondeur) prêt, à exécuter sur de vraies sessions |
+| T8.2 `04_calibration` | ✅ | Séparation par participant, α β sur l'entraînement, erreurs sur le test seulement, code Kotlin généré |
+| T8.3 `05_evaluation` | ✅ | Objets, personnes, répétabilité, temps, refus, classes OMS (phase 2) |
+| T8.4 Sorties rapport | ✅ | `research/output/` (CSV + PNG) |
+
+Les trois notebooks s'exécutent de bout en bout en local ; sans données réelles ils utilisent des données **simulées** (suffixe `_DEMO`, jamais commitées). **Aucun résultat réel n'existe encore.** Tests Python : 19.
+
 ## Prochaines étapes
 
-1. Équipe : TP-T1.2, TP-T1.3 (go/no-go), TP-T4 à TP-T7 sur téléphone ; 10 photos pour T1.1 et T3.4 ; enregistrer les messages audio.
-2. Phase 8 : notebooks 03 (géométrie Python ↔ Kotlin), 04 (calibration), 05 (évaluation complète) : calcul, résultat, données chiffrées, interface complète.
+1. Équipe : TP-T1.2, TP-T1.3 (go/no-go), TP-T4 à TP-T7 sur téléphone ; 10 photos pour T1.1 et T3.4 ; enregistrer les messages audio ; mesures sur objets et volontaires → notebooks 04 et 05.
+2. Phase 9 : APK signé, README final, vérification du §12 : calcul, résultat, données chiffrées, interface complète.
 4. Équipe : notebook 02 sur Colab avec 10 vraies photos (IoU ONNX ↔ PyTorch).
 
 ## Tâches que seuls les humains peuvent faire (§10)

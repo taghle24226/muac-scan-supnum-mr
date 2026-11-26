@@ -190,3 +190,11 @@ Mesures prises (dans les deux variantes) :
 ### Divers
 - `room-testing` exige kotlinx-serialization ≥ 1.8 : contrainte de version ajoutée (bibliothèque Apache 2.0 déjà présente).
 - Sur l'émulateur (processeur ARM émulé, non représentatif), l'encodeur MobileSAM prend ≈ 4 s ; le temps réel sur téléphone reste à mesurer (TP-T5).
+
+## 2026-11-26 — Phase 8 : recherche, calibration, évaluation
+
+- **Port Python du §5** (`research/muac/pipeline.py`) : même algorithme et mêmes constantes que `core` (`check_config_sync.py` vérifie maintenant 46 valeurs). Les tests Kotlin écrivent leurs résultats sur les 30 cas synthétiques partagés (`research/tests/fixtures/kotlin_synthetic_results.json`, régénérés par `./gradlew :core:test -Pmuac.writeFixtures=true`) ; `pytest` compare : **écart max 4,9 × 10⁻⁷ mm** (critère T8.1 : < 0,5 mm).
+- **Identifiant de participant** : la calibration et l'évaluation séparent par personne grâce au champ « code ménage » de l'application. Pour les volontaires adultes, l'équipe y saisit `V01`, `V02`… (protocole mis à jour). Les sessions de recherche ne contiennent pas ce code ; le lien se fait par la colonne `session_recherche` de l'export CSV.
+- **Calibration (04)** : séparation déterministe par participant (graine 2026, 1/3 en test), moindres carrés sur l'entraînement, erreurs **uniquement sur le test**, avant et après correction ; α, β écrits dans `research/output/04_calibration.json` et sous forme de code Kotlin à recopier dans `MeasurementConfig`. Le notebook 05 applique ce α, β au périmètre **brut** et n'évalue que les participants de test.
+- **Évaluation (05)** : objets (erreur, Bland-Altman, répétabilité, par objet / distance / lumière, go/no-go) ; personnes (erreur, Bland-Altman, répétabilité par participant, temps de calcul, taux de refus à partir des sessions de recherche) ; enfants en phase 2 (sensibilité / spécificité MAS < 115 et MAG < 125, matrice de confusion 3 × 3, référence = ruban).
+- **Sorties pour le rapport (T8.4)** : tableaux CSV (`;`, UTF-8 BOM) et figures PNG dans `research/output/`. Les sorties de démonstration portent le suffixe `_DEMO` et ne sont jamais commitées (`.gitignore`).

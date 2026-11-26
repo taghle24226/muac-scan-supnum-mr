@@ -55,7 +55,8 @@
 
 - **3 mesures** successives du même bras, avec relevé du téléphone entre chaque mesure.
 - Distance libre (l'application guide), lumière : ombre extérieure ou intérieur.
-- Saisir la mesure au ruban dans l'écran Résultat (champ de validation).
+- Sur la fiche enfant (E2), saisir l'identifiant du volontaire (`V01`, `V02`…) dans **« Code ménage »** : c'est lui qui permet de séparer entraînement et test par personne (notebooks 04 et 05). Âge : mettre 0 pour un adulte (l'avertissement 6–59 mois est normal).
+- Saisir la mesure au ruban dans l'écran Résultat (champ de validation) : la **moyenne** des deux mesures au ruban.
 - Noter : captures refusées (et message affiché), temps de calcul affiché.
 
 ## 4. Données à enregistrer
@@ -77,5 +78,7 @@
 Les sessions du mode recherche (ZIP) sont copiées dans `research/data/` (jamais commises dans git).
 
 ## 5. Analyse
+
+Copier les exports CSV de l'application (Historique → Exporter) dans `research/data/mesures/`, les ZIP du mode recherche dans `research/data/sessions/`, les fichiers du mode « test objet » dans `research/data/objets/`. Puis exécuter `04_calibration.ipynb`, ensuite `05_evaluation.ipynb` (et `03_geometrie.ipynb` pour recalculer les sessions hors téléphone).
 
 Voir `research/notebooks/05_evaluation.ipynb` : erreur moyenne absolue, biais, Bland-Altman, répétabilité, résultats par objet / distance / lumière, taux de refus. Pour les adultes, la calibration (α, β) est apprise sur 2/3 des volontaires et l'erreur est rapportée **uniquement** sur le 1/3 restant.
