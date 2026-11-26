@@ -1,32 +1,100 @@
 package mr.supnum.muacscan
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Box
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import mr.supnum.muacscan.ui.phase1.DistanceScreen
+import mr.supnum.muacscan.ui.phase1.ObjectTestScreen
 import mr.supnum.muacscan.ui.theme.MuacScanTheme
 
-/** T0.2 placeholder: single empty screen. Navigation E0–E9 arrives in phase 6. */
+/**
+ * Phase 1 shell: feasibility tools (T1.2 distance, T1.3 object test).
+ * The full navigation E0–E9 replaces this menu in phase 6.
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MuacScanTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.placeholder_home), style = MaterialTheme.typography.headlineSmall)
-                    }
+                    Phase1App()
                 }
             }
         }
+    }
+}
+
+private enum class Screen { MENU, DISTANCE, OBJECT_TEST }
+
+@Composable
+private fun Phase1App() {
+    val context = LocalContext.current
+    var screen by rememberSaveable { mutableStateOf(Screen.MENU) }
+    var pending by rememberSaveable { mutableStateOf<Screen?>(null) }
+    var denied by rememberSaveable { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) pending?.let { screen = it } else denied = true
+        pending = null
+    }
+    fun open(target: Screen) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            screen = target
+        } else {
+            pending = target
+            permission.launch(Manifest.permission.CAMERA)
+        }
+    }
+    BackHandler(enabled = screen != Screen.MENU) { screen = Screen.MENU }
+    when (screen) {
+        Screen.MENU -> Menu(denied, ::open)
+        Screen.DISTANCE -> DistanceScreen(onBack = { screen = Screen.MENU })
+        Screen.OBJECT_TEST -> ObjectTestScreen(onBack = { screen = Screen.MENU })
+    }
+}
+
+@Composable
+private fun Menu(cameraDenied: Boolean, open: (Screen) -> Unit) {
+    Column(
+        Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge)
+        Text(stringResource(R.string.phase1_title), fontSize = 20.sp)
+        Text(stringResource(R.string.offline_ok), fontSize = 18.sp, color = MaterialTheme.colorScheme.primary)
+        Button(onClick = { open(Screen.DISTANCE) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Text(stringResource(R.string.menu_distance), fontSize = 20.sp)
+        }
+        Button(onClick = { open(Screen.OBJECT_TEST) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Text(stringResource(R.string.menu_object_test), fontSize = 20.sp)
+        }
+        if (cameraDenied) Text(stringResource(R.string.camera_permission_denied), fontSize = 18.sp, color = MaterialTheme.colorScheme.error)
+        Text(stringResource(R.string.disclaimer), fontSize = 18.sp)
     }
 }

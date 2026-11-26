@@ -1,6 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MUAC-Scan</string>
-    <string name="placeholder_home">MUAC-Scan — prototype en cours de développement</string>
-    <string name="offline_ok">Hors ligne OK</string>
+    <string name="app_name" translatable="false">MUAC-Scan</string>
+    <string name="offline_ok">✓ Hors ligne OK</string>
+    <string name="disclaimer">Outil de dépistage en cours de validation, ne remplace pas le jugement d\'un professionnel de santé.</string>
+    <string name="back">Retour</string>
+
+    <!-- Phase 1 menu -->
+    <string name="phase1_title">Phase 1 — tests de faisabilité</string>
+    <string name="menu_distance">📏 Distance (profondeur ARCore)</string>
+    <string name="menu_object_test">⭕ Test objet (tube)</string>
+    <string name="camera_permission_denied">L\'application a besoin de la caméra. Autorisez-la dans les paramètres Android.</string>
+
+    <!-- ARCore status -->
+    <string name="ar_starting">Démarrage de la caméra…</string>
+    <string name="ar_installing">Installation de « Google Play Services for AR »… Revenez ensuite dans l\'application.</string>
+    <string name="ar_unsupported">Ce téléphone n\'est pas compatible ARCore. Utilisez le mode carte.</string>
+    <string name="ar_no_depth_api">Ce téléphone ne fournit pas la profondeur (Depth API). Le mode carte sera utilisé.</string>
+    <string name="ar_error">Erreur caméra / ARCore (%1$s). Fermez les autres applications caméra et réessayez.</string>
+
+    <!-- Guidance (§2.2), reused by phase 4 -->
+    <string name="guidance_not_tracking">Le téléphone n\'arrive pas à se repérer, bougez-le doucement</string>
+
+    <!-- T1.2 -->
+    <string name="distance_value">Distance : %1$s mm</string>
+    <string name="distance_unknown">Distance : —</string>
+    <string name="distance_details">Pixels fiables : %1$d · profondeur %2$d×%3$d · f = %4$s px</string>
+
+    <!-- T1.3 -->
+    <string name="object_test_hint">Touchez le bord gauche puis le bord droit du tube, au milieu.</string>
+    <string name="object_test_hint_again">Touchez à nouveau l\'écran pour une nouvelle mesure.</string>
+    <string name="object_test_perimeter">Périmètre : %1$s mm</string>
+    <string name="object_test_details">Ø %1$s mm · sténopé %2$s mm · %3$s px · Z %4$s mm · f %5$s px · %6$d px prof.</string>
+    <string name="object_test_no_depth">Pas de profondeur fiable sur l\'objet. Bougez doucement le téléphone et recommencez.</string>
+    <string name="object_test_depth_weak">Peu de points de profondeur : résultat à prendre avec prudence.</string>
+    <string name="object_id">Objet</string>
+    <string name="object_ref_mm">Réf. (mm)</string>
+    <string name="object_distance_cm">Dist. (cm)</string>
+    <string name="light_shade">Ombre</string>
+    <string name="light_sun">Soleil</string>
+    <string name="light_indoor">Intérieur</string>
+    <string name="object_save">Enregistrer</string>
+    <string name="object_share">Partager (%1$d)</string>
+    <string name="object_share_title">Exporter les mesures objets</string>
 </resources>

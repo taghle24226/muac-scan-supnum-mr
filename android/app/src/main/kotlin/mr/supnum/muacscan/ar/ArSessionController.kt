@@ -1,0 +1,106 @@
+package mr.supnum.muacscan.ar
+
+import android.app.Activity
+import android.util.Log
+import com.google.ar.core.ArCoreApk
+import com.google.ar.core.CameraConfig
+import com.google.ar.core.CameraConfigFilter
+import com.google.ar.core.Config
+import com.google.ar.core.Session
+import com.google.ar.core.exceptions.CameraNotAvailableException
+import com.google.ar.core.exceptions.UnavailableException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+sealed interface ArStatus {
+    data object Idle : ArStatus
+    /** ARCore (Google Play Services for AR) is being installed or updated. */
+    data object Installing : ArStatus
+    /** ARCore cannot run on this phone at all → card mode (§2.5). */
+    data object Unsupported : ArStatus
+    data class Running(val depthSupported: Boolean, val cpuImageWidth: Int, val cpuImageHeight: Int) : ArStatus
+    data class Error(val detail: String) : ArStatus
+}
+
+/**
+ * Owns the ARCore [Session] for one screen (T1.2, T4.1). Created when the AR screen appears and
+ * closed when it leaves, so the camera and ARCore are stopped as soon as possible (§3 battery).
+ * Call [resume]/[pause] from the host lifecycle, on the main thread.
+ */
+class ArSessionController(private val minCpuImageWidth: Int) {
+    private val _status = MutableStateFlow<ArStatus>(ArStatus.Idle)
+    val status: StateFlow<ArStatus> = _status
+
+    @Volatile
+    var session: Session? = null
+        private set
+
+    private var installRequested = false
+
+    fun resume(activity: Activity) {
+        if (session == null) {
+            try {
+                when (ArCoreApk.getInstance().requestInstall(activity, !installRequested)) {
+                    ArCoreApk.InstallStatus.INSTALL_REQUESTED -> {
+                        installRequested = true
+                        _status.value = ArStatus.Installing
+                        return
+                    }
+                    ArCoreApk.InstallStatus.INSTALLED -> Unit
+                    null -> Unit
+                }
+                session = createSession(activity)
+            } catch (e: UnavailableException) {
+                Log.w(TAG, "ARCore unavailable", e)
+                _status.value = ArStatus.Unsupported
+                return
+            } catch (e: Exception) {
+                Log.e(TAG, "ARCore session creation failed", e)
+                _status.value = ArStatus.Error(e.javaClass.simpleName)
+                return
+            }
+        }
+        try {
+            session?.resume()
+        } catch (e: CameraNotAvailableException) {
+            Log.e(TAG, "camera not available", e)
+            _status.value = ArStatus.Error("CameraNotAvailable")
+            close()
+        }
+    }
+
+    fun pause() {
+        session?.pause()
+    }
+
+    fun close() {
+        session?.close()
+        session = null
+    }
+
+    private fun createSession(activity: Activity): Session {
+        val s = Session(activity)
+        // T4.1: CPU image at least minCpuImageWidth wide if available (smallest such), else the largest.
+        val filter = CameraConfigFilter(s).setFacingDirection(CameraConfig.FacingDirection.BACK)
+        val configs = s.getSupportedCameraConfigs(filter)
+        val chosen = configs.filter { it.imageSize.width >= minCpuImageWidth }.minByOrNull { it.imageSize.width }
+            ?: configs.maxByOrNull { it.imageSize.width }
+        if (chosen != null) s.cameraConfig = chosen
+
+        val depthSupported = s.isDepthModeSupported(Config.DepthMode.RAW_DEPTH_ONLY)
+        val config = Config(s).apply {
+            depthMode = if (depthSupported) Config.DepthMode.RAW_DEPTH_ONLY else Config.DepthMode.DISABLED
+            focusMode = Config.FocusMode.AUTO
+            updateMode = Config.UpdateMode.LATEST_CAMERA_IMAGE
+        }
+        s.configure(config)
+        val size = s.cameraConfig.imageSize
+        Log.i(TAG, "ARCore session: cpu image ${size.width}x${size.height}, raw depth=$depthSupported")
+        _status.value = ArStatus.Running(depthSupported, size.width, size.height)
+        return s
+    }
+
+    private companion object {
+        const val TAG = "MuacScan"
+    }
+}

@@ -22,6 +22,17 @@
 
         <meta-data android:name="com.google.ar.core" android:value="optional" />
 
+        <!-- Shares exported CSV files through the Android share sheet (no network needed). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -1,5 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="placeholder_home">MUAC-Scan — نموذج أولي قيد التطوير</string>
-    <string name="offline_ok">يعمل بدون إنترنت</string>
+    <string name="offline_ok">✓ يعمل بدون إنترنت</string>
+    <string name="disclaimer">أداة فحص قيد التحقق، لا تغني عن تقدير المختص الصحي.</string>
+    <string name="back">رجوع</string>
+
+    <string name="phase1_title">المرحلة 1 — اختبارات الجدوى</string>
+    <string name="menu_distance">📏 المسافة (عمق ARCore)</string>
+    <string name="menu_object_test">⭕ اختبار جسم (أنبوب)</string>
+    <string name="camera_permission_denied">يحتاج التطبيق إلى الكاميرا. اسمح بها في إعدادات أندرويد.</string>
+
+    <string name="ar_starting">جارٍ تشغيل الكاميرا…</string>
+    <string name="ar_installing">جارٍ تثبيت «خدمات Google Play للواقع المعزز»… ثم عد إلى التطبيق.</string>
+    <string name="ar_unsupported">هذا الهاتف غير متوافق مع ARCore. استخدم وضع البطاقة.</string>
+    <string name="ar_no_depth_api">هذا الهاتف لا يوفر العمق (Depth API). سيُستخدم وضع البطاقة.</string>
+    <string name="ar_error">خطأ في الكاميرا / ARCore (%1$s). أغلق تطبيقات الكاميرا الأخرى وحاول مجددًا.</string>
+
+    <string name="guidance_not_tracking">الهاتف لا يستطيع تحديد موقعه، حرّكه ببطء</string>
+
+    <string name="distance_value">المسافة: %1$s مم</string>
+    <string name="distance_unknown">المسافة: —</string>
+    <string name="distance_details">نقاط موثوقة: %1$d · العمق %2$d×%3$d · f = %4$s بكسل</string>
+
+    <string name="object_test_hint">المس الحافة اليسرى ثم الحافة اليمنى للأنبوب، في الوسط.</string>
+    <string name="object_test_hint_again">المس الشاشة مجددًا لقياس جديد.</string>
+    <string name="object_test_perimeter">المحيط: %1$s مم</string>
+    <string name="object_test_details">القطر %1$s مم · ثقب الإبرة %2$s مم · %3$s بكسل · Z %4$s مم · f %5$s بكسل · %6$d نقطة عمق</string>
+    <string name="object_test_no_depth">لا يوجد عمق موثوق على الجسم. حرّك الهاتف ببطء وأعد المحاولة.</string>
+    <string name="object_test_depth_weak">نقاط العمق قليلة: تعامل مع النتيجة بحذر.</string>
+    <string name="object_id">الجسم</string>
+    <string name="object_ref_mm">المرجع (مم)</string>
+    <string name="object_distance_cm">المسافة (سم)</string>
+    <string name="light_shade">ظل</string>
+    <string name="light_sun">شمس</string>
+    <string name="light_indoor">داخل</string>
+    <string name="object_save">حفظ</string>
+    <string name="object_share">مشاركة (%1$d)</string>
+    <string name="object_share_title">تصدير قياسات الأجسام</string>
 </resources>
