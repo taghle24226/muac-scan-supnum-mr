@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import mr.supnum.muacscan.ui.capture.CaptureScreen
 import mr.supnum.muacscan.ui.phase1.DistanceScreen
 import mr.supnum.muacscan.ui.phase1.ObjectTestScreen
 import mr.supnum.muacscan.ui.theme.MuacScanTheme
@@ -51,7 +52,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { MENU, DISTANCE, OBJECT_TEST }
+private enum class Screen { MENU, DISTANCE, OBJECT_TEST, CAPTURE, CAPTURE_CARD }
 
 @Composable
 private fun Phase1App() {
@@ -76,6 +77,8 @@ private fun Phase1App() {
         Screen.MENU -> Menu(denied, ::open)
         Screen.DISTANCE -> DistanceScreen(onBack = { screen = Screen.MENU })
         Screen.OBJECT_TEST -> ObjectTestScreen(onBack = { screen = Screen.MENU })
+        Screen.CAPTURE -> CaptureScreen(onBack = { screen = Screen.MENU })
+        Screen.CAPTURE_CARD -> CaptureScreen(onBack = { screen = Screen.MENU }, forceCardMode = true)
     }
 }
 
@@ -88,6 +91,12 @@ private fun Menu(cameraDenied: Boolean, open: (Screen) -> Unit) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge)
         Text(stringResource(R.string.phase1_title), fontSize = 20.sp)
         Text(stringResource(R.string.offline_ok), fontSize = 18.sp, color = MaterialTheme.colorScheme.primary)
+        Button(onClick = { open(Screen.CAPTURE) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Text(stringResource(R.string.menu_capture), fontSize = 20.sp)
+        }
+        Button(onClick = { open(Screen.CAPTURE_CARD) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Text(stringResource(R.string.menu_capture_card), fontSize = 20.sp)
+        }
         Button(onClick = { open(Screen.DISTANCE) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             Text(stringResource(R.string.menu_distance), fontSize = 20.sp)
         }

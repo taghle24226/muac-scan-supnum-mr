@@ -3,6 +3,7 @@ package mr.supnum.muacscan.ar
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.util.Log
+import com.google.ar.core.Frame
 import com.google.ar.core.TrackingFailureReason
 import com.google.ar.core.TrackingState
 import com.google.ar.core.exceptions.NotYetAvailableException
@@ -44,7 +45,13 @@ class ArRenderer(
     private val controller: ArSessionController,
     private val displayRotation: () -> Int,
     private val config: MeasurementConfig = MeasurementConfig.DEFAULT,
+    /** Phase 1 tools (centre distance, object test). Off for the capture screen. */
+    private val phase1Tools: Boolean = true,
 ) : GLSurfaceView.Renderer {
+
+    /** Called on the GL thread after the background is drawn, with the view size in pixels. */
+    @Volatile
+    var frameListener: ((Frame, Int, Int) -> Unit)? = null
     private val background = BackgroundRenderer()
     private val sampler = DepthSampler(config.depth, config.geometry.edgeThreshold)
     private val objectCalculator = ObjectTestCalculator(config)
@@ -104,6 +111,8 @@ class ArRenderer(
             return
         }
         background.draw(frame)
+        frameListener?.invoke(frame, viewWidth, viewHeight)
+        if (!phase1Tools) return
 
         val camera = frame.camera
         val tracking = camera.trackingState == TrackingState.TRACKING

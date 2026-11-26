@@ -1,0 +1,47 @@
+package mr.supnum.muacscan.ui.capture
+
+import androidx.annotation.StringRes
+import mr.supnum.muacscan.R
+import mr.supnum.muacscan.core.capture.CaptureFailure
+import mr.supnum.muacscan.core.quality.GuidanceMessage
+
+/** Text and pictogram of each guidance message (§2.2). Vector pictograms replace the emoji in T6.4. */
+object GuidanceTexts {
+    @StringRes
+    fun text(m: GuidanceMessage): Int = when (m) {
+        GuidanceMessage.NOT_TRACKING -> R.string.guidance_not_tracking
+        GuidanceMessage.MORE_LIGHT -> R.string.guidance_more_light
+        GuidanceMessage.GO_TO_SHADE -> R.string.guidance_go_to_shade
+        GuidanceMessage.SHOW_LEFT_ARM -> R.string.guidance_show_left_arm
+        GuidanceMessage.UNCOVER_ARM -> R.string.guidance_uncover_arm
+        GuidanceMessage.NO_DEPTH -> R.string.guidance_no_depth
+        GuidanceMessage.SHOW_CARD -> R.string.guidance_show_card
+        GuidanceMessage.MOVE_CLOSER -> R.string.guidance_move_closer
+        GuidanceMessage.MOVE_BACK -> R.string.guidance_move_back
+        GuidanceMessage.FACE_ARM -> R.string.guidance_face_arm
+        GuidanceMessage.HOLD_STILL -> R.string.guidance_hold_still
+        GuidanceMessage.PERFECT -> R.string.guidance_perfect
+    }
+
+    fun pictogram(m: GuidanceMessage): String = when (m) {
+        GuidanceMessage.NOT_TRACKING, GuidanceMessage.NO_DEPTH -> "📱↔"
+        GuidanceMessage.MORE_LIGHT -> "💡"
+        GuidanceMessage.GO_TO_SHADE -> "☀️→⛱"
+        GuidanceMessage.SHOW_LEFT_ARM -> "💪"
+        GuidanceMessage.UNCOVER_ARM -> "👕✋"
+        GuidanceMessage.SHOW_CARD -> "🔲"
+        GuidanceMessage.MOVE_CLOSER -> "⬆️"
+        GuidanceMessage.MOVE_BACK -> "⬇️"
+        GuidanceMessage.FACE_ARM -> "📐"
+        GuidanceMessage.HOLD_STILL -> "✋"
+        GuidanceMessage.PERFECT -> "✅"
+    }
+
+    @StringRes
+    fun failure(f: CaptureFailure): Int = when (f) {
+        CaptureFailure.TRACKING_LOST -> R.string.failure_tracking_lost
+        CaptureFailure.CAPTURE_INCOMPLETE -> R.string.failure_capture_incomplete
+        CaptureFailure.SEARCH_TIMEOUT -> R.string.failure_search_timeout
+        CaptureFailure.PROCESSING_FAILED -> R.string.failure_processing
+    }
+}

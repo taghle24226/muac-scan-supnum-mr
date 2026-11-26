@@ -36,4 +36,42 @@
     <string name="object_save">حفظ</string>
     <string name="object_share">مشاركة (%1$d)</string>
     <string name="object_share_title">تصدير قياسات الأجسام</string>
+
+    <string name="guidance_more_light">مزيد من الضوء</string>
+    <string name="guidance_go_to_shade">انتقل إلى الظل</string>
+    <string name="guidance_show_left_arm">أظهر الذراع اليسرى للطفل</string>
+    <string name="guidance_uncover_arm">اكشف الذراع</string>
+    <string name="guidance_no_depth">حرّك الهاتف ببطء لقياس المسافة</string>
+    <string name="guidance_show_card">ضع البطاقة بجانب الذراع بشكل واضح</string>
+    <string name="guidance_move_closer">اقترب</string>
+    <string name="guidance_move_back">ابتعد</string>
+    <string name="guidance_face_arm">أمسك الهاتف مقابل الذراع</string>
+    <string name="guidance_hold_still">لا تتحرك</string>
+    <string name="guidance_perfect">ممتاز! دُر ببطء حول الذراع</string>
+
+    <string name="menu_capture">📷 التقاط موجّه (المرحلة 4)</string>
+    <string name="menu_capture_card">🔲 التقاط موجّه — وضع البطاقة</string>
+    <string name="capture_card_mode">وضع البطاقة: يجب أن تبقى بطاقة ArUco ظاهرة بجانب الذراع.</string>
+    <plurals name="capture_progress">
+        <item quantity="zero">%1$d صورة · %2$d°</item>
+        <item quantity="one">%1$d صورة · %2$d°</item>
+        <item quantity="two">%1$d صورتان · %2$d°</item>
+        <item quantity="few">%1$d صور · %2$d°</item>
+        <item quantity="many">%1$d صورة · %2$d°</item>
+        <item quantity="other">%1$d صورة · %2$d°</item>
+    </plurals>
+    <plurals name="capture_done">
+        <item quantity="zero">انتهى الالتقاط: %1$d صورة رئيسية. الحساب يأتي في المرحلة 5.</item>
+        <item quantity="one">انتهى الالتقاط: صورة رئيسية واحدة. الحساب يأتي في المرحلة 5.</item>
+        <item quantity="two">انتهى الالتقاط: صورتان رئيسيتان. الحساب يأتي في المرحلة 5.</item>
+        <item quantity="few">انتهى الالتقاط: %1$d صور رئيسية. الحساب يأتي في المرحلة 5.</item>
+        <item quantity="many">انتهى الالتقاط: %1$d صورة رئيسية. الحساب يأتي في المرحلة 5.</item>
+        <item quantity="other">انتهى الالتقاط: %1$d صورة رئيسية. الحساب يأتي في المرحلة 5.</item>
+    </plurals>
+    <string name="capture_debug">المسافة %1$s مم · تحليل %2$d/ث</string>
+    <string name="restart">إعادة</string>
+    <string name="failure_tracking_lost">فقد الهاتف مرجعه. أعد المحاولة مع حركة أبطأ.</string>
+    <string name="failure_capture_incomplete">لا توجد صور واضحة كافية: تحرك الطفل أو كانت الذراع مغطاة. أعد المحاولة.</string>
+    <string name="failure_search_timeout">تعذّر تأطير الذراع. تحقق من الضوء والوضعية ثم أعد المحاولة.</string>
+    <string name="failure_processing">فشل الحساب. أعد القياس.</string>
 </resources>

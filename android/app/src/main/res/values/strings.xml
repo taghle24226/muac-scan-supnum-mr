@@ -42,4 +42,38 @@
     <string name="object_save">Enregistrer</string>
     <string name="object_share">Partager (%1$d)</string>
     <string name="object_share_title">Exporter les mesures objets</string>
+
+    <!-- Guidance (§2.2) -->
+    <string name="guidance_more_light">Plus de lumière</string>
+    <string name="guidance_go_to_shade">Mettez-vous à l\'ombre</string>
+    <string name="guidance_show_left_arm">Montrez le bras gauche de l\'enfant</string>
+    <string name="guidance_uncover_arm">Découvrez le bras</string>
+    <string name="guidance_no_depth">Bougez doucement le téléphone pour mesurer la distance</string>
+    <string name="guidance_show_card">Posez la carte à côté du bras, bien visible</string>
+    <string name="guidance_move_closer">Rapprochez-vous</string>
+    <string name="guidance_move_back">Reculez</string>
+    <string name="guidance_face_arm">Tenez le téléphone face au bras</string>
+    <string name="guidance_hold_still">Ne bougez plus</string>
+    <string name="guidance_perfect">Parfait ! Tournez doucement autour du bras</string>
+
+    <!-- E4 capture -->
+    <string name="menu_capture">📷 Capture guidée (phase 4)</string>
+    <string name="menu_capture_card">🔲 Capture guidée — mode carte</string>
+    <string name="capture_card_mode">Mode carte : la carte ArUco doit rester visible à côté du bras.</string>
+    <plurals name="capture_progress">
+        <item quantity="one">%1$d image · %2$d°</item>
+        <item quantity="many">%1$d images · %2$d°</item>
+        <item quantity="other">%1$d images · %2$d°</item>
+    </plurals>
+    <plurals name="capture_done">
+        <item quantity="one">Capture terminée : %1$d image clé. Le calcul arrive en phase 5.</item>
+        <item quantity="many">Capture terminée : %1$d images clés. Le calcul arrive en phase 5.</item>
+        <item quantity="other">Capture terminée : %1$d images clés. Le calcul arrive en phase 5.</item>
+    </plurals>
+    <string name="capture_debug">Distance %1$s mm · analyse %2$d/s</string>
+    <string name="restart">Recommencer</string>
+    <string name="failure_tracking_lost">Le téléphone a perdu ses repères. Recommencez en bougeant plus doucement.</string>
+    <string name="failure_capture_incomplete">Pas assez d\'images nettes : l\'enfant a bougé ou le bras était caché. Recommencez.</string>
+    <string name="failure_search_timeout">Le bras n\'a pas pu être cadré. Vérifiez la lumière et la position, puis recommencez.</string>
+    <string name="failure_processing">Le calcul a échoué. Recommencez la mesure.</string>
 </resources>

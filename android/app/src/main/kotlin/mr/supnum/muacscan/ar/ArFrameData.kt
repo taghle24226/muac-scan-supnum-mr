@@ -43,6 +43,15 @@ object ArFrameData {
         return List(viewPoints.size) { Point2(output[2 * it].toDouble(), output[2 * it + 1].toDouble()) }
     }
 
+    /** CPU image pixel coordinates → view (screen) coordinates, for drawing overlays. */
+    fun imageToView(frame: Frame, imagePoints: List<Point2>): List<Point2> {
+        if (imagePoints.isEmpty()) return emptyList()
+        val input = FloatArray(imagePoints.size * 2) { i -> (if (i % 2 == 0) imagePoints[i / 2].x else imagePoints[i / 2].y).toFloat() }
+        val output = FloatArray(input.size)
+        frame.transformCoordinates2d(Coordinates2d.IMAGE_PIXELS, input, Coordinates2d.VIEW, output)
+        return List(imagePoints.size) { Point2(output[2 * it].toDouble(), output[2 * it + 1].toDouble()) }
+    }
+
     /**
      * Reads `acquireRawDepthImage16Bits` (uint16 millimetres) and `acquireRawDepthConfidenceImage`
      * (uint8 0–255) into a [DepthMap]. Both images must be closed by the caller.

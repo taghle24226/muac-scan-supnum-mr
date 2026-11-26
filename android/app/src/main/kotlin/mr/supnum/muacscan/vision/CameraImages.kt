@@ -9,49 +9,26 @@ import mr.supnum.muacscan.core.image.Image
 import mr.supnum.muacscan.core.image.YuvConverter
 import mr.supnum.muacscan.core.model.Landmark
 import mr.supnum.muacscan.core.model.Point2
-import android.media.Image as MediaImage
 
 /**
- * ARCore CPU image (YUV_420_888, sensor orientation) → upright images for MediaPipe (T3.3).
+ * ARCore CPU image planes (YUV_420_888, sensor orientation) → upright images for MediaPipe (T3.3).
  * All geometry in `core` stays in CPU-image (sensor) coordinates, where ARCore intrinsics and
  * depth live; [toSource] maps landmarks found on the upright image back.
  */
 class CameraImages(private val rotationDegrees: Int, private val step: Int) {
 
-    /** Converts and rotates; the result is upright for the current display rotation. */
-    fun upright(image: MediaImage): Image {
-        val p = image.planes
-        return YuvConverter.toArgb(plane(p[0]), plane(p[1]), plane(p[2]), image.width, image.height, rotationDegrees, step)
-    }
+    /** Converts, downsamples by `step` and rotates: upright for the current display rotation. */
+    fun upright(y: YuvConverter.Plane, u: YuvConverter.Plane, v: YuvConverter.Plane, width: Int, height: Int): Image =
+        YuvConverter.toArgb(y, u, v, width, height, rotationDegrees, step)
 
-    /** Full resolution, sensor orientation (no rotation) — used for MobileSAM keyframes. */
-    fun sensor(image: MediaImage): Image {
-        val p = image.planes
-        return YuvConverter.toArgb(plane(p[0]), plane(p[1]), plane(p[2]), image.width, image.height, 0, 1)
-    }
-
-    /** Luminance plane of the CPU image (sensor orientation, full resolution) for quality checks. */
-    fun luma(image: MediaImage): FloatArray {
-        val y = image.planes[0]
-        val buf = y.buffer
-        val w = image.width; val h = image.height
-        val out = FloatArray(w * h)
-        for (r in 0 until h) for (c in 0 until w) out[r * w + c] = (buf.get(r * y.rowStride + c * y.pixelStride).toInt() and 0xFF).toFloat()
-        return out
-    }
+    /** Full resolution, sensor orientation (no rotation): MobileSAM keyframes. */
+    fun sensor(y: YuvConverter.Plane, u: YuvConverter.Plane, v: YuvConverter.Plane, width: Int, height: Int): Image =
+        YuvConverter.toArgb(y, u, v, width, height, 0, 1)
 
     /** Maps a landmark found on the upright image (pixel coordinates) back to CPU-image coordinates. */
     fun toSource(l: Landmark, sourceWidth: Int, sourceHeight: Int): Landmark {
         val (x, y) = YuvConverter.outputToSource(l.point.x, l.point.y, sourceWidth, sourceHeight, rotationDegrees, step)
         return Landmark(Point2(x, y), l.visibility)
-    }
-
-    private fun plane(p: MediaImage.Plane): YuvConverter.Plane {
-        val buf = p.buffer.duplicate()
-        buf.rewind()
-        val bytes = ByteArray(buf.remaining())
-        buf.get(bytes)
-        return YuvConverter.Plane(bytes, p.rowStride, p.pixelStride)
     }
 
     companion object {
