@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- arm64-v8a only on purpose: every ARCore Depth API phone is 64-bit ARM, and the APK must stay < 80 MB (§3). -->
+    <issue id="ChromeOsAbiSupport" severity="ignore" />
+</lint>

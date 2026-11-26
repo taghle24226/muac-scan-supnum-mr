@@ -19,6 +19,10 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Every ARCore Depth API phone is 64-bit ARM: shipping one ABI keeps the APK under 80 MB (§3).
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
 
     // offline (default): no INTERNET permission at all. sync: adds INTERNET + WorkManager upload (phase 7).
@@ -39,7 +43,9 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("debug") // size measurement only; T9.1 adds the real key
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -52,6 +58,11 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    packaging {
+        // Compress native libraries inside the APK (smaller download; extracted at install).
+        jniLibs.useLegacyPackaging = true
     }
 
     // Model files are already compressed; keep them uncompressed so they can be memory-mapped.
@@ -69,7 +80,76 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(project(":segmentation"))
     implementation(libs.arcore)
+    implementation(libs.mediapipe.tasks.vision)
+    implementation(libs.onnxruntime.android)
     implementation(libs.kotlinx.coroutines.android)
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+// ---------------------------------------------------------------------------------------------
+// T3.1 — Model files. Downloaded at BUILD time only (never at run time, §0 rule 2), not committed.
+// MobileSAM ONNX files are produced by research/scripts/export_mobilesam_onnx.py.
+// ---------------------------------------------------------------------------------------------
+val modelsDir = layout.projectDirectory.dir("src/main/assets/models")
+val downloadableModels = mapOf(
+    "pose_landmarker_lite.task" to
+        "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task",
+    "selfie_multiclass_256x256.tflite" to
+        "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite",
+)
+
+val downloadModels by tasks.registering {
+    description = "Downloads the MediaPipe models into assets/models if missing (T3.1)."
+    group = "muac"
+    outputs.files(downloadableModels.keys.map { modelsDir.file(it) })
+    doLast {
+        downloadableModels.forEach { (name, url) ->
+            val f = modelsDir.file(name).asFile
+            if (!f.exists() || f.length() == 0L) {
+                f.parentFile.mkdirs()
+                logger.lifecycle("Downloading $name")
+                val tmp = File(f.parentFile, "$name.part")
+                uri(url).toURL().openStream().use { input -> tmp.outputStream().use { input.copyTo(it) } }
+                check(tmp.renameTo(f)) { "could not write $f" }
+            }
+        }
+    }
+}
+
+val checkModels by tasks.registering {
+    description = "Fails with instructions if a model file is missing (T3.1)."
+    group = "muac"
+    dependsOn(downloadModels)
+    val required = listOf("mobile_sam_encoder.onnx", "mobile_sam_decoder.onnx") + downloadableModels.keys
+    doLast {
+        val missing = required.filter { !modelsDir.file(it).asFile.exists() }
+        check(missing.isEmpty()) {
+            "Missing model files in app/src/main/assets/models: $missing\n" +
+                "Generate MobileSAM ONNX with:\n" +
+                "  python research/scripts/export_mobilesam_onnx.py --weights research/models/mobile_sam.pt " +
+                "--out android/app/src/main/assets/models\n(see README, section Modèles)"
+        }
+    }
+}
+
+tasks.named("preBuild") { dependsOn(checkModels) }
+
+// §0 rule 2 / §4.3 guard: the offline flavor must never declare network permissions, even if a
+// new dependency adds them (ONNX Runtime and MediaPipe's datatransport already do).
+listOf("Debug", "Release").forEach { type ->
+    tasks.matching { it.name == "processOffline${type}Manifest" }.configureEach {
+        doLast {
+            val merged = fileTree(layout.buildDirectory.dir("intermediates/merged_manifests/offline$type")) {
+                include("**/AndroidManifest.xml")
+            }.files
+            check(merged.isNotEmpty()) { "offline $type merged manifest not found" }
+            merged.forEach { f ->
+                val forbidden = listOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")
+                    .filter { f.readText().contains("\"$it\"") }
+                check(forbidden.isEmpty()) { "offline flavor must not declare $forbidden (${f.path})" }
+            }
+        }
+    }
 }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!--
+        Offline flavor (§0 rule 2, §4.3): strip network permissions that libraries add on their own:
+        - ONNX Runtime Android declares INTERNET;
+        - MediaPipe Tasks pulls com.google.android.datatransport (usage telemetry), which declares
+          INTERNET and ACCESS_NETWORK_STATE.
+        Without these permissions the system refuses any socket, so nothing can leave the phone.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+</manifest>
