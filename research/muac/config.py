@@ -53,3 +53,62 @@ OBJECT_TEST = {
     "depth_along_fraction": 1.0,
     "go_no_go_max_mean_error_mm": 10.0,
 }
+
+
+# ---- Measurement pipeline (§5) — mirror of MeasurementConfig.kt, checked by check_config_sync.py ----
+@dataclass(frozen=True)
+class Depth:
+    min_confidence: int = 200
+    min_reliable_pixels: int = 30
+    sample_half_spread_mm: float = 20.0
+    min_valid_depth_mm: int = 100
+    max_valid_depth_mm: int = 3000
+
+
+@dataclass(frozen=True)
+class Fit:
+    min_semi_axis_mm: float = 15.0
+    max_semi_axis_mm: float = 60.0
+    min_frames_for_ellipse: int = 3
+    max_iterations: int = 200
+    initial_lambda: float = 1e-3
+    convergence_tolerance: float = 1e-10
+
+
+@dataclass(frozen=True)
+class CaptureCfg:
+    min_coverage_deg: float = 30.0
+    target_coverage_deg: float = 60.0
+    reduced_keyframes: int = 6
+
+
+@dataclass(frozen=True)
+class Uncertainty:
+    max_uncertainty_mm: float = 5.0
+    min_width_noise_mm: float = 0.5
+    circular_model_penalty_mm: float = 4.0
+    coverage_penalty_mm: float = 3.0
+    card_mode_penalty_mm: float = 1.5
+
+
+@dataclass(frozen=True)
+class Calibration:
+    alpha: float = 1.0
+    beta_mm: float = 0.0
+
+
+@dataclass(frozen=True)
+class Classification:
+    sam_threshold_mm: float = 115.0
+    mam_threshold_mm: float = 125.0
+    borderline_band_mm: float = 3.0
+    min_age_months: int = 6
+    max_age_months: int = 59
+
+
+MAX_FIT_RESIDUAL_MM = 3.0  # MeasurementConfig.Quality.maxFitResidualMm
+
+PIPELINE = {
+    "depth": Depth(), "fit": Fit(), "capture": CaptureCfg(), "uncertainty": Uncertainty(),
+    "calibration": Calibration(), "classification": Classification(),
+}

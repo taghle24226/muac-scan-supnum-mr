@@ -30,6 +30,12 @@ def main() -> int:
             if isinstance(v, (int, float)):
                 py_values[f.name] = float(v)
     py_values.update({k: float(v) for k, v in py.OBJECT_TEST.items()})
+    for group in py.PIPELINE.values():
+        for f in fields(group):
+            v = getattr(group, f.name)
+            if isinstance(v, (int, float)):
+                py_values[f.name] = float(v)
+    py_values["max_fit_residual_mm"] = py.MAX_FIT_RESIDUAL_MM
     errors = [f"{k}: python={v} kotlin={kt[k]}" for k, v in py_values.items() if k in kt and kt[k] != v]
     missing = [k for k in py_values if k not in kt]
     for e in errors:

@@ -38,3 +38,6 @@ __pycache__/
 
 # Downloaded model weights (research). research/output/ (report figures) IS committed.
 research/models/
+
+# Simulated demo outputs of the notebooks (never committed, never reported)
+research/output/*DEMO*

@@ -28,7 +28,8 @@ class SharedFixtureTest {
         val text = javaClass.getResource("/synthetic_cases.json")!!.readText()
         val cases = Json.parseToJsonElement(text).jsonObject.getValue("cases").jsonArray
         val pipeline = MeasurementPipeline()
-        return cases.map { c ->
+        val results = LinkedHashMap<String, Any?>()
+        val tests = cases.map { c ->
             val case = c.jsonObject
             val id = case.getValue("id").jsonPrimitive.content
             DynamicTest.dynamicTest(id) {
@@ -41,10 +42,21 @@ class SharedFixtureTest {
                     )
                 }
                 val res = pipeline.run(kfs, MeasurementMode.ARCORE) as MeasurementResult.Success
+                results[id] = linkedMapOf(
+                    "raw_perimeter_mm" to res.rawPerimeterMm, "uncertainty_mm" to res.uncertaintyMm, "model" to res.model.name,
+                    "a_mm" to res.semiAxisAMm, "b_mm" to res.semiAxisBMm, "fit_residual_mm" to res.fitResidualMm, "coverage_deg" to res.coverageDeg,
+                )
                 val err = res.rawPerimeterMm - case.d("true_perimeter_mm")
                 // Clean data: geometric model error only. Noisy (≈0.5 mm width noise, 120°): ≤ 2.5 mm per case.
                 val tol = if (id.contains("noisy")) 2.5 else 0.5
                 assertTrue(abs(err) <= tol, "$id: error $err mm (tolerance $tol)")
+            }
+        }
+        // Kotlin results for the Python ↔ Kotlin comparison (research/tests/test_pipeline.py).
+        return tests + DynamicTest.dynamicTest("write kotlin results") {
+            if (System.getProperty("muac.writeFixtures") == "true") {
+                java.io.File(System.getProperty("user.dir"), "../../research/tests/fixtures/kotlin_synthetic_results.json")
+                    .writeText(mr.supnum.muacscan.core.io.Json.write(results))
             }
         }
     }

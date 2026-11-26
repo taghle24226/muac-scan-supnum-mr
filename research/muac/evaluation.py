@@ -103,3 +103,49 @@ def go_no_go(df: pd.DataFrame, threshold_mm: float, pred="perimetre_mm", ref="pe
            if go else
            f"NO-GO : erreur moyenne {mae:.1f} mm > {threshold_mm:.0f} mm — passer en priorité au mode carte (§13).")
     return {"n": int(s["n"]), "erreur_abs_moy_mm": mae, "seuil_mm": threshold_mm, "decision": "GO" if go else "NO-GO", "message": msg}
+
+
+# ---------------------------------------------------------------------------------------------
+# People (adults phase 1, children phase 2) — T8.3
+# ---------------------------------------------------------------------------------------------
+def repeatability_by_participant(df: pd.DataFrame, value: str = "muac_corrige_mm") -> pd.DataFrame:
+    """Spread of the repeated app measurements of the same arm (target ≤ 5 mm)."""
+    g = df.groupby("participant")[value]
+    return pd.DataFrame({"n": g.size(), "ecart_max_mm": g.max() - g.min(), "ecart_type_mm": g.std()}).reset_index()
+
+
+CLASSES = ["SAM", "MAM", "NORMAL"]
+
+
+def who_class(mm, sam: float = 115.0, mam: float = 125.0):
+    mm = np.asarray(mm, float)
+    return np.where(mm < sam, "SAM", np.where(mm < mam, "MAM", "NORMAL"))
+
+
+def confusion(pred_mm, ref_mm, sam: float = 115.0, mam: float = 125.0) -> pd.DataFrame:
+    """3×3 confusion matrix, rows = reference (tape), columns = app."""
+    p = who_class(pred_mm, sam, mam); r = who_class(ref_mm, sam, mam)
+    m = pd.DataFrame(0, index=pd.Index(CLASSES, name="ruban"), columns=pd.Index(CLASSES, name="application"))
+    for a, b in zip(r, p):
+        m.loc[a, b] += 1
+    return m
+
+
+def detection_metrics(pred_mm, ref_mm, threshold: float) -> dict:
+    """Sensitivity / specificity of "MUAC < threshold" (SAM: 115 mm, global acute malnutrition: 125 mm)."""
+    p = np.asarray(pred_mm, float) < threshold
+    r = np.asarray(ref_mm, float) < threshold
+    tp = int((p & r).sum()); tn = int((~p & ~r).sum()); fp = int((p & ~r).sum()); fn = int((~p & r).sum())
+    sens = tp / (tp + fn) if tp + fn else float("nan")
+    spec = tn / (tn + fp) if tn + fp else float("nan")
+    return {"seuil_mm": threshold, "VP": tp, "FN": fn, "VN": tn, "FP": fp, "sensibilite": sens, "specificite": spec}
+
+
+def refusal_rate(n_success: int, n_rejected: int) -> float:
+    total = n_success + n_rejected
+    return n_rejected / total if total else float("nan")
+
+
+def timing_summary(ms) -> pd.Series:
+    s = pd.Series(np.asarray(ms, float)).dropna() / 1000.0
+    return pd.Series({"n": len(s), "median_s": s.median(), "p90_s": s.quantile(0.9), "max_s": s.max(), "part_sous_3s": (s < 3).mean()})
