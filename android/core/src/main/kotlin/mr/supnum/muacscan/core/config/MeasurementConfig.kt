@@ -1,0 +1,176 @@
+package mr.supnum.muacscan.core.config
+
+/**
+ * Single source of truth for every numeric threshold used by MUAC-Scan (spec §0 rule 5).
+ *
+ * No other file may hard-code a distance, blur, brightness, WHO cut-off or uncertainty threshold.
+ * Values marked "initial" come from the spec and are expected to be tuned during phase 1.
+ * Calibration coefficients (alpha, beta) are produced by research/notebooks/04_calibration.ipynb.
+ */
+data class MeasurementConfig(
+    val landmarks: Landmarks = Landmarks(),
+    val geometry: Geometry = Geometry(),
+    val depth: Depth = Depth(),
+    val quality: Quality = Quality(),
+    val capture: Capture = Capture(),
+    val fit: Fit = Fit(),
+    val calibration: Calibration = Calibration(),
+    val uncertainty: Uncertainty = Uncertainty(),
+    val classification: Classification = Classification(),
+    val card: Card = Card(),
+    val guidance: Guidance = Guidance(),
+) {
+    /** MediaPipe landmark acceptance (§5.1). */
+    data class Landmarks(
+        /** Minimum MediaPipe visibility for shoulder and elbow. */
+        val minVisibility: Double = 0.6,
+        /** Minimum |E - S| as a fraction of image height. */
+        val minArmLengthFractionOfHeight: Double = 0.15,
+        /** Position of the mid-arm point along S→E (0.5 = midpoint). */
+        val midArmFraction: Double = 0.5,
+        /** Positive prompt positions for MobileSAM along S→E (§5.2). */
+        val positivePromptFractions: List<Double> = listOf(0.3, 0.5, 0.7),
+        /** Negative prompts are placed at ± this many estimated widths along n (§5.2). */
+        val negativePromptWidthFactor: Double = 1.5,
+        /** Bounding box margin around S–E, as a fraction of |E - S|. */
+        val boxMarginFraction: Double = 0.35,
+    )
+
+    /** Width measurement along the arm normal (§5.3). */
+    data class Geometry(
+        /** Number of parallel scan lines around M. */
+        val scanLineCount: Int = 5,
+        /** Scan lines are spread over ± this distance (mm) along the arm axis. */
+        val scanHalfSpreadMm: Double = 10.0,
+        /** Minimum number of valid scan lines to accept a width. */
+        val minValidScanLines: Int = 3,
+        /** Mask probability considered as the edge. */
+        val edgeThreshold: Double = 0.5,
+        /** Marching step along the normal, in pixels. */
+        val marchStepPx: Double = 0.25,
+        /** Bisection tolerance for sub-pixel edge refinement, in pixels. */
+        val edgeTolerancePx: Double = 1e-3,
+        /** Iterations of the surface → axis depth correction (§5.4). */
+        val axisDepthIterations: Int = 3,
+    )
+
+    /** ARCore raw depth sampling (§5.4). */
+    data class Depth(
+        /** Minimum raw depth confidence (0..255). */
+        val minConfidence: Int = 200,
+        /** Minimum number of confident depth pixels in the mask around M. */
+        val minReliablePixels: Int = 30,
+        /** Depth is sampled in a window of ± this distance (mm) along the axis around M. */
+        val sampleHalfSpreadMm: Double = 20.0,
+        /** Valid raw depth range in millimetres (ARCore reports 0 for missing). */
+        val minValidDepthMm: Int = 100,
+        val maxValidDepthMm: Int = 3000,
+    )
+
+    /** Live and per-keyframe quality checks (§5.6). */
+    data class Quality(
+        /** Laplacian variance over the arm region must be above this. */
+        val minBlurVariance: Double = 100.0,
+        /** Mean luminance Y over the arm region. */
+        val minBrightness: Double = 60.0,
+        val maxBrightness: Double = 220.0,
+        /** Camera-to-arm surface distance window (mm). */
+        val minDistanceMm: Double = 500.0,
+        val maxDistanceMm: Double = 700.0,
+        /** Maximum angle between optical axis and arm normal (degrees). */
+        val maxObliquityDeg: Double = 30.0,
+        /** Maximum fraction of "clothes" pixels in the ±2 cm band around M. */
+        val maxSleeveFraction: Double = 0.20,
+        /** Half-height (mm) of the sleeve band along the arm axis. */
+        val sleeveBandHalfHeightMm: Double = 20.0,
+        /** Maximum RMS residual (mm) of the ellipse fit. */
+        val maxFitResidualMm: Double = 3.0,
+    )
+
+    /** Automatic capture (§2.2, T4.4). */
+    data class Capture(
+        /** All checks must stay green for this long before capture starts. */
+        val greenHoldMs: Long = 500,
+        /** Maximum capture duration. */
+        val maxCaptureMs: Long = 3000,
+        val minKeyframes: Int = 8,
+        val maxKeyframes: Int = 12,
+        /** Minimum angular spacing between keyframes (degrees). */
+        val minKeyframeSpacingDeg: Double = 5.0,
+        /** Capture stops early once this coverage is reached (degrees). */
+        val targetCoverageDeg: Double = 60.0,
+        /** Below this coverage the ellipse model is not identifiable (degrees). */
+        val minCoverageDeg: Double = 30.0,
+        /** Give up if no capture could start within this time. */
+        val searchTimeoutMs: Long = 60_000,
+        /** Fallback number of keyframes when processing is too slow (T5.1). */
+        val reducedKeyframes: Int = 6,
+        /** Target processing time budget (ms). */
+        val processingBudgetMs: Long = 3000,
+    )
+
+    /** Non-linear ellipse fit (§5.5). */
+    data class Fit(
+        val minSemiAxisMm: Double = 15.0,
+        val maxSemiAxisMm: Double = 60.0,
+        /** Minimum number of keyframes to attempt an ellipse fit. */
+        val minFramesForEllipse: Int = 3,
+        val maxIterations: Int = 200,
+        val initialLambda: Double = 1e-3,
+        val convergenceTolerance: Double = 1e-10,
+    )
+
+    /** Linear correction MUAC = alpha × P + beta (§5.7). Defaults: identity. */
+    data class Calibration(
+        val alpha: Double = 1.0,
+        val betaMm: Double = 0.0,
+    )
+
+    /** Uncertainty model (§5.7). All values in mm unless noted. */
+    data class Uncertainty(
+        /** Above this standard deviation the app asks for a tape check. */
+        val maxUncertaintyMm: Double = 5.0,
+        /** Assumed per-keyframe width noise floor when the fit residual is tiny. */
+        val minWidthNoiseMm: Double = 0.5,
+        /** Extra uncertainty for the circular fallback model. */
+        val circularModelPenaltyMm: Double = 4.0,
+        /** Extra uncertainty at zero coverage, decreasing linearly to 0 at targetCoverageDeg. */
+        val coveragePenaltyMm: Double = 3.0,
+        /** Extra uncertainty for card mode (out-of-plane marker). */
+        val cardModePenaltyMm: Double = 1.5,
+    )
+
+    /** WHO MUAC thresholds for children 6–59 months (§2.3). */
+    data class Classification(
+        val samThresholdMm: Double = 115.0,
+        val mamThresholdMm: Double = 125.0,
+        /** Borderline band around each threshold that triggers a tape check. */
+        val borderlineBandMm: Double = 3.0,
+        val minAgeMonths: Int = 6,
+        val maxAgeMonths: Int = 59,
+    )
+
+    /** ArUco fallback card (§2.5). */
+    data class Card(
+        val markerSideMm: Double = 50.0,
+        /** OpenCV dictionary name, kept as a string so core has no OpenCV dependency. */
+        val dictionary: String = "DICT_4X4_50",
+        val markerId: Int = 0,
+    )
+
+    /** Live guidance (§2.2, T4.5). */
+    data class Guidance(
+        /** Minimum interval between two audio messages. */
+        val minAudioIntervalMs: Long = 2000,
+        /** The same message is not repeated before this delay. */
+        val repeatSameMessageMs: Long = 6000,
+        /** Target pose detection rate in LIVE_STREAM mode. */
+        val minLivePoseFps: Double = 10.0,
+        /** Haptic pulse duration at start and end of capture. */
+        val hapticPulseMs: Long = 60,
+    )
+
+    companion object {
+        val DEFAULT = MeasurementConfig()
+    }
+}
