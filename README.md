@@ -71,6 +71,8 @@ cd .. && research/.venv/bin/python -m pytest research/tests              # port 
 research/.venv/bin/python research/scripts/check_config_sync.py          # seuils Python = Kotlin
 ```
 
+**Guide pour l'équipe** (installer sur un Samsung, ouvrir le projet, quoi tester) : [docs/Guide_equipe_MUAC-Scan.pdf](docs/Guide_equipe_MUAC-Scan.pdf).
+
 Tests sur téléphone (humains) : [docs/TEST_PROCEDURES.md](docs/TEST_PROCEDURES.md) ; protocole de mesure : [docs/PROTOCOLE_MESURE.md](docs/PROTOCOLE_MESURE.md).
 
 ## Mode recherche
