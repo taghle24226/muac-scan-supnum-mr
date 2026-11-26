@@ -122,3 +122,18 @@ Préparer : un adulte volontaire (consentement écrit), bras gauche découvert, 
 10. **Mode avion** : refaire 1–6 en mode avion.
 
 Résultat : ☐ OK ☐ KO — temps de calcul : ____ s — MUAC app / ruban : ____ / ____ mm — téléphone : ______
+
+## TP-T6 — Interface, langues, accessibilité
+
+1. **Premier lancement (E0)** : désinstaller puis réinstaller. Choisir la langue (Français / العربية) et la langue audio, parcourir les 3 images, lire le résultat de compatibilité :
+   - téléphone avec Depth API → « mesure la distance tout seul » ; sans → « mode carte activé ».
+   Relancer l'application : E0 ne réapparaît pas.
+2. **Accueil (E1)** : trois gros boutons avec pictogrammes, badge vert « ✓ Hors ligne OK », mode affiché (sans carte / carte).
+3. **Arabe** : E9 → العربية. Tout le texte est en arabe et **aligné à droite**, les rangées de boutons sont inversées ; les pictogrammes (bras gauche) ne sont **pas** retournés ; les nombres (mm) restent lisibles. Parcourir E1 → E2 → E3 → E4 → E7 → E8 en arabe. Noter tout texte resté en français.
+4. **Consignes (E3)** : les 4 consignes défilent avec pictogramme et sont lues (synthèse vocale en français/arabe tant que les enregistrements sont vides).
+5. **Langue audio** : choisir « Hassaniya » : silence tant que les fichiers `mey_*.ogg` sont vides ; après remplacement d'un fichier (ex. `mey_more_light.ogg`), le message est joué.
+6. **Lisibilité au soleil** (§9.2.6) : en plein soleil, luminosité automatique, faire lire l'écran E7 et un message de guidage par une personne extérieure à l'équipe à 50 cm : noter ce qui est difficile à lire ou à comprendre.
+7. **À propos** : version, équipe, avertissement, licences dont la notice SQLCipher.
+8. **Paramètres** : mode Automatique / Carte pris en compte à la mesure suivante ; « Outils de l'équipe » accessible uniquement depuis E9.
+
+Résultat : ☐ OK ☐ KO — remarques (textes, contraste, compréhension) : ____________

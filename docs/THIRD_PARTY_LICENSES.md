@@ -12,7 +12,7 @@ Statut : ✅ utilisé actuellement · ⏳ prévu (déclaré dans `libs.versions.
 | AndroidX Activity Compose | 1.13.0 | Apache 2.0 | ✅ |
 | AndroidX Lifecycle | 2.11.1 | Apache 2.0 | ✅ |
 | Jetpack Compose (BOM) | 2026.11.01 | Apache 2.0 | ✅ |
-| Navigation Compose | 2.10.2 | Apache 2.0 | ⏳ |
+| Navigation Compose | 2.10.2 | Apache 2.0 | ✅ |
 | Room | 2.8.5 | Apache 2.0 | ✅ |
 | WorkManager | 2.12.0 | Apache 2.0 | ⏳ (variante sync) |
 | SQLCipher for Android (`net.zetetic:sqlcipher-android`) | 4.20.0 | **BSD 3 clauses** (vérifiée : LICENSE du dépôt GitHub). La notice « Copyright (c) 2008-2023, ZETETIC LLC » doit figurer dans l'écran Licences (T6.5) | ✅ |
@@ -42,6 +42,7 @@ Audit automatique : `research/scripts/license_audit.py` (voir son en-tête). Der
 | --- | --- |
 | JUnit 5 | EPL 2.0 (outil de test, non distribué dans l'APK) |
 | kotlinx-serialization-json (tests uniquement) | Apache 2.0 |
+| AndroidX Test (runner, ext-junit), Compose UI Test (tests instrumentés uniquement) | Apache 2.0 |
 | Kover | Apache 2.0 |
 | Gradle, Android Gradle Plugin | Apache 2.0 |
 

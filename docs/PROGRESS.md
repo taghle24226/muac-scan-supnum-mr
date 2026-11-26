@@ -89,10 +89,22 @@ Logique de chaque image en Kotlin pur et testée (`LiveFrameEvaluator` : distanc
 
 Tests : `core` 169 (couverture 99,4 %), `segmentation` OK, `pytest research/tests` 11. Lint 0. **APK release 71,8 Mo**, permissions CAMERA + VIBRATE uniquement. Audit des licences : 134 dépendances, aucune GPL/AGPL (voir DECISIONS).
 
+## Phase 6 — Interface, langues, accessibilité (2026-11-26)
+
+| Tâche | Statut | Notes |
+| --- | --- | --- |
+| T6.1 Écrans E0–E4, E9, navigation, thème | ✅ | Navigation Compose ; E0 (langues, 3 images, compatibilité → mode carte automatique), E1, E3, E9 ; thème fort contraste, texte ≥ 18 sp, boutons ≥ 56 dp. Vérifié sur émulateur |
+| T6.2 Français / arabe, RTL | ✅ | 162 textes dans les deux langues ; droite à gauche vérifié (test + captures) ; langue choisie dans l'application |
+| T6.3 Messages audio | ✅ | `docs/AUDIO_MESSAGES.md` + 100 fichiers vides à remplacer (20 messages × 5 langues) |
+| T6.4 Pictogrammes | ✅ | 12 pictogrammes vectoriels ; à affiner par Noura (le pictogramme « bras découvert » est peu lisible) |
+| T6.5 À propos | ✅ | Version, équipe, licences (avec notice SQLCipher), avertissement |
+
+Tests d'interface : 8 tests Compose instrumentés, tous OK sur l'émulateur Android 37. Lint : 0. APK release : 71,7 Mo.
+
 ## Prochaines étapes
 
-1. Équipe : TP-T1.2, TP-T1.3 (go/no-go), TP-T4, TP-T5 sur téléphone ; 10 photos pour T1.1 et T3.4.
-2. Phase 6 : calcul, résultat, données chiffrées, interface complète.
+1. Équipe : TP-T1.2, TP-T1.3 (go/no-go), TP-T4, TP-T5, TP-T6 sur téléphone ; 10 photos pour T1.1 et T3.4 ; enregistrer les messages audio.
+2. Phase 7 (si le temps le permet) : synchronisation : calcul, résultat, données chiffrées, interface complète.
 4. Équipe : notebook 02 sur Colab avec 10 vraies photos (IoU ONNX ↔ PyTorch).
 
 ## Tâches que seuls les humains peuvent faire (§10)
@@ -112,5 +124,6 @@ Tests : `core` 169 (couverture 99,4 %), `segmentation` OK, `pytest research/test
 - Aucune validation sur appareil à ce stade.
 - Le module `app` ne contient que les outils de faisabilité de la phase 1 (pas encore le parcours E0–E9).
 - La correction α, β vaut encore 1 et 0 (pas de données de calibration) : les MUAC affichés sont les périmètres géométriques bruts.
-- Écrans E0, E1 (accueil définitif), E3 et E9 : phase 6 ; le menu actuel mélange parcours de mesure et outils de test.
+- Sur un téléphone **non ARCore**, la capture guidée ne fonctionne pas (ARCore fournit les poses même en mode carte).
+- Messages audio : fichiers vides tant que l'équipe n'a pas enregistré les voix ; synthèse vocale en français et en arabe en attendant.
 - Le pointage manuel des bords en T1.3 ajoute environ ±3 mm d'erreur de périmètre (1 px par bord).

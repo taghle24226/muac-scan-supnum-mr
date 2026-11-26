@@ -28,6 +28,8 @@ cd android
 ./gradlew :core:test            # tests unitaires du module core
 ./gradlew :core:koverHtmlReport # couverture (rapport dans core/build/reports/kover)
 ./gradlew assembleOfflineDebug  # APK hors ligne (sans permission INTERNET)
+./gradlew :segmentation:test     # MobileSAM ONNX contre PyTorch (modèles requis)
+./gradlew connectedOfflineDebugAndroidTest  # tests d'interface sur téléphone ou émulateur branché
 ```
 
 ## Modèles (non commités)

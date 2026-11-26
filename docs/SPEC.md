@@ -365,7 +365,7 @@ Utiliser les **dernières versions stables** au moment du développement et les 
 | Kotlin Coroutines | Concurrence | Apache 2.0 |
 | Python : mediapipe, onnx, onnxruntime, torch, opencv-python, numpy, scipy, pandas, scikit-learn, matplotlib | Recherche et analyse | Apache 2.0 / BSD / MIT |
 
-- [ ] Générer `docs/THIRD_PARTY_LICENSES.md` et un écran « Licences » dans les paramètres.
+- [x] Générer `docs/THIRD_PARTY_LICENSES.md` et un écran « Licences » dans les paramètres.
 - [x] Vérifier qu'aucune dépendance AGPL, GPL ou non commerciale n'est présente. *(`research/scripts/license_audit.py`, 2026-11-26)*
 
 ---
@@ -455,11 +455,11 @@ Chaque tâche a un identifiant. **CA** = critère d'acceptation.
 
 ### Phase 6 — Interface, langues, accessibilité (jour 3)
 
-- [ ] **T6.1** Écrans E0 à E4, E9 ; navigation Compose ; thème à fort contraste.
-- [ ] **T6.2** Ressources `strings.xml` en français et en arabe ; mise en page de droite à gauche vérifiée.
-- [ ] **T6.3** Liste des messages audio : `docs/AUDIO_MESSAGES.md` (identifiant, texte français, langue) + fichiers audio vides à remplacer par les enregistrements de l'équipe.
-- [ ] **T6.4** Pictogrammes vectoriels simples pour chaque consigne (bras découvert, distance, lumière, immobile).
-- [ ] **T6.5** Écran « À propos » : version, équipe SupNum, licences, avertissement (« Outil de dépistage en cours de validation, ne remplace pas le jugement d'un professionnel de santé »).
+- [x] **T6.1** Écrans E0 à E4, E9 ; navigation Compose ; thème à fort contraste.
+- [x] **T6.2** Ressources `strings.xml` en français et en arabe ; mise en page de droite à gauche vérifiée.
+- [x] **T6.3** Liste des messages audio : `docs/AUDIO_MESSAGES.md` (identifiant, texte français, langue) + fichiers audio vides à remplacer par les enregistrements de l'équipe.
+- [x] **T6.4** Pictogrammes vectoriels simples pour chaque consigne (bras découvert, distance, lumière, immobile).
+- [x] **T6.5** Écran « À propos » : version, équipe SupNum, licences, avertissement (« Outil de dépistage en cours de validation, ne remplace pas le jugement d'un professionnel de santé »).
 
 ### Phase 7 — Synchronisation optionnelle (si le temps le permet)
 
