@@ -481,10 +481,10 @@ Chaque tâche a un identifiant. **CA** = critère d'acceptation.
 
 ### Phase 9 — Livraison (jour 4)
 
-- [ ] **T9.1** APK signé de la variante `offline` (clé de signature conservée hors du dépôt).
-- [ ] **T9.2** `README.md` complet : présentation, installation, téléphones compatibles, mode carte, mode recherche, reproduction des résultats.
-- [ ] **T9.3** `docs/PROGRESS.md` final et liste des limites connues.
-- [ ] **T9.4** Vérification finale de la liste du §12.
+- [x] **T9.1** *(outil de signature prêt et vérifié ; clé réelle à créer par l'équipe)* APK signé de la variante `offline` (clé de signature conservée hors du dépôt).
+- [x] **T9.2** `README.md` complet : présentation, installation, téléphones compatibles, mode carte, mode recherche, reproduction des résultats.
+- [x] **T9.3** `docs/PROGRESS.md` final et liste des limites connues.
+- [x] **T9.4** Vérification finale de la liste du §12.
 
 ### Phase 10 — Ajustement des modèles d'IA sur données locales (phase 2, après avis éthique)
 
@@ -578,13 +578,13 @@ L'application est terminée pour la phase 1 quand **tout** ce qui suit est vrai 
 - [ ] L'APK `offline` s'installe et fonctionne en mode avion sur au moins un téléphone compatible Depth API.
 - [ ] Le parcours E0 → E7 fonctionne de bout en bout, avec guidage, capture automatique, calcul et résultat.
 - [ ] Le mode carte fonctionne sur un téléphone non compatible.
-- [ ] Le consentement est obligatoire ; aucune photo n'est conservée hors mode recherche.
+- [x] Le consentement est obligatoire ; aucune photo n'est conservée hors mode recherche.
 - [ ] Les données sont chiffrées ; l'export CSV fonctionne.
-- [ ] Tous les tests unitaires passent ; couverture du module `core` ≥ 80 %.
+- [x] Tous les tests unitaires passent ; couverture du module `core` ≥ 80 %.
 - [ ] Les notebooks 01 à 05 s'exécutent du début à la fin sur Google Colab.
 - [ ] Les résultats d'évaluation (§9.3) sont calculés sur l'ensemble de test et documentés, y compris s'ils n'atteignent pas les objectifs.
-- [ ] `README.md`, `PROGRESS.md`, `DECISIONS.md`, `TEST_PROCEDURES.md`, `THIRD_PARTY_LICENSES.md` sont à jour.
-- [ ] Aucune dépendance interdite (§0, règle 3).
+- [x] `README.md`, `PROGRESS.md`, `DECISIONS.md`, `TEST_PROCEDURES.md`, `THIRD_PARTY_LICENSES.md` sont à jour.
+- [x] Aucune dépendance interdite (§0, règle 3).
 
 ---
 

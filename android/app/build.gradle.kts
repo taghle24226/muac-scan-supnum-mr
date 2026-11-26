@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -48,11 +50,29 @@ android {
         }
     }
 
+    // T9.1 — release key kept OUTSIDE the repository (§9 T9.1). Properties file:
+    // $MUAC_KEYSTORE_PROPERTIES or ~/.muac-scan/keystore.properties (see android/scripts/create_release_key.sh).
+    // Without it, release APKs are built unsigned and must be signed before distribution.
+    val keystoreProps = (System.getenv("MUAC_KEYSTORE_PROPERTIES")?.let(::File)
+        ?: File(System.getProperty("user.home"), ".muac-scan/keystore.properties"))
+        .takeIf { it.isFile }
+        ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
+    signingConfigs {
+        if (keystoreProps != null) {
+            create("release") {
+                storeFile = File(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug") // size measurement only; T9.1 adds the real key
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

@@ -123,11 +123,58 @@ Tests instrumentés sur émulateur : `offline` 11/11, `sync` 12/12 (interface, m
 
 Les trois notebooks s'exécutent de bout en bout en local ; sans données réelles ils utilisent des données **simulées** (suffixe `_DEMO`, jamais commitées). **Aucun résultat réel n'existe encore.** Tests Python : 19.
 
-## Prochaines étapes
+## Phase 9 — Livraison (2026-11-26)
 
-1. Équipe : TP-T1.2, TP-T1.3 (go/no-go), TP-T4 à TP-T7 sur téléphone ; 10 photos pour T1.1 et T3.4 ; enregistrer les messages audio ; mesures sur objets et volontaires → notebooks 04 et 05.
-2. Phase 9 : APK signé, README final, vérification du §12 : calcul, résultat, données chiffrées, interface complète.
-4. Équipe : notebook 02 sur Colab avec 10 vraies photos (IoU ONNX ↔ PyTorch).
+| Tâche | Statut | Notes |
+| --- | --- | --- |
+| T9.1 APK `offline` signé | ✅ (outil) / 👤 (clé) | Signature lue depuis `~/.muac-scan/keystore.properties` (hors dépôt) ; `android/scripts/create_release_key.sh` crée la clé. Vérifié avec une clé de test jetable (`apksigner verify`). **La vraie clé reste à créer et sauvegarder par l'équipe** ; sans elle, l'APK produit est `app-offline-release-unsigned.apk` |
+| T9.2 README complet | ✅ | Présentation, installation, téléphones compatibles, mode carte, mode recherche, compilation, signature, tests, reproduction des résultats, confidentialité |
+| T9.3 PROGRESS final et limites | ✅ | Ce document |
+| T9.4 Vérification du §12 | ✅ | Ci-dessous |
+
+### Dernière vérification automatique (2026-11-26)
+
+| Contrôle | Résultat |
+| --- | --- |
+| `:core:test` + Kover | 171 tests, 0 échec, couverture **99,4 %** des lignes (exigé ≥ 80 %) |
+| `:segmentation:test` | MobileSAM ONNX Runtime Java ↔ PyTorch : IoU ≥ 0,9989 sur 10 images synthétiques |
+| `:app:testSyncDebugUnitTest` | 6/6 (HTTPS contre serveur TLS local) |
+| Tests instrumentés (émulateur Android 37, phase 7) | `offline` 11/11, `sync` 12/12 |
+| `pytest research/tests` | 19/19 ; Python ↔ Kotlin : écart max 4,9 × 10⁻⁷ mm |
+| `check_config_sync.py` | 46 seuils identiques Python / Kotlin |
+| Lint | 0 / 0 (offline / sync) |
+| APK release | offline 71,8 Mo (CAMERA, VIBRATE ; 0 classe réseau) ; sync 71,9 Mo |
+| Audit des licences | offline 142, sync 149 dépendances : 0 à revoir |
+
+### §12 — Définition de « terminé » (phase 1)
+
+| Critère | État | Commentaire |
+| --- | --- | --- |
+| L'APK `offline` s'installe et fonctionne en mode avion sur ≥ 1 téléphone Depth API | ❌ **non vérifié** | Installé et parcouru sur émulateur seulement ; procédures TP-T0.2 → TP-T6 |
+| Parcours E0 → E7 de bout en bout (guidage, capture auto, calcul, résultat) | ⚠️ partiel | E0–E3, E5–E8 vérifiés sur émulateur ; E4 (capture) et le calcul réel nécessitent un téléphone ARCore (TP-T4, TP-T5) |
+| Mode carte sur un téléphone non compatible | ⚠️ limite | Fonctionne sur un téléphone ARCore **sans** Depth API (non vérifié sur appareil) ; **impossible sur un téléphone sans ARCore** (poses ARCore nécessaires) |
+| Consentement obligatoire ; aucune photo hors mode recherche | ✅ | Test d'interface ; aucune image dans la base ni dans le CSV ; images seulement dans les sessions de recherche chiffrées |
+| Données chiffrées ; export CSV | ✅ / 📱 | SQLCipher + Keystore, sessions AES-GCM ; format CSV testé ; export réel sur téléphone : TP-T5 |
+| Tests unitaires OK ; couverture `core` ≥ 80 % | ✅ | 99,4 % |
+| Notebooks 01 à 05 exécutés sur Colab | ⚠️ partiel | Exécutés de bout en bout en local (Python 3.15) ; pas encore sur Colab ; 01 et 02 sans vraies photos |
+| Résultats d'évaluation calculés sur l'ensemble de test et documentés | ❌ **pas de données** | Notebooks prêts ; aucune mesure réelle n'a encore été faite |
+| README, PROGRESS, DECISIONS, TEST_PROCEDURES, THIRD_PARTY_LICENSES à jour | ✅ | |
+| Aucune dépendance interdite | ✅ | Audit automatique ; `desugar_jdk_libs` (GPL) écarté |
+
+**Conclusion honnête** : le logiciel est complet et vérifié autant que possible sans téléphone ; la phase 1 n'est **pas terminée** au sens du §12 tant que les essais sur téléphone, sur objets et sur volontaires n'ont pas été faits et rapportés.
+
+## Limites connues
+
+1. **Rien n'a été testé sur un vrai téléphone ARCore** : placement des points (rotation de l'image), profondeur, capture, temps de calcul (< 3 s non vérifié ; ≈ 4 s pour l'encodeur MobileSAM sur l'émulateur, non représentatif), lisibilité au soleil.
+2. **Précision non démontrée** : les objectifs (≤ 5 mm sur objets, ≤ 10 mm sur adultes) sont des objectifs ; la correction α, β vaut 1 et 0 tant que la calibration n'est pas faite.
+3. **Couverture angulaire** : avec un arc de 60–90°, l'ajustement d'ellipse ne peut pas atteindre ± 1 mm si les largeurs ont 1 mm de bruit (limite statistique, voir DECISIONS) ; viser 90–120°.
+4. **Téléphones sans ARCore** : aucune mesure possible, même avec la carte.
+5. **Audio** : les 100 fichiers sont vides ; synthèse vocale en français et en arabe seulement, en attendant les enregistrements.
+6. **Pictogrammes** simples, à améliorer (notamment « bras découvert »).
+7. **Peaux foncées / lumière dure** : MobileSAM n'a été vérifié que sur images synthétiques ; risque à mesurer séparément par teinte de peau (§13), ajustement prévu en phase 2 (T10).
+8. **Taux de refus** : seules les sessions de recherche enregistrent les refus ; sinon les noter à la main.
+9. **Clé de signature** : à créer et sauvegarder par l'équipe (une clé perdue empêche toute mise à jour).
+10. Phase 10 (ajustement de MobileSAM sur données d'enfants) : non commencée, dépend de l'avis éthique.
 
 ## Tâches que seuls les humains peuvent faire (§10)
 
