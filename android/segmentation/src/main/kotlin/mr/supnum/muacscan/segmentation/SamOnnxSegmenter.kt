@@ -33,7 +33,11 @@ class SamOnnxSegmenter(
     private val config: MeasurementConfig = MeasurementConfig.DEFAULT,
     options: OrtSession.SessionOptions = OrtSession.SessionOptions(),
 ) : AutoCloseable {
-    private val env = OrtEnvironment.getEnvironment()
+    private val env = OrtEnvironment.getEnvironment().also {
+        // ONNX Runtime usage telemetry: explicitly off (§0 rule 2). The Android auto-start
+        // provider is also removed from the app manifest.
+        runCatching { it.setTelemetry(false) }
+    }
     private val encoder = env.createSession(encoderModel, options)
     private val decoder = env.createSession(decoderModel, options)
     private val target = config.segmentation.samInputSize

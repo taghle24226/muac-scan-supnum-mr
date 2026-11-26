@@ -33,6 +33,8 @@ class AppSettings(context: Context) {
         /** Sync flavor only (phase 7). Off by default (§0 rule 2). */
         val syncEnabled: Boolean,
         val syncUrl: String,
+        /** Optional bearer token for the sync server. */
+        val syncToken: String,
     )
 
     private val _state = MutableStateFlow(read())
@@ -46,6 +48,7 @@ class AppSettings(context: Context) {
         depthSupported = if (prefs.contains(DEPTH)) prefs.getBoolean(DEPTH, false) else null,
         syncEnabled = prefs.getBoolean(SYNC, false),
         syncUrl = prefs.getString(SYNC_URL, "") ?: "",
+        syncToken = prefs.getString(SYNC_TOKEN, "") ?: "",
     )
 
     private fun update(block: android.content.SharedPreferences.Editor.() -> Unit) {
@@ -58,7 +61,14 @@ class AppSettings(context: Context) {
     fun setAudioLanguage(l: AudioLanguage) = update { putString(AUDIO_LANG, l.name) }
     fun setMode(m: ModePreference) = update { putString(MODE, m.name) }
     fun setDepthSupported(v: Boolean) = update { putBoolean(DEPTH, v) }
-    fun setSync(enabled: Boolean, url: String) = update { putBoolean(SYNC, enabled); putString(SYNC_URL, url) }
+    fun setSync(enabled: Boolean, url: String, token: String) = update {
+        putBoolean(SYNC, enabled); putString(SYNC_URL, url); putString(SYNC_TOKEN, token)
+    }
+
+    /** Random installation id sent with synchronised measurements (no hardware identifier). */
+    fun installId(): String = prefs.getString(INSTALL_ID, null) ?: java.util.UUID.randomUUID().toString().also { id ->
+        prefs.edit(commit = true) { putString(INSTALL_ID, id) }
+    }
 
     /** True when the capture must use the ArUco card. */
     fun forceCard(): Boolean = _state.value.mode == ModePreference.CARD || _state.value.depthSupported == false
@@ -72,6 +82,8 @@ class AppSettings(context: Context) {
         private const val DEPTH = "depth_supported"
         private const val SYNC = "sync_enabled"
         private const val SYNC_URL = "sync_url"
+        private const val SYNC_TOKEN = "sync_token"
+        private const val INSTALL_ID = "install_id"
 
         private fun defaultUiLanguage() = if (Locale.getDefault().language == "ar") UiLanguage.AR else UiLanguage.FR
 

@@ -41,6 +41,7 @@ android {
         }
         create("sync") {
             dimension = "network"
+            // HTTPS only: cleartext forbidden by the network security config (src/sync/res/xml).
             applicationIdSuffix = ".sync"
             versionNameSuffix = "-sync"
             buildConfigField("boolean", "SYNC_AVAILABLE", "true")
@@ -55,6 +56,9 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
+
+    // Room schemas are read by MigrationTest (instrumented).
+    sourceSets.getByName("androidTest").assets.directories.add("$projectDir/schemas")
 
     // The interface language is chosen inside the app (§2.7): every language must ship in the base.
     bundle {
@@ -95,11 +99,20 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.navigation.compose)
     androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.room.testing)
+    constraints {
+        // room-testing needs kotlinx-serialization ≥ 1.8; the app otherwise resolves 1.7.3
+        // transitively, and the test classpath is pinned to the app's versions.
+        implementation(libs.kotlinx.serialization.core)
+    }
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     implementation(project(":segmentation"))
+    // WorkManager only in the sync flavor: the offline APK contains no network code (§0 rule 2).
+    "syncImplementation"(libs.androidx.work.runtime.ktx)
+    "testSyncImplementation"(libs.junit4)
     implementation(libs.arcore)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
@@ -159,6 +172,24 @@ val checkModels by tasks.registering {
 }
 
 tasks.named("preBuild") { dependsOn(checkModels) }
+
+// §0 rule 2 guard (all variants): ONNX Runtime's telemetry auto-start provider must stay removed.
+listOf("OfflineDebug", "OfflineRelease", "SyncDebug", "SyncRelease").forEach { v ->
+    tasks.matching { it.name == "process${v}Manifest" }.configureEach {
+        doLast {
+            val dir = v.replaceFirstChar { it.lowercase() }
+            fileTree(layout.buildDirectory.dir("intermediates/merged_manifests/$dir")) { include("**/AndroidManifest.xml") }.files.forEach { f ->
+                val text = f.readText()
+                listOf(
+                    "ai.onnxruntime.TelemetryInitializer",
+                    "datatransport.runtime.backends.TransportBackendDiscovery",
+                    "datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService",
+                    "datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver",
+                ).forEach { c -> check(!text.contains(c)) { "telemetry component $c is back in $f" } }
+            }
+        }
+    }
+}
 
 // §0 rule 2 / §4.3 guard: the offline flavor must never declare network permissions, even if a
 // new dependency adds them (ONNX Runtime and MediaPipe's datatransport already do).

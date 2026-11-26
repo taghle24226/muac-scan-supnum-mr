@@ -21,6 +21,7 @@ data class MeasurementConfig(
     val card: Card = Card(),
     val guidance: Guidance = Guidance(),
     val objectTest: ObjectTest = ObjectTest(),
+    val sync: Sync = Sync(),
 ) {
     /** MediaPipe landmark acceptance (§5.1). */
     data class Landmarks(
@@ -239,6 +240,18 @@ data class MeasurementConfig(
         val depthAlongFraction: Double = 1.0,
         /** Go/no-go threshold on the mean absolute perimeter error over objects (§8, T1.3). */
         val goNoGoMaxMeanErrorMm: Double = 10.0,
+    )
+
+    /** Optional synchronisation, `sync` flavor only (phase 7). */
+    data class Sync(
+        /** Measurements sent per HTTPS request. */
+        val batchSize: Int = 50,
+        /** Background retry period (minutes; WorkManager minimum is 15). */
+        val periodicMinutes: Long = 360,
+        val connectTimeoutMs: Int = 15_000,
+        val readTimeoutMs: Int = 30_000,
+        /** First retry delay after a failure (seconds), doubled by WorkManager. */
+        val backoffSeconds: Long = 60,
     )
 
     companion object {

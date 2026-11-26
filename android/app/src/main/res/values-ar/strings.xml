@@ -186,4 +186,7 @@
     <string name="about_supnum">المعهد العالي للرقمنة (SupNum)، نواكشوط، موريتانيا.</string>
     <string name="about_licences">التراخيص</string>
     <string name="about_app_licence">رمز التطبيق: Apache 2.0 (مقترح، بانتظار موافقة المشرف).</string>
+    <string name="settings_sync_token">مفتاح الوصول (اختياري)</string>
+    <string name="settings_sync_https_only">تُقبل عناوين https:// فقط.</string>
+    <string name="history_synced">☁️ تمت المزامنة</string>
 </resources>

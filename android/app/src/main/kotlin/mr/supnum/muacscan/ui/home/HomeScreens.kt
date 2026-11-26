@@ -57,6 +57,7 @@ import mr.supnum.muacscan.audio.GuidanceAudio
 import mr.supnum.muacscan.settings.AudioLanguage
 import mr.supnum.muacscan.settings.ModePreference
 import mr.supnum.muacscan.settings.UiLanguage
+import mr.supnum.muacscan.sync.SyncScheduler
 import mr.supnum.muacscan.ui.common.BigButton
 import mr.supnum.muacscan.ui.common.BigOutlinedButton
 import mr.supnum.muacscan.ui.common.container
@@ -244,6 +245,9 @@ fun InstructionsScreen(onStart: () -> Unit, onBack: () -> Unit) {
     }
 }
 
+/** Only https:// URLs with a host are accepted (T7.1). */
+fun isHttpsUrl(url: String): Boolean = runCatching { java.net.URI(url) }.getOrNull()?.let { it.scheme == "https" && !it.host.isNullOrBlank() } == true
+
 /** Time each instruction stays on screen (and its audio). UI pacing, not a measurement threshold. */
 private const val INSTRUCTION_STEP_MS = 4000L
 
@@ -270,14 +274,23 @@ fun SettingsScreen(onResearch: () -> Unit, onAbout: () -> Unit, onTools: () -> U
         if (BuildConfig.SYNC_AVAILABLE) {
             HorizontalDivider()
             Text(stringResource(R.string.settings_sync), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            val context = LocalContext.current
             var url by remember { mutableStateOf(state.syncUrl) }
+            var token by remember { mutableStateOf(state.syncToken) }
             OutlinedTextField(url, { url = it.trim() }, label = { Text(stringResource(R.string.settings_sync_url), fontSize = 18.sp) },
-                singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth())
+                singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth(),
+                enabled = !state.syncEnabled)
+            OutlinedTextField(token, { token = it.trim() }, label = { Text(stringResource(R.string.settings_sync_token), fontSize = 18.sp) },
+                singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !state.syncEnabled)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Switch(state.syncEnabled, { on -> settings.setSync(on && url.startsWith("https://"), url) }, enabled = url.startsWith("https://"))
+                Switch(state.syncEnabled, { on ->
+                    settings.setSync(on && isHttpsUrl(url), url, token)
+                    SyncScheduler.apply(context, on && isHttpsUrl(url))
+                }, enabled = isHttpsUrl(url))
                 Text(stringResource(if (state.syncEnabled) R.string.settings_sync_on else R.string.settings_sync_off), fontSize = 18.sp)
             }
             Text(stringResource(R.string.settings_sync_note), fontSize = 18.sp)
+            if (!isHttpsUrl(url) && url.isNotEmpty()) Text(stringResource(R.string.settings_sync_https_only), fontSize = 18.sp, color = MaterialTheme.colorScheme.error)
         }
         HorizontalDivider()
         BigOutlinedButton(stringResource(R.string.about_title), onAbout)

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sync flavor: HTTPS only, system certificate authorities only (T7.1). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <!--
+        Block third-party telemetry (MediaPipe → Google datatransport / Firebase logging): no trusted
+        certificate authority for googleapis.com, so every TLS connection there fails. The app itself
+        never uses googleapis.com; ARCore and the Play Store run in their own processes.
+    -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">googleapis.com</domain>
+        <trust-anchors />
+    </domain-config>
+</network-security-config>

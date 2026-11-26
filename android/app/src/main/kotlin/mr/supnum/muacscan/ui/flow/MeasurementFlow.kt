@@ -21,6 +21,7 @@ import mr.supnum.muacscan.core.model.MeasurementMode
 import mr.supnum.muacscan.core.model.MeasurementResult
 import mr.supnum.muacscan.measure.MeasurementOutcome
 import mr.supnum.muacscan.ui.capture.CaptureScreen
+import mr.supnum.muacscan.sync.SyncScheduler
 import mr.supnum.muacscan.ui.common.container
 import java.util.UUID
 
@@ -112,6 +113,7 @@ fun MeasurementFlow(onExit: () -> Unit, forceCardMode: Boolean = false) {
             record = r
             scope.launch {
                 c.measurements.save(r)
+                SyncScheduler.requestNow(context)
                 if (researchOn()) withContext(Dispatchers.IO) { c.research.updateMetadata(sessionId.value, frames, mode, researchMeta(oedema = oedema)) }
             }
             step = Step.Result
@@ -123,6 +125,7 @@ fun MeasurementFlow(onExit: () -> Unit, forceCardMode: Boolean = false) {
                 record = record!!.copy(tapeMuacMm = tape)
                 scope.launch {
                     c.measurements.setTape(record!!.id, tape)
+                    SyncScheduler.requestNow(context)
                     if (researchOn()) withContext(Dispatchers.IO) { c.research.updateMetadata(sessionId.value, frames, mode, researchMeta(tape, record!!.oedema)) }
                 }
             },

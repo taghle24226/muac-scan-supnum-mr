@@ -23,6 +23,31 @@
 
         <meta-data android:name="com.google.ar.core" android:value="optional" />
 
+        <!--
+            ONNX Runtime Android ships a telemetry module started by this provider at every app
+            launch (HTTP client + device info). Removed in both flavors: no data may leave the
+            phone except the user-enabled sync (§0 rule 2). Guarded in build.gradle.kts.
+        -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
+
+        <!--
+            MediaPipe Tasks always sends usage statistics through Google datatransport (no opt-out).
+            Its upload scheduler and backend are removed: events can never be uploaded, whatever the
+            flavor. The sync flavor additionally refuses TLS to googleapis.com (network security config).
+        -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove" />
+        <service
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+            tools:node="remove" />
+        <receiver
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+            tools:node="remove" />
+
         <!-- Shares exported CSV files through the Android share sheet (no network needed). -->
         <provider
             android:name="androidx.core.content.FileProvider"

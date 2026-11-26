@@ -73,6 +73,7 @@ fun HistoryScreen(onBack: () -> Unit) {
                         Text(String.format(Locale.ROOT, "%.0f mm", m.correctedMuacMm) + (if (m.needsTapeCheck) "  📏" else ""), fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         Text(stringResource(R.string.history_row, fmt.format(Date(m.timestampMs)), m.ageMonths, m.sex), fontSize = 18.sp)
                         m.tapeMuacMm?.let { Text(stringResource(R.string.history_tape, it), fontSize = 18.sp) }
+                        if (m.syncedAtMs != null) Text(stringResource(R.string.history_synced), fontSize = 18.sp)
                     }
                 }
                 HorizontalDivider()

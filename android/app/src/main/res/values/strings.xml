@@ -196,4 +196,7 @@
     <string name="about_supnum">Institut Supérieur du Numérique (SupNum), Nouakchott, Mauritanie.</string>
     <string name="about_licences">Licences</string>
     <string name="about_app_licence">Code de l\'application : Apache 2.0 (proposition, à confirmer par l\'encadreur).</string>
+    <string name="settings_sync_token">Clé d\'accès (facultative)</string>
+    <string name="settings_sync_https_only">Seules les adresses https:// sont acceptées.</string>
+    <string name="history_synced">☁️ synchronisée</string>
 </resources>
