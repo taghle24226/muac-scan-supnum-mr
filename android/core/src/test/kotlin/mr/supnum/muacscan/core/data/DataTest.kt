@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.time.ZoneId
 
 class DataTest {
     private val record = MeasurementRecord(
@@ -24,7 +23,7 @@ class DataTest {
 
     @Test
     fun `csv uses french conventions and resists injection`() {
-        val csv = CsvExporter.toCsv(listOf(record), ZoneId.of("Africa/Nouakchott"))
+        val csv = CsvExporter.toCsv(listOf(record), java.util.TimeZone.getTimeZone("Africa/Nouakchott"))
         assertTrue(csv.startsWith("﻿identifiant;date_heure;"))
         val lines = csv.removePrefix("﻿").split("\r\n")
         assertEquals(CsvExporter.HEADER.size, lines[0].split(";").size)

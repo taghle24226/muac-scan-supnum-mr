@@ -5,10 +5,10 @@ import mr.supnum.muacscan.core.classification.Oedema
 import mr.supnum.muacscan.core.classification.ResultColor
 import mr.supnum.muacscan.core.model.MeasurementMode
 import mr.supnum.muacscan.core.model.PerimeterModel
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 enum class Sex { F, M }
 
@@ -51,13 +51,15 @@ object CsvExporter {
     )
     const val BOM = "﻿"
 
-    fun toCsv(records: List<MeasurementRecord>, zone: ZoneId = ZoneId.systemDefault()): String {
-        val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.ROOT).withZone(zone)
+    // SimpleDateFormat rather than java.time: java.time needs API 26 or core library desugaring,
+    // whose library (desugar_jdk_libs) is GPL v2 + Classpath Exception — excluded by §0 rule 3.
+    fun toCsv(records: List<MeasurementRecord>, zone: TimeZone = TimeZone.getDefault()): String {
+        val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).apply { timeZone = zone }
         val sb = StringBuilder(BOM)
         sb.append(HEADER.joinToString(";")).append("\r\n")
         for (r in records) {
             val row = listOf(
-                r.id, fmt.format(Instant.ofEpochMilli(r.timestampMs)), r.ageMonths.toString(), r.sex.name, text(r.householdCode),
+                r.id, fmt.format(Date(r.timestampMs)), r.ageMonths.toString(), r.sex.name, text(r.householdCode),
                 num(r.rawMuacMm), num(r.correctedMuacMm), num(r.uncertaintyMm), r.nutritionClass.name, r.color.name,
                 if (r.needsTapeCheck) "oui" else "non", oedema(r.oedema), r.mode.name, r.model.name, r.keyframesUsed.toString(),
                 num(r.coverageDeg, 0), num(r.fitResidualMm, 2), r.computeMs.toString(), r.tapeMuacMm?.let { num(it) } ?: "",
