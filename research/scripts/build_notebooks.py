@@ -266,6 +266,90 @@ Noter aussi la **teinte de peau** (catégorie) et la **lumière** pour repérer 
 ]
 
 # --------------------------------------------------------------------------------------------
+# 02 — MobileSAM → ONNX export and verification (T3.4)
+# --------------------------------------------------------------------------------------------
+NB02 = [
+    ("md", r"""
+# 02 — Export de MobileSAM en ONNX et vérification (T3.4)
+
+Exporte l'encodeur et le décodeur MobileSAM (Apache 2.0) en ONNX (opset 17) pour ONNX Runtime Android, avec les poids stockés en float16 (calcul en float32) pour tenir sous 80 Mo, puis vérifie que **ONNX Runtime reproduit PyTorch** (IoU > 0,99) sur 10 images synthétiques et, si présentes, sur les photos de `research/data/photos_bras/`.
+
+Le code est dans `research/scripts/export_mobilesam_onnx.py` (même code que la ligne de commande). La même vérification est faite côté Kotlin par `SamOnnxSegmenterTest` avec ONNX Runtime Java 1.32 (la version utilisée sur Android).
+
+> ⚠️ Toujours exporter avec un modèle **fraîchement chargé** : `torch.onnx.export` modifie l'état interne du modèle tracé (voir `docs/DECISIONS.md`).
+"""),
+    ("code", SETUP.replace('%pip install -q mediapipe timm git+https://github.com/ChaoningZhang/MobileSAM.git', '%pip install -q onnx onnxruntime timm git+https://github.com/ChaoningZhang/MobileSAM.git')),
+    ("code", r'''
+import importlib.util
+import json
+import urllib.request
+
+import cv2
+import numpy as np
+
+spec = importlib.util.spec_from_file_location("export_mobilesam_onnx", RESEARCH / "scripts" / "export_mobilesam_onnx.py")
+exp = importlib.util.module_from_spec(spec); spec.loader.exec_module(exp)
+
+WEIGHTS = RESEARCH / "models" / "mobile_sam.pt"
+WEIGHTS.parent.mkdir(exist_ok=True)
+if not WEIGHTS.exists():
+    urllib.request.urlretrieve("https://raw.githubusercontent.com/ChaoningZhang/MobileSAM/master/weights/mobile_sam.pt", WEIGHTS)
+OUT = RESEARCH / "models" / "onnx"
+REF = RESEARCH / "models" / "sam_reference"
+load = lambda: exp.sam_model_registry["vit_t"](checkpoint=str(WEIGHTS)).eval()
+exp.write_reference(load(), REF)
+exp.export(load(), OUT)
+for p in sorted(OUT.glob("*.onnx")):
+    print(p.name, f"{p.stat().st_size / 1e6:.1f} Mo")
+'''),
+    ("md", "## ONNX Runtime vs PyTorch"),
+    ("code", r'''
+try:
+    import onnxruntime as ort
+except ImportError:
+    ort = None
+    print("onnxruntime non disponible ici (ex. Python 3.15) : la vérification est faite par SamOnnxSegmenterTest (Kotlin).")
+
+def onnx_mask(enc, dec, rgb, case):
+    h, w = rgb.shape[:2]
+    scale = 1024 / max(h, w); nh, nw = int(h * scale + 0.5), int(w * scale + 0.5)
+    x = cv2.resize(rgb, (nw, nh), interpolation=cv2.INTER_LINEAR).astype(np.float32) if (nh, nw) != (h, w) else rgb.astype(np.float32)
+    x = (x - exp.PIXEL_MEAN) / exp.PIXEL_STD
+    t = np.zeros((1, 3, 1024, 1024), np.float32); t[0, :, :nh, :nw] = x.transpose(2, 0, 1)
+    emb = enc.run(None, {"image": t})[0]
+    pts = np.array(case["points"] + [case["box"][:2], case["box"][2:]], np.float32) * [nw / w, nh / h]
+    lab = np.array(case["labels"] + [2, 3], np.float32)
+    masks, iou, _ = dec.run(None, {"image_embeddings": emb, "point_coords": pts[None].astype(np.float32), "point_labels": lab[None],
+                                   "mask_input": np.zeros((1, 1, 256, 256), np.float32), "has_mask_input": np.zeros(1, np.float32),
+                                   "orig_im_size": np.array([h, w], np.float32)})
+    best = 1 + int(np.argmax(iou[0, 1:]))
+    return masks[0, best] > 0
+
+if ort is not None:
+    enc = ort.InferenceSession(str(OUT / "mobile_sam_encoder.onnx"))
+    dec = ort.InferenceSession(str(OUT / "mobile_sam_decoder.onnx"))
+    ious = []
+    for case in json.loads((REF / "index.json").read_text())["cases"]:
+        rgb = cv2.cvtColor(cv2.imread(str(REF / f"{case['name']}.png")), cv2.COLOR_BGR2RGB)
+        ref = cv2.imread(str(REF / f"{case['name']}_mask.png"), 0) > 127
+        m = onnx_mask(enc, dec, rgb, case)
+        ious.append((m & ref).sum() / max((m | ref).sum(), 1))
+        print(case["name"], round(ious[-1], 4))
+    print("IoU min", round(min(ious), 4), "— critère T3.4 : > 0,99 →", "OK" if min(ious) > 0.99 else "ÉCHEC")
+'''),
+    ("md", r"""
+## Copier dans l'application
+
+```bash
+python research/scripts/export_mobilesam_onnx.py --weights research/models/mobile_sam.pt \
+    --out android/app/src/main/assets/models \
+    --reference android/segmentation/src/test/resources/sam_reference
+cd android && ./gradlew :segmentation:test   # ONNX Runtime Java vs PyTorch
+```
+"""),
+]
+
+# --------------------------------------------------------------------------------------------
 # 05 — Evaluation (T1.3 objects first; adults and children later, T8.3)
 # --------------------------------------------------------------------------------------------
 NB05 = [
@@ -363,6 +447,8 @@ def build(name, cells):
         "colab": {"provenance": []},
     }
     nb.cells = [nbf.v4.new_markdown_cell(src.strip()) if kind == "md" else nbf.v4.new_code_cell(src.strip()) for kind, src in cells]
+    for i, cell in enumerate(nb.cells):
+        cell.id = f"{name[:2]}-{i:02d}"  # deterministic ids: rebuilding does not change the files
     path = NB_DIR / name
     nbf.write(nb, path)
     print("wrote", path)
@@ -371,4 +457,5 @@ def build(name, cells):
 if __name__ == "__main__":
     NB_DIR.mkdir(parents=True, exist_ok=True)
     build("01_mediapipe_mobilesam.ipynb", NB01)
+    build("02_export_mobilesam_onnx.ipynb", NB02)
     build("05_evaluation.ipynb", NB05)
