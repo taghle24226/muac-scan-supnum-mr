@@ -9,6 +9,7 @@ package mr.supnum.muacscan.core.config
  */
 data class MeasurementConfig(
     val landmarks: Landmarks = Landmarks(),
+    val segmentation: Segmentation = Segmentation(),
     val geometry: Geometry = Geometry(),
     val depth: Depth = Depth(),
     val quality: Quality = Quality(),
@@ -35,6 +36,18 @@ data class MeasurementConfig(
         val negativePromptWidthFactor: Double = 1.5,
         /** Bounding box margin around S–E, as a fraction of |E - S|. */
         val boxMarginFraction: Double = 0.35,
+        /** Arm width guess before any mask exists, as a fraction of |E - S| (places negative prompts). */
+        val initialWidthFractionOfArmLength: Double = 0.4,
+    )
+
+    /** MobileSAM segmentation and mask clean-up (§5.2, T3.5). */
+    data class Segmentation(
+        /** Longest side of the MobileSAM encoder input. */
+        val samInputSize: Int = 1024,
+        /** Side (px) of the square kernel for morphological opening/closing of the mask. */
+        val morphKernelPx: Int = 5,
+        /** Mask logits above this value are foreground. */
+        val maskLogitThreshold: Double = 0.0,
     )
 
     /** Width measurement along the arm normal (§5.3). */

@@ -35,3 +35,6 @@ __pycache__/
 
 # OS
 .DS_Store
+
+# Downloaded model weights (research). research/output/ (report figures) IS committed.
+research/models/
