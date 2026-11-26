@@ -31,9 +31,21 @@ Mis à jour à la fin de chaque phase (§0 règle 9). Légende : ✅ fait et vé
 
 Tests : `cd android && ./gradlew :core:test :core:koverVerify` → 125 tests, tous passent.
 
+## Phase 1 — Faisabilité (2026-11-26)
+
+| Tâche | Statut | Notes |
+| --- | --- | --- |
+| T1.1 Notebook MediaPipe + MobileSAM | ✅ (partiel) | `01_mediapipe_mobilesam.ipynb` s'exécute de bout en bout en local ; test de fumée MobileSAM OK (60,0 px mesurés pour 60 px). **Reste : 10 vraies photos** dans `research/data/photos_bras/` (Noura) |
+| T1.2 Appli ARCore distance | 📱 | Écran « Distance » : compatibilité Depth API, caméra, distance médiane au centre. Compile, lint sans erreur. Procédure TP-T1.2 |
+| T1.3 Mode test objet | 📱 | Deux touches sur les bords → diamètre, périmètre (corrigé et sténopé), journal CSV partageable ; `05_evaluation.ipynb` calcule erreur, Bland-Altman, répétabilité et **go/no-go**. Procédure TP-T1.3 |
+
+Tests : `./gradlew :core:test` → 128 tests ; `pytest research/tests` → 9 tests ; `check_config_sync.py` → 19 valeurs identiques.
+
+**Décision go/no-go en attente des mesures sur objets** (TP-T1.3).
+
 ## Prochaines étapes
 
-1. Phase 1 : T1.1 (notebook MediaPipe + MobileSAM), T1.2 (appli ARCore distance), T1.3 (mode test objet) → **décision go/no-go**.
+1. Équipe : TP-T1.2 et TP-T1.3 sur téléphone, 10 photos pour T1.1 → décision go/no-go.
 2. Phase 3 : vision Android (MediaPipe, MobileSAM ONNX, OpenCV).
 3. Phases 4–6 : capture guidée, résultat, données, interface.
 
@@ -52,4 +64,5 @@ Tests : `cd android && ./gradlew :core:test :core:koverVerify` → 125 tests, to
 ## Limites connues
 
 - Aucune validation sur appareil à ce stade.
-- Le module `app` n'est qu'un écran vide.
+- Le module `app` ne contient que les outils de faisabilité de la phase 1 (pas encore le parcours E0–E9).
+- Le pointage manuel des bords en T1.3 ajoute environ ±3 mm d'erreur de périmètre (1 px par bord).

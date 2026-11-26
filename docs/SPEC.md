@@ -388,11 +388,11 @@ Chaque tâche a un identifiant. **CA** = critère d'acceptation.
 
 ### Phase 1 — Faisabilité (jour 1)
 
-- [ ] **T1.1** Notebook `01_mediapipe_mobilesam.ipynb` : charger une photo, détecter S, E, W avec MediaPipe, segmenter le bras avec MobileSAM guidé par ces points, afficher le masque et le point mi-bras.
+- [ ] **T1.1** *(notebook prêt et exécuté sur image synthétique ; reste : 10 vraies photos)* Notebook `01_mediapipe_mobilesam.ipynb` : charger une photo, détecter S, E, W avec MediaPipe, segmenter le bras avec MobileSAM guidé par ces points, afficher le masque et le point mi-bras.
   - CA : fonctionne sur 10 photos de bras de test ; les masques s'affichent.
-- [ ] **T1.2** Application minimale ARCore : vérifier la compatibilité (`isDepthModeSupported`), afficher la caméra, afficher en surimpression la distance médiane (mm) au centre de l'écran à partir de la profondeur brute.
+- [ ] **T1.2** *(code prêt, compile, lint OK — à valider sur appareil : TP-T1.2)* Application minimale ARCore : vérifier la compatibilité (`isDepthModeSupported`), afficher la caméra, afficher en surimpression la distance médiane (mm) au centre de l'écran à partir de la profondeur brute.
   - CA : sur un téléphone compatible, la distance affichée varie correctement quand on avance ou recule (à valider sur appareil).
-- [ ] **T1.3** Mode « test objet » : l'utilisateur vise un tube, touche ses deux bords sur l'écran, et l'application calcule le diamètre avec w_mm = w_px × Z / f, puis le périmètre π × d.
+- [ ] **T1.3** *(mode test objet + export CSV + 05_evaluation prêts — à valider sur appareil : TP-T1.3)* Mode « test objet » : l'utilisateur vise un tube, touche ses deux bords sur l'écran, et l'application calcule le diamètre avec w_mm = w_px × Z / f, puis le périmètre π × d.
   - CA : procédure de test écrite ; tableau de résultats prévu dans `05_evaluation.ipynb`. **Décision go/no-go** : si l'erreur moyenne sur objets dépasse 10 mm, passer en priorité au mode carte (§13).
 
 ### Phase 2 — Module `core` (jours 1–2)

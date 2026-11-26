@@ -59,3 +59,19 @@ Conséquences :
 - AGP 9 intègre Kotlin : le plugin `org.jetbrains.kotlin.android` n'est plus appliqué au module `app`.
 - Compose 1.13 (BOM 2026.11.01) impose `compileSdk 37.1` (version mineure du SDK).
 - Le module `app` ne déclare pour l'instant que Compose + `core` ; ARCore, MediaPipe, ONNX Runtime, OpenCV, Room/SQLCipher sont déclarés dans `libs.versions.toml` et seront ajoutés aux phases 3–5.
+
+## 2026-11-26 — Phase 1 : outils de faisabilité
+
+- **Mode de mise à jour ARCore** : `UpdateMode.LATEST_CAMERA_IMAGE` (le rendu ne bloque pas sur la caméra). Configuration caméra : la plus petite image CPU de largeur ≥ 1280 px (`minCpuImageWidthPx`), sinon la plus grande (T4.1).
+- **Profondeur** : `DepthMode.RAW_DEPTH_ONLY` si supporté, sinon `DISABLED` (le mode carte prendra le relais). API vérifiées à la compilation avec ARCore 1.57 : `Frame.acquireRawDepthImage16Bits`, `acquireRawDepthConfidenceImage`, `Camera.getImageIntrinsics`, `Frame.transformCoordinates2d(VIEW → IMAGE_PIXELS)`.
+- **Test objet (T1.3)** : la profondeur est la médiane des pixels fiables dans un rectangle centré sur le milieu des deux bords touchés : ±25 % de la largeur en travers, ±100 % le long du tube (`MeasurementConfig.ObjectTest`). Le résultat est calculé dans `core` (`ObjectTestCalculator`, testé). On enregistre **les deux** périmètres : formule simple du cahier des charges (w × Z_surface / f) et forme corrigée (Z_axe), pour les comparer dans `05_evaluation`.
+- **Journal CSV T1.3** : stocké en clair dans le stockage privé de l'application. Acceptable car il ne contient **que des objets** (aucune donnée personnelle) ; les mesures de personnes passeront par Room + SQLCipher (T5.4).
+- **Navigation provisoire** : un menu « Phase 1 » remplace l'accueil jusqu'à la phase 6.
+
+## 2026-11-26 — Notebooks
+
+- Les notebooks sont **générés** par `research/scripts/build_notebooks.py` (source Python lisible dans git) ; modifier ce script, pas le `.ipynb`.
+- La logique est dans le paquet `research/muac/` (port Python de `core`, testé par `pytest research/tests`), réutilisé par 03_geometrie. `scripts/check_config_sync.py` vérifie que `muac/config.py` a les mêmes valeurs que `MeasurementConfig.kt`.
+- `01_mediapipe_mobilesam` : sur une photo il n'y a pas d'échelle en mm ; les 5 lignes de mesure sont écartées de ±5 % de |E − S| (`SPREAD_FRACTION`, paramètre d'affichage propre au notebook). Les images annotées montrent des personnes : elles sont écrites dans `research/data/output_01/` (ignoré par git).
+- Nouvelles valeurs dans `MeasurementConfig` : `initialWidthFractionOfArmLength = 0.4` (largeur supposée avant le masque, pour placer les invites négatives), `Segmentation(samInputSize = 1024, morphKernelPx = 5, maskLogitThreshold = 0)`.
+- Les deux notebooks s'exécutent en local (Python 3.15, MediaPipe 1.2.3, torch 2.15, MobileSAM) : test de fumée MobileSAM sur image synthétique (bande de 60 px mesurée à 60,0 px) ; 05 sur données de démonstration simulées. **Pas encore exécutés sur Colab ni sur de vraies photos.**
