@@ -418,18 +418,18 @@ Chaque tâche a un identifiant. **CA** = critère d'acceptation.
 
 ### Phase 3 — Vision sur Android (jour 2)
 
-- [ ] **T3.1** Placer les modèles dans `assets/models/` ; script ou instructions pour les télécharger (ne pas commettre de gros fichiers si le dépôt l'interdit : utiliser Git LFS ou un script de téléchargement au moment de la compilation, **jamais** à l'exécution).
-- [ ] **T3.2** `PoseDetector` (MediaPipe `PoseLandmarker`) : mode LIVE_STREAM pour le guidage (≥ 10 images/s), mode IMAGE pour les images clés.
+- [x] **T3.1** Placer les modèles dans `assets/models/` ; script ou instructions pour les télécharger (ne pas commettre de gros fichiers si le dépôt l'interdit : utiliser Git LFS ou un script de téléchargement au moment de la compilation, **jamais** à l'exécution).
+- [ ] **T3.2** *(code prêt — à valider sur appareil avec la phase 4)* `PoseDetector` (MediaPipe `PoseLandmarker`) : mode LIVE_STREAM pour le guidage (≥ 10 images/s), mode IMAGE pour les images clés.
   - CA : renvoie S, E, W et leur visibilité ; pas de fuite mémoire (fermer les ressources).
-- [ ] **T3.3** Conversion de l'image ARCore YUV_420_888 → `Bitmap`/`MPImage` avec la bonne rotation.
+- [ ] **T3.3** *(conversion testée en Kotlin pur — placement des points à valider sur appareil)* Conversion de l'image ARCore YUV_420_888 → `Bitmap`/`MPImage` avec la bonne rotation.
   - CA : les points MediaPipe tombent au bon endroit sur l'image affichée (à valider sur appareil).
-- [ ] **T3.4** Notebook `02_export_mobilesam_onnx.ipynb` : exporter l'encodeur et le décodeur MobileSAM en ONNX (opset compatible avec ONNX Runtime Mobile), vérifier que les sorties ONNX et PyTorch sont identiques (écart IoU > 0,99 sur 10 photos), mesurer la taille des fichiers.
-- [ ] **T3.5** `ArmSegmenter` (ONNX Runtime) : prétraitement (redimensionnement 1024, normalisation), encodeur, décodeur avec points et boîte (§5.2), post-traitement OpenCV.
+- [ ] **T3.4** *(export + vérification ONNX Runtime ↔ PyTorch faits sur 10 images synthétiques, IoU min 0,9989 ; reste : 10 vraies photos)* Notebook `02_export_mobilesam_onnx.ipynb` : exporter l'encodeur et le décodeur MobileSAM en ONNX (opset compatible avec ONNX Runtime Mobile), vérifier que les sorties ONNX et PyTorch sont identiques (écart IoU > 0,99 sur 10 photos), mesurer la taille des fichiers.
+- [ ] **T3.5** *(IoU 0,9997–1,0 contre le notebook sur JVM ; temps sur téléphone à mesurer)* `ArmSegmenter` (ONNX Runtime) : prétraitement (redimensionnement 1024, normalisation), encodeur, décodeur avec points et boîte (§5.2), post-traitement OpenCV.
   - CA : même masque que dans le notebook sur les mêmes images (IoU > 0,95) ; temps mesuré et journalisé.
-- [ ] **T3.6** `SleeveDetector` (MediaPipe `ImageSegmenter`, modèle multiclasse) pour le contrôle « manche ».
-- [ ] **T3.7** `ImageQuality` (OpenCV) : flou (laplacien), luminosité.
-- [ ] **T3.8** `ArucoScale` (OpenCV `ArucoDetector`) pour le mode carte.
-- [ ] **T3.9** `DepthSampler` : lecture de la profondeur brute et de la confiance, alignement avec l'image caméra, médiane dans une zone du masque.
+- [ ] **T3.6** *(code prêt — à valider sur appareil)* `SleeveDetector` (MediaPipe `ImageSegmenter`, modèle multiclasse) pour le contrôle « manche ».
+- [x] **T3.7** *(Kotlin pur au lieu d'OpenCV, vérifié contre OpenCV — voir DECISIONS)* `ImageQuality` (OpenCV) : flou (laplacien), luminosité.
+- [x] **T3.8** *(détecteur ArUco Kotlin pur au lieu d'OpenCV, vérifié — voir DECISIONS)* `ArucoScale` (OpenCV `ArucoDetector`) pour le mode carte.
+- [x] **T3.9** `DepthSampler` : lecture de la profondeur brute et de la confiance, alignement avec l'image caméra, médiane dans une zone du masque.
 
 ### Phase 4 — Capture guidée (jours 2–3)
 

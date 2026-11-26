@@ -70,3 +70,11 @@ Notes :
 - Le CSV contient aussi le périmètre « sténopé » (formule simple w × Z / f avec la profondeur de surface) : le notebook compare les deux.
 
 Résultat : erreur moyenne ______ mm — décision ☐ GO ☐ NO-GO — date : ________
+
+## TP-T3 — Modèles et vision (à faire avec la phase 4)
+
+Les classes de vision ne sont pas encore reliées à un écran ; ces vérifications seront faites dès l'écran de capture (phase 4). À noter dès maintenant :
+
+1. **Hors ligne** : Paramètres Android → Applications → MUAC-Scan → Autorisations : aucune autorisation réseau (variante `offline`). `adb logcat | grep -i -E "datatransport|SecurityException"` pendant une capture : des messages d'échec de la télémétrie MediaPipe sont acceptables, **un plantage ne l'est pas**.
+2. **T3.3** : les points S, E, M dessinés doivent tomber sur l'épaule, le coude et le milieu du bras, en portrait.
+3. **T3.5** : relever dans `adb logcat -s MuacScan` les lignes « SAM … encoder … ms » sur 10 images clés ; objectif < 3 s pour toute la mesure.

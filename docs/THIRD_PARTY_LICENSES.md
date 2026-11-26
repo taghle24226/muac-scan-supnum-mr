@@ -17,18 +17,20 @@ Statut : ✅ utilisé actuellement · ⏳ prévu (déclaré dans `libs.versions.
 | WorkManager | 2.12.0 | Apache 2.0 | ⏳ (variante sync) |
 | SQLCipher for Android (`net.zetetic:sqlcipher-android`) | 4.20.0 | BSD-style (Zetetic) — à revérifier à l'intégration | ⏳ |
 | ARCore (`com.google.ar:core`) | 1.57.0 | Google APIs Terms of Service (propriétaire, gratuit) | ✅ |
-| MediaPipe Tasks Vision | 1.2.3 | Apache 2.0 | ⏳ |
-| ONNX Runtime Android | 1.32.0 | MIT | ⏳ |
-| OpenCV | 5.1.0 | Apache 2.0 | ⏳ |
+| MediaPipe Tasks Vision | 1.2.3 | Apache 2.0 | ✅ |
+| Google datatransport (dépendance de MediaPipe, télémétrie ; permissions réseau retirées en `offline`) | 3.1.0 | Apache 2.0 | ✅ |
+| ONNX Runtime Android | 1.32.0 | MIT | ✅ |
+| ONNX Runtime (JVM, tests et compilation de `:segmentation` uniquement, non embarqué) | 1.32.0 | MIT | ✅ |
+| ~~OpenCV~~ | — | Apache 2.0 | ❌ retiré (taille de l'APK) ; fonctions réimplémentées dans `core`, dictionnaire ArUco DICT_4X4_50 extrait d'OpenCV (Apache 2.0) |
 | Kotlin stdlib / Coroutines | 2.4.21 / 1.11.0 | Apache 2.0 | ✅ |
 
 ## Modèles
 
 | Modèle | Licence | Statut |
 | --- | --- | --- |
-| MediaPipe `pose_landmarker_lite.task` | Apache 2.0 | ✅ (notebooks) |
-| MediaPipe `selfie_multiclass_256x256.tflite` | Apache 2.0 | ⏳ |
-| MobileSAM (`mobile_sam.pt` → ONNX) | Apache 2.0 (licence du dépôt vérifiée) | ✅ (notebooks) |
+| MediaPipe `pose_landmarker_lite.task` | Apache 2.0 | ✅ |
+| MediaPipe `selfie_multiclass_256x256.tflite` | Apache 2.0 | ✅ |
+| MobileSAM (`mobile_sam.pt` → ONNX, poids float16) | Apache 2.0 (licence du dépôt vérifiée) | ✅ |
 
 ## Tests et outils
 

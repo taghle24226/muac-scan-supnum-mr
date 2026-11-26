@@ -10,8 +10,9 @@ Projet de l'Institut Supérieur du Numérique (SupNum), Nouakchott, Mauritanie.
 
 | Dossier | Contenu |
 | --- | --- |
+| `android/segmentation` | Inférence MobileSAM avec l'API Java d'ONNX Runtime (JVM pur, testée contre PyTorch). |
 | `android/core` | Module Kotlin pur : géométrie, conversion d'échelle, ajustement d'ellipse, contrôle qualité, correction, classification OMS, machine à états de capture. Testé avec JUnit 5. |
-| `android/app` | Application Android (Jetpack Compose, ARCore, MediaPipe, ONNX Runtime, OpenCV, Room + SQLCipher). |
+| `android/app` | Application Android (Jetpack Compose, ARCore, MediaPipe, ONNX Runtime, Room + SQLCipher). OpenCV a été retiré (taille de l'APK) : flou, morphologie et ArUco sont en Kotlin pur dans `core`. |
 | `research/` | Notebooks Python (prototypes, export ONNX, calibration, évaluation) et scripts. |
 | `docs/` | Cahier des charges (`SPEC.md`), avancement, décisions, procédures de test, protocole de mesure, licences. |
 
@@ -27,6 +28,20 @@ cd android
 ./gradlew :core:test            # tests unitaires du module core
 ./gradlew :core:koverHtmlReport # couverture (rapport dans core/build/reports/kover)
 ./gradlew assembleOfflineDebug  # APK hors ligne (sans permission INTERNET)
+```
+
+## Modèles (non commités)
+
+Les modèles sont placés dans `android/app/src/main/assets/models/` :
+- MediaPipe (`pose_landmarker_lite.task`, `selfie_multiclass_256x256.tflite`) : téléchargés automatiquement **à la compilation** (tâche Gradle `downloadModels`), jamais à l'exécution ;
+- MobileSAM ONNX : à générer une fois (la compilation s'arrête avec ce message s'ils manquent) :
+
+```bash
+python3 -m venv research/.venv && research/.venv/bin/pip install -r research/requirements.txt
+curl -L -o research/models/mobile_sam.pt https://raw.githubusercontent.com/ChaoningZhang/MobileSAM/master/weights/mobile_sam.pt
+research/.venv/bin/python research/scripts/export_mobilesam_onnx.py --weights research/models/mobile_sam.pt \
+    --out android/app/src/main/assets/models
+cd android && ./gradlew :segmentation:test   # vérifie ONNX Runtime contre PyTorch
 ```
 
 ## Carte ArUco (mode de secours)

@@ -43,11 +43,30 @@ Tests : `./gradlew :core:test` → 128 tests ; `pytest research/tests` → 9 tes
 
 **Décision go/no-go en attente des mesures sur objets** (TP-T1.3).
 
+## Phase 3 — Vision sur Android (2026-11-26)
+
+| Tâche | Statut | Notes |
+| --- | --- | --- |
+| T3.1 Modèles dans `assets/models/` | ✅ | Tâche Gradle `downloadModels` (MediaPipe, à la compilation seulement) ; `checkModels` bloque la compilation avec les instructions si les ONNX manquent |
+| T3.2 `PoseDetector` | 📱 | LIVE_STREAM et IMAGE, `close()` ; compile |
+| T3.3 YUV → image redressée | ✅ 📱 | `YuvConverter` Kotlin pur testé (couleurs, rotations, sous-échantillonnage, repère inverse) ; placement des points à vérifier sur appareil |
+| T3.4 Export ONNX | ✅ (partiel) | IoU ONNX Runtime ↔ PyTorch : min 0,9989 sur 10 images synthétiques ; encodeur 16,6 Mo + décodeur 8,4 Mo (poids float16). Reste : vraies photos |
+| T3.5 `ArmSegmenter` | ✅ 📱 | Même masque que le notebook (IoU ≥ 0,9997 après nettoyage) ; ≈ 280 ms par image sur Mac (CPU) ; temps sur téléphone à mesurer |
+| T3.6 `SleeveDetector` | 📱 | MediaPipe multiclasse + `SleeveAnalyzer` (testé) |
+| T3.7 Qualité d'image | ✅ | Kotlin pur, identique à OpenCV |
+| T3.8 ArUco | ✅ | Kotlin pur ; coins à 0,16 px (OpenCV : 0,22 px) |
+| T3.9 `DepthSampler` | ✅ | Partie pure testée ; lecture ARCore dans `ArFrameData` |
+
+**Écart au cahier des charges** : OpenCV retiré pour respecter l'APK < 80 Mo (voir DECISIONS). **APK release `offline` : 70,4 Mo.**
+
+Tests : `:core:test` → 153 tests (couverture 99,6 %) ; `:segmentation:test` → MobileSAM ONNX vs PyTorch ; `pytest research/tests` → 9 ; lint : 0 avertissement.
+
 ## Prochaines étapes
 
 1. Équipe : TP-T1.2 et TP-T1.3 sur téléphone, 10 photos pour T1.1 → décision go/no-go.
-2. Phase 3 : vision Android (MediaPipe, MobileSAM ONNX, OpenCV).
-3. Phases 4–6 : capture guidée, résultat, données, interface.
+2. Phase 4 : capture guidée (brancher PoseDetector, SleeveDetector, qualité, sélection des images clés).
+3. Phases 5–6 : calcul, résultat, données chiffrées, interface complète.
+4. Équipe : notebook 02 sur Colab avec 10 vraies photos (IoU ONNX ↔ PyTorch).
 
 ## Tâches que seuls les humains peuvent faire (§10)
 
@@ -65,4 +84,5 @@ Tests : `./gradlew :core:test` → 128 tests ; `pytest research/tests` → 9 tes
 
 - Aucune validation sur appareil à ce stade.
 - Le module `app` ne contient que les outils de faisabilité de la phase 1 (pas encore le parcours E0–E9).
+- Les classes de vision (phase 3) ne sont pas encore reliées à un écran : elles le seront en phase 4.
 - Le pointage manuel des bords en T1.3 ajoute environ ±3 mm d'erreur de périmètre (1 px par bord).

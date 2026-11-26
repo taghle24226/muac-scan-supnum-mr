@@ -75,3 +75,37 @@ Conséquences :
 - `01_mediapipe_mobilesam` : sur une photo il n'y a pas d'échelle en mm ; les 5 lignes de mesure sont écartées de ±5 % de |E − S| (`SPREAD_FRACTION`, paramètre d'affichage propre au notebook). Les images annotées montrent des personnes : elles sont écrites dans `research/data/output_01/` (ignoré par git).
 - Nouvelles valeurs dans `MeasurementConfig` : `initialWidthFractionOfArmLength = 0.4` (largeur supposée avant le masque, pour placer les invites négatives), `Segmentation(samInputSize = 1024, morphKernelPx = 5, maskLogitThreshold = 0)`.
 - Les deux notebooks s'exécutent en local (Python 3.15, MediaPipe 1.2.3, torch 2.15, MobileSAM) : test de fumée MobileSAM sur image synthétique (bande de 60 px mesurée à 60,0 px) ; 05 sur données de démonstration simulées. **Pas encore exécutés sur Colab ni sur de vraies photos.**
+
+## 2026-11-26 — Phase 3 : vision sur Android
+
+### Export MobileSAM → ONNX (T3.4)
+- Deux fichiers : encodeur (`image` [1,3,1024,1024] normalisée et complétée → `image_embeddings`) et décodeur `SamOnnxModel(return_single_mask=False)` (4 masques ; l'application garde le meilleur des masques 1 à 3 selon `iou_predictions`, comme `SamPredictor(multimask_output=True)`). Opset 17. La boîte est passée comme deux points étiquetés 2 et 3.
+- **Bogue évité** : après `torch.onnx.export`, le même objet PyTorch ne donne plus les mêmes masques (IoU jusqu'à 0,72 avec le graphe exporté et avec un modèle rechargé). Les références et l'export utilisent donc chacun un modèle **fraîchement chargé**. Avec cette correction, ONNX Runtime reproduit PyTorch exactement (écart des logits 0,0).
+- **Poids en float16, calcul en float32** : chaque grand initialiseur devient float16 + nœud `Cast` vers float32. Taille 44,5 → 25,0 Mo ; IoU minimale contre PyTorch 0,9989 (10 images), même vitesse. Nécessaire pour l'APK < 80 Mo.
+- `onnxruntime` n'a pas de paquet pour Python 3.15 (machine de développement) : la vérification ONNX ↔ PyTorch est faite en Kotlin par `SamOnnxSegmenterTest` avec **ONNX Runtime Java 1.32, la même version que sur Android** ; le notebook 02 la refait en Python quand `onnxruntime` est disponible (Colab).
+- Les images de vérification sont **synthétiques** (bandes « bras » sur fond avec objets parasites) : aucune donnée personnelle dans le dépôt. La vérification sur 10 vraies photos reste à faire (notebook 02 sur Colab).
+
+### Module `:segmentation` (JVM pur)
+- `SamOnnxSegmenter` utilise l'API Java d'ONNX Runtime, identique sur Android et sur ordinateur : `compileOnly` sur l'artefact JVM, l'application fournit `onnxruntime-android`. Cela permet de tester l'inférence réelle en test unitaire JVM.
+
+### Abandon d'OpenCV (écart au §4.2)
+- Mesure : APK release sans OpenCV = 89,9 Mo (poids SAM en float32) ; la seule bibliothèque native d'OpenCV pour arm64 fait 32,7 Mo (≈ 12,5 Mo compressée). Avec OpenCV, l'APK dépasserait nettement 80 Mo (§3).
+- OpenCV ne servait qu'à : flou (laplacien), luminosité, morphologie / composantes connexes, ArUco. Ces quatre fonctions sont réimplémentées en **Kotlin pur dans `core`** et **vérifiées contre OpenCV** :
+  - laplacien `ksize = 1` : identique à `cv2.Laplacian` (écart < 1e-6) ;
+  - ouverture/fermeture avec noyau elliptique + composante connexe : **0 pixel de différence** avec `cv2` sur 8 cas ;
+  - ArUco DICT_4X4_50 (`core/card/ArucoDetector`) : 12/12 marqueurs détectés sur rendus en perspective, erreur moyenne des coins **0,16 px** contre 0,22 px pour OpenCV `CORNER_REFINE_SUBPIX` (vérité terrain exacte), erreur d'échelle max 0,1 %. Aucun faux positif sur un carré noir.
+- Bénéfice secondaire : ces fonctions sont maintenant testées unitairement et partagées avec le notebook (mêmes conventions).
+
+### Taille de l'APK
+- Uniquement `arm64-v8a` (tous les téléphones compatibles Depth API sont en ARM 64 bits). Bibliothèques natives compressées dans l'APK (`useLegacyPackaging`). R8 activé en release.
+- **APK release `offline` : 70,4 Mo** (objectif < 80 Mo). Plus gros éléments : ONNX Runtime 13,7 Mo compressé, modèles 47,4 Mo (SAM 25,0 + selfie multiclasse 16,4 + pose 5,8), MediaPipe 7,3 Mo.
+- La version release est temporairement signée avec la clé de débogage pour mesurer la taille ; la vraie clé arrive en T9.1.
+
+### Permissions réseau ajoutées par les bibliothèques
+- ONNX Runtime Android déclare INTERNET ; MediaPipe Tasks embarque `com.google.android.datatransport` (télémétrie d'usage) qui déclare INTERNET et ACCESS_NETWORK_STATE.
+- La variante `offline` les **retire** (`src/offline/AndroidManifest.xml`, `tools:node="remove"`) et une vérification Gradle fait **échouer la compilation** si l'une d'elles réapparaît dans le manifeste fusionné (testé en la cassant volontairement).
+- À vérifier sur appareil : que la télémétrie MediaPipe échoue silencieusement sans permission (pas de plantage) — voir TP-T3.
+
+### Orientation des images (T3.3)
+- Toute la géométrie de `core` reste dans le repère de l'image CPU ARCore (orientation du capteur), où vivent les intrinsèques et la profondeur. MediaPipe reçoit une image **redressée** (rotation = orientation du capteur − rotation de l'écran) et ses points sont ramenés dans le repère capteur par `YuvConverter.outputToSource`. MobileSAM travaille directement dans le repère capteur. À valider sur appareil.
+- Conversion YUV_420_888 → ARGB en Kotlin pur (BT.601 pleine échelle), avec sous-échantillonnage entier pour le guidage en direct (`liveDownsample = 2`).
