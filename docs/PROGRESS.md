@@ -75,11 +75,24 @@ Tests : `:core:test` → 153 tests (couverture 99,6 %) ; `:segmentation:test` �
 
 Logique de chaque image en Kotlin pur et testée (`LiveFrameEvaluator` : distance, obliquité, flou, luminosité, mode carte). Procédure : TP-T4. Tests `core` : 160, couverture 99,7 %. Lint : 0. APK release : 70,4 Mo.
 
+## Phase 5 — Calcul, résultat et données (2026-11-26)
+
+| Tâche | Statut | Notes |
+| --- | --- | --- |
+| T5.1 `MeasurementOrchestrator` | ✅ 📱 | SAM → masque → profondeur dans le masque → largeur → pipeline ; budget 3 s avec repli automatique sur 6 images ; temps journalisés. Temps réel à mesurer (TP-T5) |
+| T5.2 Écrans E5, E6, E7 | 📱 | + E2 (fiche enfant, consentement obligatoire) fait en avance ; écran « Mesure impossible » sans chiffre |
+| T5.3 MUAC au ruban | ✅ 📱 | Saisie sur E7, enregistrée en base (et dans la session de recherche) |
+| T5.4 Room + SQLCipher | ✅ 📱 | Passphrase chiffrée par une clé Keystore ; schéma v1 exporté |
+| T5.5 Historique + CSV | ✅ 📱 | Format CSV testé (en-têtes FR, `;`, virgule décimale, BOM, anti-injection) |
+| T5.6 Mode recherche | ✅ 📱 | PIN (PBKDF2), sessions chiffrées, ZIP, PNG 16 bits ; `read_session_zip.py` testé sur un ZIP écrit par Kotlin |
+| T5.7 Plan B | ✅ 📱 | « Exporter la session » sur l'écran de rejet (mode recherche) |
+
+Tests : `core` 169 (couverture 99,4 %), `segmentation` OK, `pytest research/tests` 11. Lint 0. **APK release 71,8 Mo**, permissions CAMERA + VIBRATE uniquement. Audit des licences : 134 dépendances, aucune GPL/AGPL (voir DECISIONS).
+
 ## Prochaines étapes
 
-1. Équipe : TP-T1.2 et TP-T1.3 sur téléphone, 10 photos pour T1.1 → décision go/no-go ; TP-T4.
-2. Phase 5 : calcul sur les images clés (MobileSAM → largeur → mm → ellipse), écrans œdème et résultat, base chiffrée.
-3. Phase 6 : calcul, résultat, données chiffrées, interface complète.
+1. Équipe : TP-T1.2, TP-T1.3 (go/no-go), TP-T4, TP-T5 sur téléphone ; 10 photos pour T1.1 et T3.4.
+2. Phase 6 : calcul, résultat, données chiffrées, interface complète.
 4. Équipe : notebook 02 sur Colab avec 10 vraies photos (IoU ONNX ↔ PyTorch).
 
 ## Tâches que seuls les humains peuvent faire (§10)
@@ -98,5 +111,6 @@ Logique de chaque image en Kotlin pur et testée (`LiveFrameEvaluator` : distanc
 
 - Aucune validation sur appareil à ce stade.
 - Le module `app` ne contient que les outils de faisabilité de la phase 1 (pas encore le parcours E0–E9).
-- La capture s'arrête à « Capture terminée » : le calcul du MUAC est branché en phase 5.
+- La correction α, β vaut encore 1 et 0 (pas de données de calibration) : les MUAC affichés sont les périmètres géométriques bruts.
+- Écrans E0, E1 (accueil définitif), E3 et E9 : phase 6 ; le menu actuel mélange parcours de mesure et outils de test.
 - Le pointage manuel des bords en T1.3 ajoute environ ±3 mm d'erreur de périmètre (1 px par bord).

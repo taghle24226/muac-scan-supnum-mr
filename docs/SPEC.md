@@ -366,7 +366,7 @@ Utiliser les **dernières versions stables** au moment du développement et les 
 | Python : mediapipe, onnx, onnxruntime, torch, opencv-python, numpy, scipy, pandas, scikit-learn, matplotlib | Recherche et analyse | Apache 2.0 / BSD / MIT |
 
 - [ ] Générer `docs/THIRD_PARTY_LICENSES.md` et un écran « Licences » dans les paramètres.
-- [ ] Vérifier qu'aucune dépendance AGPL, GPL ou non commerciale n'est présente.
+- [x] Vérifier qu'aucune dépendance AGPL, GPL ou non commerciale n'est présente. *(`research/scripts/license_audit.py`, 2026-11-26)*
 
 ---
 
@@ -444,14 +444,14 @@ Chaque tâche a un identifiant. **CA** = critère d'acceptation.
 
 ### Phase 5 — Calcul, résultat et données (jour 3)
 
-- [ ] **T5.1** `MeasurementOrchestrator` : images clés → segmentation → `KeyFrame` → `MeasurementPipeline` (core), sur `Dispatchers.Default`, avec mesure du temps de chaque étape.
+- [ ] **T5.1** *(code prêt — temps < 3 s à valider sur appareil (TP-T5))* `MeasurementOrchestrator` : images clés → segmentation → `KeyFrame` → `MeasurementPipeline` (core), sur `Dispatchers.Default`, avec mesure du temps de chaque étape.
   - CA : temps total < 3 s sur appareil compatible (à valider sur appareil) ; sinon réduire le nombre d'images clés à 6.
-- [ ] **T5.2** Écrans E5, E6 (œdèmes) et E7 (résultat) conformes au §2.1 et au §2.3.
-- [ ] **T5.3** Saisie optionnelle du MUAC au ruban sur l'écran de résultat (pour la validation).
-- [ ] **T5.4** Base Room + SQLCipher : entité `Measurement` (§2.4), DAO, migration initiale ; clé de chiffrement stockée dans Android Keystore.
-- [ ] **T5.5** Écran Historique (E8) et export CSV (en-têtes en français, séparateur point-virgule, encodage UTF-8 avec BOM pour Excel).
-- [ ] **T5.6** Mode recherche (§2.6) : enregistrement des sessions brutes, export ZIP, protégé par PIN ; script `read_session_zip.py` pour les lire en Python.
-- [ ] **T5.7** Plan B : bouton « Exporter la session » même si le calcul sur téléphone échoue.
+- [ ] **T5.2** *(code prêt — à valider sur appareil (TP-T5))* Écrans E5, E6 (œdèmes) et E7 (résultat) conformes au §2.1 et au §2.3.
+- [x] **T5.3** *(à valider sur appareil : TP-T5)* Saisie optionnelle du MUAC au ruban sur l'écran de résultat (pour la validation).
+- [x] **T5.4** *(à valider sur appareil : TP-T5)* Base Room + SQLCipher : entité `Measurement` (§2.4), DAO, migration initiale ; clé de chiffrement stockée dans Android Keystore.
+- [x] **T5.5** *(à valider sur appareil : TP-T5)* Écran Historique (E8) et export CSV (en-têtes en français, séparateur point-virgule, encodage UTF-8 avec BOM pour Excel).
+- [x] **T5.6** *(à valider sur appareil : TP-T5)* Mode recherche (§2.6) : enregistrement des sessions brutes, export ZIP, protégé par PIN ; script `read_session_zip.py` pour les lire en Python.
+- [x] **T5.7** *(à valider sur appareil : TP-T5)* Plan B : bouton « Exporter la session » même si le calcul sur téléphone échoue.
 
 ### Phase 6 — Interface, langues, accessibilité (jour 3)
 

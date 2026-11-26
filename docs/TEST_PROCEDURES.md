@@ -105,3 +105,20 @@ Menu → « 📷 Capture guidée (phase 4) ». Sur un téléphone sans Depth API
 7. **Hors ligne** : refaire 3 et 4 en mode avion. Pendant ce temps, `adb logcat | grep -i -E "datatransport|FATAL"` : aucun FATAL.
 
 Résultat : ☐ OK ☐ KO — téléphone : ______ — mode : ☐ ARCore ☐ carte — N analyses/s : ____ — date : ______
+
+## TP-T5 — Mesure complète, résultat, historique, recherche
+
+Préparer : un adulte volontaire (consentement écrit), bras gauche découvert, mesure au ruban faite avant.
+
+1. **E2** : « ➕ Nouvelle mesure ». Sans cocher l'accord du parent, « Continuer » reste grisé. Âge 3 ou 70 → avertissement « seuils … 6 à 59 mois ». Remplir âge 24, sexe, cocher l'accord.
+2. **E4 → E5** : capture guidée (TP-T4), puis « Calcul en cours… ». Chronométrer de la double vibration jusqu'à la question œdème : **objectif < 3 s**. Relever `adb logcat -s MuacScan | grep measurement` (temps par étape, nombre d'images clés).
+3. **E6** : répondre « Non ». **E7** : MUAC en mm, couleur, texte, conseil, lecture audio. Saisir la mesure au ruban → « Enregistrer la mesure au ruban ».
+4. Répéter avec « Oui » à l'œdème → rouge « Œdème bilatéral : MAS » quel que soit le MUAC.
+5. **Rejet** : capturer une manche bien serrée qui trompe le détecteur, ou bouger beaucoup → « Mesure impossible », **aucun chiffre affiché**.
+6. **E8** : « 📋 Historique » montre les mesures (date, âge, MUAC, couleur, 📏 si à vérifier, valeur au ruban). Filtres par couleur. « Exporter (CSV) » → envoyer par Bluetooth/câble → ouvrir dans Excel/LibreOffice : colonnes correctes, accents corrects, décimales avec virgule.
+7. **Chiffrement** : `adb shell run-as mr.supnum.muacscan ls databases/` puis copier `muac.db` (`adb exec-out run-as mr.supnum.muacscan cat databases/muac.db > muac.db`) et l'ouvrir avec `sqlite3 muac.db .tables` → doit échouer (« file is not a database »).
+8. **Mode recherche** : « 🔬 Mode recherche » → créer un PIN → activer. Nouvelle mesure en cochant « Accord spécifique… » → après la mesure, « Sessions enregistrées : 1 ». « Exporter toutes les sessions » → copier le ZIP sur l'ordinateur → `python research/scripts/read_session_zip.py export.zip` : images, profondeurs (≈ distance réelle en mm), poses, θ. Mauvais PIN → refus.
+9. **Plan B** : en mode recherche, provoquer un rejet (5.) → « Exporter la session » avec le PIN.
+10. **Mode avion** : refaire 1–6 en mode avion.
+
+Résultat : ☐ OK ☐ KO — temps de calcul : ____ s — MUAC app / ruban : ____ / ____ mm — téléphone : ______

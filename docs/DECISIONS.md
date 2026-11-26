@@ -119,3 +119,36 @@ Conséquences :
 - **Surimpression** : segment S–E, points S, E, M et trait perpendiculaire à M (là où le MUAC est mesuré). Le contour du bras (masque MobileSAM) n'est pas affiché en direct : MobileSAM coûte ≈ 0,3 s par image et n'est exécuté que sur les images clés (phase 5).
 - **Audio** : fichier `res/raw/<langue>_<message>.ogg` s'il existe ; sinon synthèse vocale Android pour le français et l'arabe uniquement (voix hors ligne). Limitation : 1 message / 2 s, pas de répétition du même message avant 6 s (`GuidanceAnnouncer`, testé).
 - **Fin de phase 4** : l'état `Processing` affiche le nombre d'images clés ; le calcul est branché en phase 5 (`MeasurementOrchestrator`).
+
+## 2026-11-26 — Phase 5 : calcul, résultat, données
+
+### Calcul (T5.1)
+- `MeasurementOrchestrator` (Dispatchers.Default) : pour chaque image clé, YUV pleine résolution → MobileSAM (repère capteur) → masque nettoyé → profondeur **ré-échantillonnée dans le masque** autour de M → largeur (5 lignes, médiane) → `KeyFrame` → `MeasurementPipeline` (core). Logique pure dans `core` (`KeyframeMeasurer`, `KeyframeSubset`), testée.
+- **Budget de 3 s** : les 6 images clés les plus réparties en angle (`reducedKeyframes`) sont traitées d'abord ; les suivantes seulement tant que le temps écoulé + le temps moyen par image reste sous `processingBudgetMs`. Un téléphone lent se limite donc tout seul à 6 images ; un téléphone rapide les utilise toutes.
+- Mode carte : le marqueur est recherché en pleine résolution sur chaque image clé ; une image clé où il est caché est ignorée (pas d'échec global).
+- Temps par étape (conversion, segmentation, largeur, ajustement, total) journalisés (`adb logcat -s MuacScan`) et enregistrés (colonne `temps_calcul_ms`, et détail dans les sessions de recherche).
+
+### Parcours et écrans
+- E2 (fiche enfant) est fait dès la phase 5 parce que l'enregistrement en a besoin (âge, sexe, consentement obligatoire) ; E3 (consignes) viendra en phase 6. Ordre : E2 → E4 → E5 → E6 → E7.
+- Un résultat n'est **jamais** affiché si le pipeline rejette la mesure (§0 règle 7) : écran « Mesure impossible » avec « Recommencer » et le conseil de mesurer au ruban.
+- E7 : le MUAC est toujours affiché, même si l'œdème décide la classe ; « Vérifier au ruban » selon le classeur (bornes ± 3 mm, incertitude > 5 mm). Lecture audio : `res/raw/<langue>_result_<classe>.ogg`, sinon synthèse vocale fr/ar.
+
+### Stockage (T5.4)
+- Room 2.8 (KSP) + **SQLCipher for Android 4.20** (`SupportOpenHelperFactory`). Schéma v1 exporté dans `app/schemas/` (base des futures migrations).
+- Passphrase aléatoire de 32 octets, **chiffrée par une clé AES-256-GCM de l'Android Keystore** (jamais extractible) et stockée dans les préférences privées. Désinstaller l'application rend les données illisibles (voulu).
+- Aucune photo n'est stockée hors mode recherche (§2.4). La sauvegarde Android (cloud/transfert) est désactivée (`allowBackup=false`, règles d'extraction).
+
+### Export CSV (T5.5)
+- En-têtes français, séparateur `;`, **virgule décimale** (Excel en français), UTF-8 avec BOM, fin de ligne CRLF. Les textes libres sont neutralisés contre l'injection de formules (`=`, `+`, `-`, `@` préfixés d'une apostrophe). Lecture Python : `pd.read_csv(f, sep=";", decimal=",", encoding="utf-8-sig")`.
+
+### Mode recherche (T5.6, T5.7)
+- Désactivé par défaut ; code PIN (≥ 4 chiffres, haché PBKDF2-HMAC-SHA256 120 000 itérations, sel aléatoire) requis pour l'activer, le désactiver et exporter.
+- Une session n'est enregistrée que si le mode est actif **et** que la case « accord spécifique » est cochée sur E2.
+- Format : `SessionArchive` (ZIP : `session.json`, JPEG pleine résolution, profondeur et confiance en **PNG 16 bits** — encodeur Kotlin pur, Android ne sait pas écrire de PNG 16 bits —, JSON par image avec intrinsèques, pose en mm + quaternion, θ, points MediaPipe). Le code ménage n'est **pas** mis dans les sessions (seulement âge et sexe).
+- Chaque session est chiffrée (AES-GCM, clé Keystore) ; l'export déchiffre dans le cache vers un ZIP partagé par la feuille de partage, et les exports précédents sont effacés à chaque ouverture de l'écran recherche.
+- Plan B (T5.7) : sur l'écran « Mesure impossible », bouton « Exporter la session » (avec PIN) si la session a été enregistrée.
+- `research/scripts/read_session_zip.py` lit ces ZIP ; son test lit un ZIP **écrit par le code Kotlin** (`research/tests/fixtures/session_v1.zip`, régénéré par `./gradlew :core:test -Pmuac.writeFixtures=true` ; le test Kotlin échoue si le format change sans régénération).
+
+### Compatibilité API 24 et licences
+- `java.util.Base64` et `java.time` exigent l'API 26 : remplacés par `kotlin.io.encoding.Base64` et `SimpleDateFormat`. La désucrage (`desugar_jdk_libs`) a été **écarté** : sa licence est GPL v2 + Classpath Exception (§0 règle 3).
+- Audit des 134 dépendances d'exécution (`research/scripts/license_audit.py`) : Apache 2.0 / MIT / BSD + ARCore ; deux cas revus à la main : SQLCipher (BSD 3 clauses, notice à afficher dans l'écran Licences) et `checker-compat-qual` (double licence GPL2+CPE / **MIT**, utilisée sous MIT ; annotations uniquement).
