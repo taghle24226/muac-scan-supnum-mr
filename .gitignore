@@ -12,8 +12,9 @@ keystore.properties
 local.properties
 .env
 
-# Large model files (downloaded by script at build time)
-android/app/src/main/assets/models/*.onnx
+# Large model files. MediaPipe models are downloaded at build time.
+# The two MobileSAM ONNX files (25 MB, Apache 2.0) ARE committed so that the team can build
+# without Python/PyTorch; regenerate them with research/scripts/export_mobilesam_onnx.py.
 android/app/src/main/assets/models/*.task
 android/app/src/main/assets/models/*.tflite
 
