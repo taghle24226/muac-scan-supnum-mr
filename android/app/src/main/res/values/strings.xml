@@ -76,4 +76,73 @@
     <string name="failure_capture_incomplete">Pas assez d\'images nettes : l\'enfant a bougé ou le bras était caché. Recommencez.</string>
     <string name="failure_search_timeout">Le bras n\'a pas pu être cadré. Vérifiez la lumière et la position, puis recommencez.</string>
     <string name="failure_processing">Le calcul a échoué. Recommencez la mesure.</string>
+
+    <!-- Main menu -->
+    <string name="menu_new_measurement">➕ Nouvelle mesure</string>
+    <string name="menu_new_measurement_card">🔲 Nouvelle mesure — mode carte</string>
+    <string name="menu_history">📋 Historique</string>
+    <string name="menu_research">🔬 Mode recherche</string>
+    <string name="menu_phase1_tools">Outils de test (équipe)</string>
+
+    <!-- E2 -->
+    <string name="form_title">Fiche de l\'enfant</string>
+    <string name="form_age">Âge (mois)</string>
+    <string name="form_age_warning">Les seuils MUAC de l\'OMS ne sont valables que de 6 à 59 mois.</string>
+    <string name="form_sex">Sexe</string>
+    <string name="form_girl">Fille</string>
+    <string name="form_boy">Garçon</string>
+    <string name="form_household">Code ménage (facultatif)</string>
+    <string name="form_consent">Le parent ou tuteur a donné son accord pour la mesure.</string>
+    <string name="form_consent_required">L\'accord du parent est obligatoire pour continuer.</string>
+    <string name="form_research_consent">Accord spécifique pour enregistrer les images (recherche).</string>
+    <string name="form_next">Continuer</string>
+
+    <!-- E5–E7 -->
+    <string name="computing">Calcul en cours…</string>
+    <string name="oedema_question">L\'enfant a-t-il un gonflement des deux pieds (œdème) ?</string>
+    <string name="oedema_help">Appuyez avec le pouce 3 secondes sur le dessus des deux pieds : un creux qui reste = œdème.</string>
+    <string name="oedema_yes">Oui</string>
+    <string name="oedema_no">Non</string>
+    <string name="oedema_unknown">Je ne sais pas</string>
+    <string name="result_sam">Malnutrition aiguë sévère (MAS)</string>
+    <string name="result_mam">Malnutrition aiguë modérée (MAM)</string>
+    <string name="result_normal">Normal</string>
+    <string name="result_oedema">Œdème bilatéral : malnutrition aiguë sévère (MAS)</string>
+    <string name="advice_sam">Référer immédiatement au centre de santé</string>
+    <string name="advice_mam">Référer pour prise en charge</string>
+    <string name="advice_normal">Pas de malnutrition aiguë détectée par le MUAC</string>
+    <string name="tape_check">Vérifier au ruban</string>
+    <string name="result_details">Incertitude ± %1$.1f mm · couverture %3$.0f° · images clés : %2$d</string>
+    <string name="tape_entry">MUAC mesuré au ruban (mm)</string>
+    <string name="tape_save">Enregistrer la mesure au ruban</string>
+    <string name="tape_saved">✓ Mesure au ruban enregistrée</string>
+    <string name="finish">Terminer</string>
+    <string name="rejected_title">Mesure impossible</string>
+    <string name="rejected_keyframes">Pas assez d\'images utilisables du bras.</string>
+    <string name="rejected_depth">La distance n\'a pas pu être mesurée sur le bras.</string>
+    <string name="rejected_inconsistent">Les mesures ne concordent pas : l\'enfant a probablement bougé.</string>
+    <string name="rejected_fit">Le calcul n\'a pas abouti.</string>
+    <string name="rejected_use_tape">Recommencez ou mesurez avec le ruban MUAC.</string>
+    <string name="export_session">Exporter la session</string>
+
+    <!-- E8 -->
+    <string name="history_title">Historique (%1$d)</string>
+    <string name="history_all">Toutes</string>
+    <string name="history_row">%1$s · âge (mois) : %2$d · %3$s</string>
+    <string name="history_tape">Ruban : %1$.1f mm</string>
+    <string name="history_export">Exporter (CSV)</string>
+
+    <!-- Research mode -->
+    <string name="research_title">Mode recherche</string>
+    <string name="research_explain">Enregistre les images, la profondeur et les poses de chaque mesure (données chiffrées), uniquement avec l\'accord spécifique du parent. Réservé à l\'équipe.</string>
+    <string name="research_new_pin">Nouveau code PIN (4 chiffres ou plus)</string>
+    <string name="research_confirm_pin">Confirmer le code PIN</string>
+    <string name="research_set_pin">Créer le code PIN</string>
+    <string name="research_pin">Code PIN</string>
+    <string name="research_unlock">Déverrouiller</string>
+    <string name="research_wrong_pin">Code PIN incorrect.</string>
+    <string name="research_on">Mode recherche activé</string>
+    <string name="research_off">Mode recherche désactivé</string>
+    <string name="research_count">Sessions enregistrées : %1$d</string>
+    <string name="research_export_all">Exporter toutes les sessions (ZIP)</string>
 </resources>

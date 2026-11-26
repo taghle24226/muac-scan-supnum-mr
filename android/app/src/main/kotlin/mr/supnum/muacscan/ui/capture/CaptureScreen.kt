@@ -42,6 +42,7 @@ import mr.supnum.muacscan.ar.ArStatus
 import mr.supnum.muacscan.audio.GuidanceAudio
 import mr.supnum.muacscan.capture.ArmOverlay
 import mr.supnum.muacscan.capture.CaptureController
+import mr.supnum.muacscan.capture.CapturedFrame
 import mr.supnum.muacscan.capture.CaptureUi
 import mr.supnum.muacscan.capture.Haptics
 import mr.supnum.muacscan.core.capture.CaptureState
@@ -62,7 +63,12 @@ private val Panel = Color(0xE6000000)
  * ARCore mode when the Depth API is available, card mode otherwise (§2.5).
  */
 @Composable
-fun CaptureScreen(onBack: () -> Unit, forceCardMode: Boolean = false) {
+fun CaptureScreen(
+    onBack: () -> Unit,
+    forceCardMode: Boolean = false,
+    /** Measurement flow: called once with the keyframes; null = stand-alone phase 4 screen. */
+    onCaptured: ((List<CapturedFrame>, MeasurementMode) -> Unit)? = null,
+) {
     val activity = LocalActivity.current ?: error("needs an Activity")
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -95,6 +101,9 @@ fun CaptureScreen(onBack: () -> Unit, forceCardMode: Boolean = false) {
                     }
                 }
                 val ui by controller.ui.collectAsState()
+                if (onCaptured != null && ui.state is CaptureState.Processing && ui.captured.isNotEmpty()) {
+                    androidx.compose.runtime.LaunchedEffect(ui.captured) { onCaptured(ui.captured, mode) }
+                }
                 CaptureOverlay(ui, onRestart = controller::restart, onBack = onBack)
             }
             else -> StatusPanel(s, onBack)

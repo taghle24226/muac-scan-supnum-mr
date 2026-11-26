@@ -74,4 +74,68 @@
     <string name="failure_capture_incomplete">لا توجد صور واضحة كافية: تحرك الطفل أو كانت الذراع مغطاة. أعد المحاولة.</string>
     <string name="failure_search_timeout">تعذّر تأطير الذراع. تحقق من الضوء والوضعية ثم أعد المحاولة.</string>
     <string name="failure_processing">فشل الحساب. أعد القياس.</string>
+
+    <string name="menu_new_measurement">➕ قياس جديد</string>
+    <string name="menu_new_measurement_card">🔲 قياس جديد — وضع البطاقة</string>
+    <string name="menu_history">📋 السجل</string>
+    <string name="menu_research">🔬 وضع البحث</string>
+    <string name="menu_phase1_tools">أدوات الاختبار (الفريق)</string>
+
+    <string name="form_title">بطاقة الطفل</string>
+    <string name="form_age">العمر (بالأشهر)</string>
+    <string name="form_age_warning">عتبات منظمة الصحة العالمية صالحة فقط من 6 إلى 59 شهرًا.</string>
+    <string name="form_sex">الجنس</string>
+    <string name="form_girl">بنت</string>
+    <string name="form_boy">ولد</string>
+    <string name="form_household">رمز الأسرة (اختياري)</string>
+    <string name="form_consent">وافق الوالد أو الوصي على القياس.</string>
+    <string name="form_consent_required">موافقة الوالد إلزامية للمتابعة.</string>
+    <string name="form_research_consent">موافقة خاصة على حفظ الصور (للبحث).</string>
+    <string name="form_next">متابعة</string>
+
+    <string name="computing">جارٍ الحساب…</string>
+    <string name="oedema_question">هل لدى الطفل انتفاخ في القدمين كلتيهما (وذمة)؟</string>
+    <string name="oedema_help">اضغط بالإبهام 3 ثوانٍ على ظهر القدمين: إذا بقي أثر الضغط فهي وذمة.</string>
+    <string name="oedema_yes">نعم</string>
+    <string name="oedema_no">لا</string>
+    <string name="oedema_unknown">لا أعرف</string>
+    <string name="result_sam">سوء تغذية حاد شديد</string>
+    <string name="result_mam">سوء تغذية حاد متوسط</string>
+    <string name="result_normal">طبيعي</string>
+    <string name="result_oedema">وذمة في القدمين: سوء تغذية حاد شديد</string>
+    <string name="advice_sam">أحِل الطفل فورًا إلى المركز الصحي</string>
+    <string name="advice_mam">أحِل الطفل للتكفل به</string>
+    <string name="advice_normal">لم يُكتشف سوء تغذية حاد بقياس محيط الذراع</string>
+    <string name="tape_check">تحقق بالشريط</string>
+    <string name="result_details">عدم اليقين ± %1$.1f مم · التغطية %3$.0f° · الصور الرئيسية: %2$d</string>
+    <string name="tape_entry">محيط الذراع بالشريط (مم)</string>
+    <string name="tape_save">حفظ قياس الشريط</string>
+    <string name="tape_saved">✓ تم حفظ قياس الشريط</string>
+    <string name="finish">إنهاء</string>
+    <string name="rejected_title">تعذّر القياس</string>
+    <string name="rejected_keyframes">لا توجد صور كافية صالحة للذراع.</string>
+    <string name="rejected_depth">تعذّر قياس المسافة على الذراع.</string>
+    <string name="rejected_inconsistent">القياسات غير متطابقة: ربما تحرك الطفل.</string>
+    <string name="rejected_fit">لم يكتمل الحساب.</string>
+    <string name="rejected_use_tape">أعد المحاولة أو قِس بشريط محيط الذراع.</string>
+    <string name="export_session">تصدير الجلسة</string>
+
+    <string name="history_title">السجل (%1$d)</string>
+    <string name="history_all">الكل</string>
+    <string name="history_row">%1$s · العمر (أشهر): %2$d · %3$s</string>
+    <string name="history_tape">الشريط: %1$.1f مم</string>
+    <string name="history_export">تصدير (CSV)</string>
+
+    <string name="research_title">وضع البحث</string>
+    <string name="research_explain">يحفظ الصور والعمق والوضعيات لكل قياس (بيانات مشفرة)، فقط بموافقة خاصة من الوالد. مخصص للفريق.</string>
+    <string name="research_new_pin">رمز PIN جديد (4 أرقام أو أكثر)</string>
+    <string name="research_confirm_pin">تأكيد رمز PIN</string>
+    <string name="research_set_pin">إنشاء رمز PIN</string>
+    <string name="research_pin">رمز PIN</string>
+    <string name="research_unlock">فتح</string>
+    <string name="research_wrong_pin">رمز PIN غير صحيح.</string>
+    <string name="research_on">وضع البحث مفعّل</string>
+    <string name="research_off">وضع البحث معطّل</string>
+    <string name="research_count">الجلسات المحفوظة: %1$d</string>
+    <string name="research_export_all">تصدير كل الجلسات (ZIP)</string>
 </resources>

@@ -11,3 +11,6 @@
 # javax annotations referenced by AutoValue in MediaPipe.
 -dontwarn javax.annotation.**
 -dontwarn com.google.auto.value.**
+# SQLCipher JNI calls back into its Java classes.
+-keep class net.zetetic.** { *; }
+-dontwarn net.zetetic.**

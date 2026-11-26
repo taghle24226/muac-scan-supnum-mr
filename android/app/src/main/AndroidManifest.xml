@@ -11,6 +11,7 @@
     <uses-feature android:name="android.hardware.camera.ar" android:required="false" />
 
     <application
+        android:name=".MuacScanApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="false"

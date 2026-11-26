@@ -22,11 +22,14 @@ class GuidanceAudio(private val context: Context, private val language: () -> St
         tts = TextToSpeech(context.applicationContext) { status -> ttsReady = status == TextToSpeech.SUCCESS }
     }
 
-    // getIdentifier is intended here: recordings are optional per language (docs/AUDIO_MESSAGES.md).
+    // getIdentifier is intended in play(name): recordings are optional per language (docs/AUDIO_MESSAGES.md).
+    fun play(message: GuidanceMessage, text: String) = play(resourceName(message), text)
+
+    /** Plays `res/raw/<lang>_<name>.ogg`, or reads [text] aloud (fr/ar) if the recording is missing. */
     @android.annotation.SuppressLint("DiscouragedApi")
-    fun play(message: GuidanceMessage, text: String) {
+    fun play(name: String, text: String) {
         val lang = language()
-        val resId = context.resources.getIdentifier("${lang}_${resourceName(message)}", "raw", context.packageName)
+        val resId = context.resources.getIdentifier("${lang}_$name", "raw", context.packageName)
         if (resId != 0) {
             player?.release()
             player = MediaPlayer.create(context, resId)?.apply {
@@ -38,9 +41,9 @@ class GuidanceAudio(private val context: Context, private val language: () -> St
         val engine = tts
         if (engine != null && ttsReady && lang in TTS_LANGUAGES) {
             engine.language = Locale.forLanguageTag(lang)
-            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, message.name)
+            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, name)
         } else {
-            Log.d("MuacScan", "no audio for ${lang}_${resourceName(message)}")
+            Log.d("MuacScan", "no audio for ${lang}_$name")
         }
     }
 

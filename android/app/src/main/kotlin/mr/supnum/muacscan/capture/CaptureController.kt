@@ -33,8 +33,17 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** One kept keyframe: the raw frame data, its evaluation and view angle (input of phase 5). */
-class CapturedFrame(val snapshot: FrameSnapshot, val evaluation: FrameEvaluation, val shoulder: Landmark, val elbow: Landmark)
+/** One kept keyframe: the raw frame data, its evaluation, landmarks and view angle (input of phase 5). */
+class CapturedFrame(
+    val snapshot: FrameSnapshot,
+    val evaluation: FrameEvaluation,
+    val shoulder: Landmark,
+    val elbow: Landmark,
+    val wrist: Landmark?,
+    val thetaRad: Double = Double.NaN,
+) {
+    fun withTheta(theta: Double) = CapturedFrame(snapshot, evaluation, shoulder, elbow, wrist, theta)
+}
 
 /** Overlay points in view (screen) pixels. */
 data class ArmOverlay(val shoulder: Point2, val elbow: Point2, val mid: Point2)
@@ -153,6 +162,7 @@ class CaptureController(
 
         var shoulder: Landmark? = null
         var elbow: Landmark? = null
+        var wrist: Landmark? = null
         var uprightArm: ArmLandmarks? = null
         var bitmap: Bitmap? = null
         var cardMmPerPx: Double? = null
@@ -168,6 +178,7 @@ class CaptureController(
                 uprightArm?.let {
                     shoulder = ci.toSource(it.shoulder, snap.imageWidth, snap.imageHeight)
                     elbow = ci.toSource(it.elbow, snap.imageWidth, snap.imageHeight)
+                    wrist = ci.toSource(it.wrist, snap.imageWidth, snap.imageHeight)
                 }
             }
         }
@@ -187,7 +198,7 @@ class CaptureController(
         latestArm = evaluation.arm?.let { Triple(it.shoulder, it.elbow, it.mid) }
         val report = checker.evaluate(evaluation.input, mode)
         val state = session.onFrame(evaluation, report, snap.pose, snap.timestampMs) {
-            CapturedFrame(snap, evaluation, shoulder!!, elbow!!)
+            CapturedFrame(snap, evaluation, shoulder!!, elbow!!, wrist)
         }
         analysed++
         val now = snap.timestampMs
@@ -200,7 +211,7 @@ class CaptureController(
             failed = report.failed,
             distanceMm = evaluation.zSurfaceMm,
             analysisFps = fps,
-            captured = if (state is CaptureState.Processing) session.machine.keyframes.map { k -> k.payload } else emptyList(),
+            captured = if (state is CaptureState.Processing) session.machine.keyframes.map { k -> k.payload.withTheta(k.thetaRad) } else emptyList(),
         ) }
     }
 

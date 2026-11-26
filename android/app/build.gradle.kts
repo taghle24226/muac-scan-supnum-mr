@@ -1,6 +1,12 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+}
+
+ksp {
+    // Room schema history: needed to write and test future migrations (T5.4).
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 android {
@@ -82,6 +88,11 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(project(":segmentation"))
     implementation(libs.arcore)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.sqlcipher.android)
+    implementation(libs.androidx.sqlite.ktx)
     implementation(libs.mediapipe.tasks.vision)
     implementation(libs.onnxruntime.android)
     implementation(libs.kotlinx.coroutines.android)
