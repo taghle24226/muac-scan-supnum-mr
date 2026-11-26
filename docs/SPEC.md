@@ -463,8 +463,8 @@ Chaque tâche a un identifiant. **CA** = critère d'acceptation.
 
 ### Phase 7 — Synchronisation optionnelle (si le temps le permet)
 
-- [ ] **T7.1** Variante `sync` : WorkManager avec contrainte réseau, envoi des mesures (sans photos) à une adresse configurable, en HTTPS uniquement ; marquage « synchronisé ».
-- [ ] **T7.2** Désactivée par défaut ; activation explicite dans les paramètres.
+- [x] **T7.1** *(à valider sur appareil avec un serveur : TP-T7)* Variante `sync` : WorkManager avec contrainte réseau, envoi des mesures (sans photos) à une adresse configurable, en HTTPS uniquement ; marquage « synchronisé ».
+- [x] **T7.2** Désactivée par défaut ; activation explicite dans les paramètres.
 
 ### Phase 8 — Recherche, calibration et évaluation (jours 3–4)
 

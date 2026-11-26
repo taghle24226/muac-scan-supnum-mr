@@ -137,3 +137,17 @@ Résultat : ☐ OK ☐ KO — temps de calcul : ____ s — MUAC app / ruban : __
 8. **Paramètres** : mode Automatique / Carte pris en compte à la mesure suivante ; « Outils de l'équipe » accessible uniquement depuis E9.
 
 Résultat : ☐ OK ☐ KO — remarques (textes, contraste, compréhension) : ____________
+
+## TP-T7 — Synchronisation (variante `sync`)
+
+Préparer un serveur HTTPS de test (certificat valide) qui enregistre le corps des requêtes (format : `docs/SYNC.md`).
+
+1. `./gradlew installSyncDebug`. Paramètres : la section « Synchronisation » est visible, **désactivée**. Faire 2 mesures : rien n'est envoyé (journal du serveur vide).
+2. Saisir `http://…` : l'interrupteur reste grisé, message « Seules les adresses https:// … ».
+3. Saisir l'adresse `https://…` (et la clé), activer. En moins d'une minute, le serveur reçoit les 2 mesures ; dans l'Historique, « ☁️ synchronisée ».
+4. Mode avion, faire une mesure, puis désactiver le mode avion : elle est envoyée automatiquement.
+5. Saisir une mesure au ruban sur une mesure déjà envoyée : elle est renvoyée avec `tape_muac_mm`.
+6. Vérifier sur le serveur : aucun code ménage, aucune image.
+7. `adb logcat | grep -i -E "firebaselogging|datatransport|ORTTelemetry"` pendant une mesure : aucun envoi réussi.
+
+Résultat : ☐ OK ☐ KO — date : ______

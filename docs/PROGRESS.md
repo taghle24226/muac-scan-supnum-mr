@@ -101,10 +101,21 @@ Tests : `core` 169 (couverture 99,4 %), `segmentation` OK, `pytest research/test
 
 Tests d'interface : 8 tests Compose instrumentés, tous OK sur l'émulateur Android 37. Lint : 0. APK release : 71,7 Mo.
 
+## Phase 7 — Synchronisation optionnelle (2026-11-26)
+
+| Tâche | Statut | Notes |
+| --- | --- | --- |
+| T7.1 Variante `sync` : WorkManager, HTTPS, « synchronisé » | ✅ 📱 | Code réseau uniquement dans `src/sync` ; uploader testé contre un vrai serveur TLS local (6 tests) ; base v2 + migration testée sur émulateur ; contrat serveur `docs/SYNC.md` |
+| T7.2 Désactivée par défaut, activation explicite | ✅ | Interrupteur dans E9 (variante `sync` seulement), HTTPS obligatoire |
+
+**Télémétrie des bibliothèques neutralisée** (ONNX Runtime et MediaPipe envoyaient des statistiques d'usage) : composants retirés, domaine bloqué en `sync`, vérification Gradle — voir DECISIONS.
+
+Tests instrumentés sur émulateur : `offline` 11/11, `sync` 12/12 (interface, migration, MediaPipe + MobileSAM sur Android, blocage de googleapis.com). APK release : offline 71,8 Mo (CAMERA, VIBRATE), sync 71,9 Mo. Lint 0/0. Audit des licences (sync) : 149 dépendances, 0 à revoir.
+
 ## Prochaines étapes
 
-1. Équipe : TP-T1.2, TP-T1.3 (go/no-go), TP-T4, TP-T5, TP-T6 sur téléphone ; 10 photos pour T1.1 et T3.4 ; enregistrer les messages audio.
-2. Phase 7 (si le temps le permet) : synchronisation : calcul, résultat, données chiffrées, interface complète.
+1. Équipe : TP-T1.2, TP-T1.3 (go/no-go), TP-T4 à TP-T7 sur téléphone ; 10 photos pour T1.1 et T3.4 ; enregistrer les messages audio.
+2. Phase 8 : notebooks 03 (géométrie Python ↔ Kotlin), 04 (calibration), 05 (évaluation complète) : calcul, résultat, données chiffrées, interface complète.
 4. Équipe : notebook 02 sur Colab avec 10 vraies photos (IoU ONNX ↔ PyTorch).
 
 ## Tâches que seuls les humains peuvent faire (§10)

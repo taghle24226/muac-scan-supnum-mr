@@ -14,7 +14,7 @@ Statut : ✅ utilisé actuellement · ⏳ prévu (déclaré dans `libs.versions.
 | Jetpack Compose (BOM) | 2026.11.01 | Apache 2.0 | ✅ |
 | Navigation Compose | 2.10.2 | Apache 2.0 | ✅ |
 | Room | 2.8.5 | Apache 2.0 | ✅ |
-| WorkManager | 2.12.0 | Apache 2.0 | ⏳ (variante sync) |
+| WorkManager | 2.12.0 | Apache 2.0 | ✅ (variante `sync` uniquement) |
 | SQLCipher for Android (`net.zetetic:sqlcipher-android`) | 4.20.0 | **BSD 3 clauses** (vérifiée : LICENSE du dépôt GitHub). La notice « Copyright (c) 2008-2023, ZETETIC LLC » doit figurer dans l'écran Licences (T6.5) | ✅ |
 | ARCore (`com.google.ar:core`) | 1.57.0 | Google APIs Terms of Service (propriétaire, gratuit) | ✅ |
 | MediaPipe Tasks Vision | 1.2.3 | Apache 2.0 | ✅ |

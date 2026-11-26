@@ -166,3 +166,27 @@ Conséquences :
 - **Tests d'interface** : Compose UI Test **instrumentés** (`app/src/androidTest`, `./gradlew connectedOfflineDebugAndroidTest`), exécutés sur l'émulateur Android 37 de la machine de développement : consentement obligatoire, avertissement d'âge, affichage des classes et de « Vérifier au ruban », œdème prioritaire, saisie au ruban, boutons de l'accueil, arabe en droite à gauche. Robolectric (tests sur la JVM) a été essayé puis écarté : il télécharge un environnement Android de plusieurs centaines de Mo, trop lourd sur la connexion mobile de l'équipe.
 - Ces tests ont trouvé un vrai défaut : sur E2, toucher la phrase de consentement ne cochait pas la case (seule la petite case réagissait). Toute la ligne est maintenant cliquable (cible ≥ 56 dp).
 - Vérification visuelle sur l'émulateur (captures d'écran) : E0 (langues, 3 images, compatibilité), E1, E9, E2 et E3 en arabe (droite à gauche correcte, pictogrammes non retournés), « À propos ». La capture (E4) n'est pas testable sur l'émulateur sans ARCore.
+
+## 2026-11-26 — Phase 7 : synchronisation et télémétrie des bibliothèques
+
+### Synchronisation (T7.1, T7.2)
+- Tout le code réseau est dans le jeu de sources **`src/sync`** (WorkManager, `HttpsUploader`, `SyncWorker`) ; la variante `offline` reçoit un `SyncScheduler` vide. Vérifié dans les APK release (`dexdump`) : 0 classe WorkManager et 0 classe de synchronisation dans `offline`.
+- `HttpsUploader` utilise `java.net` (aucune bibliothèque HTTP en plus) : HTTPS obligatoire, redirections refusées, certificats vérifiés par le système, configuration réseau `cleartextTrafficPermitted=false`. Testé sur la JVM contre un vrai serveur TLS local (certificat auto-signé) : succès, nouvel essai (5xx, 429, réseau absent), refus (4xx, HTTP, adresse invalide), certificat non reconnu refusé.
+- Données envoyées : mesures seulement ; **pas le code ménage** (identifiant) ni d'identifiant matériel (identifiant d'installation aléatoire). Contrat du serveur : `docs/SYNC.md`.
+- Base de données en version 2 (colonne `syncedAtMs`), migration 1 → 2 testée sur l'émulateur (`MigrationTest`). Une mesure au ruban ajoutée après l'envoi remet la mesure « à envoyer ».
+
+### Télémétrie cachée dans les bibliothèques (constat important)
+En vérifiant les APK, deux bibliothèques se sont révélées émettrices de données d'usage :
+1. **ONNX Runtime Android 1.32** contient un module `ai.onnxruntime.telemetry` (client HTTP, informations sur l'appareil, l'alimentation et la connectivité) démarré **à chaque lancement** par un `ContentProvider` (`TelemetryInitializer`), qui charge aussi la bibliothèque native de 36 Mo au démarrage.
+2. **MediaPipe Tasks** crée toujours un `RemoteLoggingClient` qui envoie des statistiques d'usage à Google via `datatransport` (Firebase logging), sans option pour le désactiver.
+
+Mesures prises (dans les deux variantes) :
+- le fournisseur `TelemetryInitializer` est **retiré** du manifeste, et `OrtEnvironment.setTelemetry(false)` est appelé ;
+- les composants d'envoi de `datatransport` (`TransportBackendDiscovery`, `JobInfoSchedulerService`, `AlarmManagerSchedulerBroadcastReceiver`) sont **retirés** : les événements ne peuvent jamais être téléversés ;
+- variante `sync` : la configuration de sécurité réseau n'accorde **aucune autorité de confiance à `googleapis.com`** : toute connexion TLS y échoue (vérifié sur l'émulateur avec un vrai réseau : « Trust anchor for certification path not found ») ;
+- une vérification Gradle fait échouer la compilation si l'un de ces composants revient ; un test instrumenté (`VisionSmokeTest`) vérifie que MediaPipe et MobileSAM fonctionnent sans eux.
+- Variante `offline` : de toute façon aucune permission INTERNET, donc aucun envoi possible.
+
+### Divers
+- `room-testing` exige kotlinx-serialization ≥ 1.8 : contrainte de version ajoutée (bibliothèque Apache 2.0 déjà présente).
+- Sur l'émulateur (processeur ARM émulé, non représentatif), l'encodeur MobileSAM prend ≈ 4 s ; le temps réel sur téléphone reste à mesurer (TP-T5).
