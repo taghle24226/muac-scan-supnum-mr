@@ -108,6 +108,8 @@ Résultat : ☐ OK ☐ KO — téléphone : ______ — mode : ☐ ARCore ☐ car
 
 ## TP-T5 — Mesure complète, résultat, historique, recherche
 
+> Sans téléphone ARCore, la chaîne de calcul peut déjà être vérifiée avec une **version de test** (`installOfflineDebug`) : Paramètres → Outils de test → **Mesure simulée** → choisir un bras (≈ 110, 120 ou 138 mm). Le résultat attendu est à ± 2 mm de la valeur annoncée.
+
 Préparer : un adulte volontaire (consentement écrit), bras gauche découvert, mesure au ruban faite avant.
 
 1. **E2** : « ➕ Nouvelle mesure ». Sans cocher l'accord du parent, « Continuer » reste grisé. Âge 3 ou 70 → avertissement « seuils … 6 à 59 mois ». Remplir âge 24, sexe, cocher l'accord.

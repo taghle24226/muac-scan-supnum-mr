@@ -45,10 +45,10 @@ class UiTest {
         compose.setContent { MuacScanTheme { ChildFormScreen(researchEnabled = false, onCancel = {}, onNext = { result = it }) } }
         compose.onNodeWithText("Âge (mois)").performTextInput("24")
         compose.onNodeWithText("♀ Fille").performClick()
-        compose.onNodeWithText("Continuer").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Continuer").assertIsNotEnabled()
         compose.onNodeWithText("L'accord du parent est obligatoire pour continuer.").assertIsDisplayed()
-        compose.onNodeWithText("✍️ Le parent ou tuteur a donné son accord pour la mesure.").performClick()
-        compose.onNodeWithText("Continuer").performScrollTo().assertIsEnabled().performClick()
+        compose.onNodeWithText("✍️ Le parent ou tuteur a donné son accord pour la mesure.").performScrollTo().performClick()
+        compose.onNodeWithText("Continuer").assertIsEnabled().performClick()
         assertEquals(ChildInfo(24, Sex.F, null, false), result)
     }
 
@@ -112,9 +112,9 @@ class UiTest {
         compose.setContent { MuacScanTheme { HomeScreen({ target = "measure" }, { target = "history" }, { target = "settings" }) } }
         compose.onNodeWithText("Hors ligne OK").assertIsDisplayed()
         assertNull(target)
-        compose.onNodeWithText("Nouvelle mesure").performClick()
+        compose.onNodeWithText("Nouvelle mesure", substring = true).performClick()
         assertEquals("measure", target)
-        compose.onNodeWithText("Paramètres").performClick()
+        compose.onNodeWithText("Paramètres", substring = true).performClick()
         assertEquals("settings", target)
     }
 

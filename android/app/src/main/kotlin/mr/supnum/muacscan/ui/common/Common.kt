@@ -23,18 +23,25 @@ import java.io.File
 @Composable
 fun container(): AppContainer = (LocalContext.current.applicationContext as MuacScanApp).container
 
-/** Large primary button (≥ 56 dp, text ≥ 18 sp, §3). */
+/** Large primary button (≥ 60 dp, bold 20 sp, rounded): the main action of a screen. */
 @Composable
 fun BigButton(text: String, onClick: () -> Unit, enabled: Boolean = true, color: Color? = null) {
     Button(
-        onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
+        shape = androidx.compose.material3.MaterialTheme.shapes.medium,
         colors = if (color != null) ButtonDefaults.buttonColors(containerColor = color) else ButtonDefaults.buttonColors(),
-    ) { Text(text, fontSize = 20.sp) }
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp, pressedElevation = 1.dp),
+    ) { Text(text, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
 }
 
+/** Secondary action, same size. */
 @Composable
 fun BigOutlinedButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
-    OutlinedButton(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(text, fontSize = 20.sp) }
+    OutlinedButton(
+        onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
+        shape = androidx.compose.material3.MaterialTheme.shapes.medium,
+        border = androidx.compose.foundation.BorderStroke(2.dp, if (enabled) mr.supnum.muacscan.ui.theme.Brand.Green else mr.supnum.muacscan.ui.theme.Brand.Line),
+    ) { Text(text, fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) }
 }
 
 fun colorOf(c: ResultColor): Color = when (c) {

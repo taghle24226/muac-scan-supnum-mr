@@ -3,8 +3,8 @@
     <string name="offline_ok">يعمل بدون إنترنت</string>
     <string name="disclaimer">أداة فحص قيد التحقق، لا تغني عن تقدير المختص الصحي.</string>
     <string name="back">رجوع</string>
-    <string name="menu_distance">📏 المسافة (عمق ARCore)</string>
-    <string name="menu_object_test">⭕ اختبار جسم (أنبوب)</string>
+    <string name="menu_distance">المسافة (عمق ARCore)</string>
+    <string name="menu_object_test">اختبار جسم (أنبوب)</string>
     <string name="camera_permission_denied">يحتاج التطبيق إلى الكاميرا. اسمح بها في إعدادات أندرويد.</string>
 
     <string name="ar_starting">جارٍ تشغيل الكاميرا…</string>
@@ -47,8 +47,8 @@
     <string name="guidance_hold_still">لا تتحرك</string>
     <string name="guidance_perfect">ممتاز! دُر ببطء حول الذراع</string>
 
-    <string name="menu_capture">📷 التقاط موجّه (المرحلة 4)</string>
-    <string name="menu_capture_card">🔲 التقاط موجّه — وضع البطاقة</string>
+    <string name="menu_capture">التقاط موجّه (المرحلة 4)</string>
+    <string name="menu_capture_card">التقاط موجّه — وضع البطاقة</string>
     <string name="capture_card_mode">وضع البطاقة: يجب أن تبقى بطاقة ArUco ظاهرة بجانب الذراع.</string>
     <plurals name="capture_progress">
         <item quantity="zero">%1$d صورة · %2$d°</item>
@@ -189,4 +189,21 @@
     <string name="settings_sync_token">مفتاح الوصول (اختياري)</string>
     <string name="settings_sync_https_only">تُقبل عناوين https:// فقط.</string>
     <string name="history_synced">☁️ تمت المزامنة</string>
+    <string name="home_subtitle">فحص محيط الذراع بدون لمس</string>
+    <string name="home_new_measurement_sub">إرشاد، التقاط تلقائي ونتيجة حسب منظمة الصحة العالمية</string>
+    <string name="home_history_sub">القياسات المحفوظة، التصدير CSV</string>
+    <string name="home_settings_sub">اللغات، الوضع، البحث، حول التطبيق</string>
+    <string name="settings_research_sub">مخصص للفريق، محمي برمز PIN</string>
+    <string name="tools_sub">أدوات الجدوى والتحقق</string>
+    <string name="tools_simulate">قياس محاكى (بدون كاميرا)</string>
+    <string name="tools_simulate_sub">نسخة اختبار: ذراع اصطناعية، حساب كامل</string>
+    <string name="simulate_title">قياس محاكى</string>
+    <string name="simulate_explain">تُصوَّر ذراع اصطناعية افتراضيًا من 10 زوايا، ثم تُنفَّذ سلسلة الحساب كاملة (MobileSAM، العمق، القطع الناقص) كما بعد التقاط حقيقي. مخصص لنسخ الاختبار.</string>
+    <string name="simulate_case_sam">ذراع نحيفة (≈ 110 مم)</string>
+    <string name="simulate_case_mam">ذراع متوسطة (≈ 120 مم)</string>
+    <string name="simulate_case_normal">ذراع طبيعية (≈ 138 مم)</string>
+    <string name="result_title">النتيجة</string>
+    <string name="result_gauge_label">الموضع على شريط محيط الذراع</string>
+    <string name="history_empty">لا توجد قياسات بعد. ستظهر القياسات هنا، مشفرة على الهاتف.</string>
+    <string name="tape_card_title">التحقق بالشريط</string>
 </resources>

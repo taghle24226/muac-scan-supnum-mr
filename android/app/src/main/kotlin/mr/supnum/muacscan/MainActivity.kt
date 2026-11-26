@@ -26,7 +26,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import mr.supnum.muacscan.measure.SimulatedCapture
 import mr.supnum.muacscan.settings.AppSettings
+import mr.supnum.muacscan.ui.home.SimulationPicker
 import mr.supnum.muacscan.ui.capture.CaptureScreen
 import mr.supnum.muacscan.ui.common.container
 import mr.supnum.muacscan.ui.flow.HistoryScreen
@@ -71,6 +73,7 @@ object Routes {
     const val OBJECT_TEST = "tools/object"
     const val CAPTURE = "tools/capture"
     const val CAPTURE_CARD = "tools/capture_card"
+    const val SIMULATE = "tools/simulate"
     val CAMERA = setOf(MEASURE, DISTANCE, OBJECT_TEST, CAPTURE, CAPTURE_CARD)
 }
 
@@ -113,12 +116,22 @@ fun MuacScanNav(nav: NavHostController = rememberNavController()) {
         composable(Routes.TOOLS) {
             ToolsScreen(
                 onDistance = { go(Routes.DISTANCE) }, onObjectTest = { go(Routes.OBJECT_TEST) },
-                onCapture = { go(Routes.CAPTURE) }, onCaptureCard = { go(Routes.CAPTURE_CARD) }, onBack = back,
+                onCapture = { go(Routes.CAPTURE) }, onCaptureCard = { go(Routes.CAPTURE_CARD) },
+                onSimulate = { go(Routes.SIMULATE) }, onBack = back,
             )
         }
         composable(Routes.DISTANCE) { DistanceScreen(onBack = back) }
         composable(Routes.OBJECT_TEST) { ObjectTestScreen(onBack = back) }
         composable(Routes.CAPTURE) { CaptureScreen(onBack = back) }
         composable(Routes.CAPTURE_CARD) { CaptureScreen(onBack = back, forceCardMode = true) }
+        if (BuildConfig.DEBUG) {
+            composable(Routes.SIMULATE) {
+                SimulationPicker(onPick = { case -> nav.navigate("${Routes.SIMULATE}/${case.name}") }, onBack = back)
+            }
+            composable("${Routes.SIMULATE}/{case}") { entry ->
+                val case = SimulatedCapture.Case.valueOf(entry.arguments?.getString("case") ?: "NORMAL")
+                MeasurementFlow(onExit = { nav.popBackStack(Routes.TOOLS, inclusive = false) }, simulate = case)
+            }
+        }
     }
 }

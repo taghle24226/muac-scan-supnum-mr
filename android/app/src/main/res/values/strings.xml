@@ -5,8 +5,8 @@
     <string name="disclaimer">Outil de dépistage en cours de validation, ne remplace pas le jugement d\'un professionnel de santé.</string>
     <string name="back">Retour</string>
     <!-- Phase 1 tools -->
-    <string name="menu_distance">📏 Distance (profondeur ARCore)</string>
-    <string name="menu_object_test">⭕ Test objet (tube)</string>
+    <string name="menu_distance">Distance (profondeur ARCore)</string>
+    <string name="menu_object_test">Test objet (tube)</string>
     <string name="camera_permission_denied">L\'application a besoin de la caméra. Autorisez-la dans les paramètres Android.</string>
 
     <!-- ARCore status -->
@@ -55,8 +55,8 @@
     <string name="guidance_perfect">Parfait ! Tournez doucement autour du bras</string>
 
     <!-- E4 capture -->
-    <string name="menu_capture">📷 Capture guidée (phase 4)</string>
-    <string name="menu_capture_card">🔲 Capture guidée — mode carte</string>
+    <string name="menu_capture">Capture guidée (phase 4)</string>
+    <string name="menu_capture_card">Capture guidée — mode carte</string>
     <string name="capture_card_mode">Mode carte : la carte ArUco doit rester visible à côté du bras.</string>
     <plurals name="capture_progress">
         <item quantity="one">%1$d image · %2$d°</item>
@@ -199,4 +199,21 @@
     <string name="settings_sync_token">Clé d\'accès (facultative)</string>
     <string name="settings_sync_https_only">Seules les adresses https:// sont acceptées.</string>
     <string name="history_synced">☁️ synchronisée</string>
+    <string name="home_subtitle">Dépistage MUAC sans contact</string>
+    <string name="home_new_measurement_sub">Guidage, capture automatique et résultat OMS</string>
+    <string name="home_history_sub">Mesures enregistrées, export CSV</string>
+    <string name="home_settings_sub">Langues, mode, recherche, à propos</string>
+    <string name="settings_research_sub">Réservé à l\'équipe, protégé par code PIN</string>
+    <string name="tools_sub">Outils de faisabilité et de vérification</string>
+    <string name="tools_simulate">Mesure simulée (sans caméra)</string>
+    <string name="tools_simulate_sub">Version de test : bras synthétique, calcul complet</string>
+    <string name="simulate_title">Mesure simulée</string>
+    <string name="simulate_explain">Un bras synthétique est photographié virtuellement sous 10 angles, puis toute la chaîne de calcul est exécutée (MobileSAM, profondeur, ellipse), comme après une vraie capture. Réservé aux versions de test.</string>
+    <string name="simulate_case_sam">Bras fin (≈ 110 mm)</string>
+    <string name="simulate_case_mam">Bras moyen (≈ 120 mm)</string>
+    <string name="simulate_case_normal">Bras normal (≈ 138 mm)</string>
+    <string name="result_title">Résultat</string>
+    <string name="result_gauge_label">Position sur le ruban MUAC</string>
+    <string name="history_empty">Aucune mesure pour l\'instant. Les mesures apparaîtront ici, chiffrées sur le téléphone.</string>
+    <string name="tape_card_title">Validation au ruban</string>
 </resources>

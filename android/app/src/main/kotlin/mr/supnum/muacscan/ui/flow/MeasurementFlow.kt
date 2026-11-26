@@ -20,6 +20,7 @@ import mr.supnum.muacscan.core.data.Sex
 import mr.supnum.muacscan.core.model.MeasurementMode
 import mr.supnum.muacscan.core.model.MeasurementResult
 import mr.supnum.muacscan.measure.MeasurementOutcome
+import mr.supnum.muacscan.measure.SimulatedCapture
 import mr.supnum.muacscan.ui.capture.CaptureScreen
 import mr.supnum.muacscan.sync.SyncScheduler
 import mr.supnum.muacscan.ui.common.container
@@ -44,7 +45,12 @@ private sealed interface Step {
  * research mode (§2.4).
  */
 @Composable
-fun MeasurementFlow(onExit: () -> Unit, forceCardMode: Boolean = false) {
+fun MeasurementFlow(
+    onExit: () -> Unit,
+    forceCardMode: Boolean = false,
+    /** Debug builds only: replace the camera capture by a synthetic one (SimulatedCapture). */
+    simulate: SimulatedCapture.Case? = null,
+) {
     val c = container()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -80,14 +86,27 @@ fun MeasurementFlow(onExit: () -> Unit, forceCardMode: Boolean = false) {
         Step.Form -> ChildFormScreen(
             researchEnabled = c.research.enabled,
             onCancel = onExit,
-            onNext = { info -> child = info; step = Step.Instructions },
+            onNext = { info ->
+                // Simulated records are labelled so they can never be mistaken for real children.
+                child = if (simulate != null) info.copy(householdCode = info.householdCode ?: "SIMULATION") else info
+                step = Step.Instructions
+            },
         )
         Step.Instructions -> mr.supnum.muacscan.ui.home.InstructionsScreen(onStart = { step = Step.Capture }, onBack = { step = Step.Form })
-        Step.Capture -> CaptureScreen(
-            onBack = { step = Step.Form },
-            forceCardMode = forceCardMode,
-            onCaptured = { f, m -> frames = f; mode = m; step = Step.Computing },
-        )
+        Step.Capture -> if (simulate != null) {
+            LaunchedEffect(simulate) {
+                frames = withContext(Dispatchers.Default) { SimulatedCapture.frames(simulate, c.config) }
+                mode = MeasurementMode.ARCORE
+                step = Step.Computing
+            }
+            ComputingScreen()
+        } else {
+            CaptureScreen(
+                onBack = { step = Step.Form },
+                forceCardMode = forceCardMode,
+                onCaptured = { f, m -> frames = f; mode = m; step = Step.Computing },
+            )
+        }
         Step.Computing -> {
             ComputingScreen()
             LaunchedEffect(frames) {

@@ -163,6 +163,15 @@ Les trois notebooks s'exécutent de bout en bout en local ; sans données réell
 
 **Conclusion honnête** : le logiciel est complet et vérifié autant que possible sans téléphone ; la phase 1 n'est **pas terminée** au sens du §12 tant que les essais sur téléphone, sur objets et sur volontaires n'ont pas été faits et rapportés.
 
+## Refonte de l'interface et vérification sur émulateur (2026-11-26)
+
+- Nouvelle identité visuelle (ruban MUAC, en-têtes dégradés, tuiles, jauge animée du résultat), en français et en arabe, accessibilité conservée.
+- **Tous les écrans parcourus sur l'émulateur** : premier lancement, accueil, fiche enfant, consignes, calcul, œdème, résultat (vert et rouge), saisie au ruban, historique, export CSV, paramètres, mode recherche, à propos, outils, arabe de droite à gauche, écran de démarrage.
+- **Chaîne de calcul complète exécutée sur Android** grâce à la mesure simulée (versions de test) : 138,0 → 138,2 mm ; 110,0 → 108,9 mm.
+- XNNPACK : MobileSAM ≈ 5 fois plus rapide sur l'émulateur.
+- Tests instrumentés : 11/11 ; lint 0/0 ; APK release 71,8 Mo.
+- Seule la capture caméra (E4) reste impossible à tester sans téléphone ARCore.
+
 ## Limites connues
 
 1. **Rien n'a été testé sur un vrai téléphone ARCore** : placement des points (rotation de l'image), profondeur, capture, temps de calcul (< 3 s non vérifié ; ≈ 4 s pour l'encodeur MobileSAM sur l'émulateur, non représentatif), lisibilité au soleil.

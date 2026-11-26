@@ -1,24 +1,15 @@
 package mr.supnum.muacscan.ui.home
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import mr.supnum.muacscan.BuildConfig
 import mr.supnum.muacscan.R
-import mr.supnum.muacscan.ui.common.BigButton
+import mr.supnum.muacscan.ui.design.Notice
+import mr.supnum.muacscan.ui.design.ScreenScaffold
+import mr.supnum.muacscan.ui.design.SectionCard
+import mr.supnum.muacscan.ui.theme.Brand
 
 /** Third-party software shipped in the APK (§7; full list in docs/THIRD_PARTY_LICENSES.md). */
 private val THIRD_PARTY = listOf(
@@ -48,22 +39,21 @@ private val TEAM = listOf(
 /** E9 → "À propos" (T6.5): version, team, licences, disclaimer. */
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ScreenScaffold(
+        title = stringResource(R.string.about_title),
+        subtitle = "MUAC-Scan " + BuildConfig.VERSION_NAME + (if (BuildConfig.SYNC_AVAILABLE) " · sync" else " · offline"),
+        onBack = onBack, backLabel = stringResource(R.string.back),
+        pict = R.drawable.pict_ok,
     ) {
-        Text(stringResource(R.string.about_title), fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Text("MUAC-Scan " + BuildConfig.VERSION_NAME + (if (BuildConfig.SYNC_AVAILABLE) " (sync)" else " (offline)"), fontSize = 20.sp)
-        Text("⚠️ " + stringResource(R.string.disclaimer), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
-        HorizontalDivider()
-        Text(stringResource(R.string.about_team), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text(stringResource(R.string.about_supnum), fontSize = 18.sp)
-        TEAM.forEach { Text("• $it", fontSize = 18.sp) }
-        HorizontalDivider()
-        Text(stringResource(R.string.about_licences), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text(stringResource(R.string.about_app_licence), fontSize = 18.sp)
-        THIRD_PARTY.forEach { (name, licence) -> Text("• $name — $licence", fontSize = 18.sp) }
-        Text(SQLCIPHER_NOTICE, fontSize = 18.sp)
-        BigButton(stringResource(R.string.back), onBack)
+        Notice(stringResource(R.string.disclaimer), MaterialTheme.colorScheme.error, R.drawable.pict_hold_still)
+        SectionCard(title = stringResource(R.string.about_team), pict = R.drawable.pict_child_calm) {
+            Text(stringResource(R.string.about_supnum), style = MaterialTheme.typography.bodyMedium)
+            TEAM.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+        }
+        SectionCard(title = stringResource(R.string.about_licences), pict = R.drawable.pict_card) {
+            Text(stringResource(R.string.about_app_licence), style = MaterialTheme.typography.bodyMedium)
+            THIRD_PARTY.forEach { (name, licence) -> Text("• $name — $licence", style = MaterialTheme.typography.bodyMedium) }
+            Text(SQLCIPHER_NOTICE, style = MaterialTheme.typography.bodySmall, color = Brand.InkSoft)
+        }
     }
 }

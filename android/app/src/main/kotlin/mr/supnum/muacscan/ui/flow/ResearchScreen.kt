@@ -1,12 +1,8 @@
 package mr.supnum.muacscan.ui.flow
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -23,16 +19,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import mr.supnum.muacscan.R
 import mr.supnum.muacscan.core.data.PinHasher
 import mr.supnum.muacscan.ui.common.BigButton
-import mr.supnum.muacscan.ui.common.BigOutlinedButton
 import mr.supnum.muacscan.ui.common.container
+import mr.supnum.muacscan.ui.design.Notice
+import mr.supnum.muacscan.ui.design.ScreenScaffold
+import mr.supnum.muacscan.ui.design.SectionCard
+import mr.supnum.muacscan.ui.theme.Brand
 
 /** Research mode (§2.6): PIN creation / unlock, on/off switch, export of all sessions (T5.6). */
 @Composable
@@ -50,39 +47,44 @@ fun ResearchScreen(onBack: () -> Unit) {
 
     @Composable
     fun pinField(value: String, label: Int, onChange: (String) -> Unit) = OutlinedTextField(
-        value, { onChange(it.filter { c -> c.isDigit() }.take(12)) }, label = { Text(stringResource(label), fontSize = 18.sp) },
-        singleLine = true, visualTransformation = PasswordVisualTransformation(),
+        value, { onChange(it.filter { c -> c.isDigit() }.take(12)) }, label = { Text(stringResource(label)) },
+        singleLine = true, visualTransformation = PasswordVisualTransformation(), shape = MaterialTheme.shapes.medium,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth(),
     )
 
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("🔬 " + stringResource(R.string.research_title), fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Text(stringResource(R.string.research_explain), fontSize = 18.sp)
+    ScreenScaffold(
+        title = stringResource(R.string.research_title),
+        subtitle = stringResource(R.string.settings_research_sub),
+        onBack = onBack, backLabel = stringResource(R.string.back),
+        pict = R.drawable.pict_card,
+    ) {
+        Notice(stringResource(R.string.research_explain), Brand.Saffron, R.drawable.pict_card)
         when {
-            !hasPin -> {
+            !hasPin -> SectionCard(title = stringResource(R.string.research_set_pin), pict = R.drawable.pict_hold_still) {
                 pinField(pin, R.string.research_new_pin) { pin = it }
                 pinField(pin2, R.string.research_confirm_pin) { pin2 = it }
                 BigButton(stringResource(R.string.research_set_pin), {
                     store.setPin(pin); hasPin = true; unlocked = true
                 }, enabled = PinHasher.isValidPin(pin) && pin == pin2)
             }
-            !unlocked -> {
+            !unlocked -> SectionCard(title = stringResource(R.string.research_unlock), pict = R.drawable.pict_hold_still) {
                 pinField(pin, R.string.research_pin) { pin = it; error = false }
                 BigButton(stringResource(R.string.research_unlock), { if (store.checkPin(pin)) unlocked = true else error = true }, enabled = PinHasher.isValidPin(pin))
-                if (error) Text(stringResource(R.string.research_wrong_pin), color = MaterialTheme.colorScheme.error, fontSize = 18.sp)
+                if (error) Text(stringResource(R.string.research_wrong_pin), color = MaterialTheme.colorScheme.error)
             }
             else -> {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Switch(enabled, { on -> if (store.setEnabled(on, pin)) enabled = on })
-                    Text(stringResource(if (enabled) R.string.research_on else R.string.research_off), fontSize = 20.sp)
+                SectionCard {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Switch(enabled, { on -> if (store.setEnabled(on, pin)) enabled = on })
+                        Text(stringResource(if (enabled) R.string.research_on else R.string.research_off), style = MaterialTheme.typography.titleMedium)
+                    }
+                    Text(stringResource(R.string.research_count, count), style = MaterialTheme.typography.bodyLarge)
                 }
-                Text(stringResource(R.string.research_count, count), fontSize = 18.sp)
                 BigButton(stringResource(R.string.research_export_all), {
                     store.export(pin)?.let { shareResearch(context, it) }
                     count = store.sessionCount()
                 }, enabled = count > 0)
             }
         }
-        BigOutlinedButton(stringResource(R.string.back), onBack)
     }
 }

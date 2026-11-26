@@ -21,11 +21,21 @@ class ArmSegmenter(context: Context, private val config: MeasurementConfig = Mea
         ModelAssets.readBytes(context, ModelAssets.SAM_ENCODER),
         ModelAssets.readBytes(context, ModelAssets.SAM_DECODER),
         config,
-        OrtSession.SessionOptions().apply {
-            setIntraOpNumThreads(config.segmentation.onnxThreads)
-            setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-        },
+        sessionOptions(config),
     )
+
+    private companion object {
+        /**
+         * XNNPACK execution provider (ARM-optimised kernels, bundled in onnxruntime-android) with
+         * the CPU provider as fallback. ORT recommends 1 intra-op thread when XNNPACK owns the pool.
+         */
+        fun sessionOptions(config: MeasurementConfig) = OrtSession.SessionOptions().apply {
+            setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            val xnn = runCatching { addXnnpack(mapOf("intra_op_num_threads" to config.segmentation.onnxThreads.toString())) }.isSuccess
+            setIntraOpNumThreads(if (xnn) 1 else config.segmentation.onnxThreads)
+            Log.i("MuacScan", "ONNX Runtime: XNNPACK ${if (xnn) "on" else "unavailable, CPU only"}")
+        }
+    }
 
     /** @param image full-resolution CPU image (sensor orientation); [arm] in the same pixels. */
     fun segment(image: Image, arm: ArmFrame): SamResult {

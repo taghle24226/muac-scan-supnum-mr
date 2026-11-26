@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- T6.4 pictogram, 48×48 grid, tinted in Compose. -->
+<!-- T6.4 pictogram: bare left upper arm with the MUAC band at mid-arm, elbow bent. 48×48 grid, tinted in Compose. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48"
     android:autoMirrored="false">
-    <path android:pathData="M14,6 L24,6 L28,26 L22,42 L14,42 L16,26 Z" android:strokeColor="#FF000000" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
-    <path android:pathData="M12,10 L26,10 L27,15 L13,15 Z" android:fillColor="#FF000000" android:fillType="evenOdd" />
-    <path android:pathData="M20,26 L32,26" android:strokeColor="#FF000000" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
+    <!-- shoulder -->
+    <path android:pathData="M10,9 C12,4 22,3 26,7" android:strokeColor="#FF000000" android:strokeWidth="3" android:strokeLineCap="round" android:fillColor="#00000000" />
+    <!-- upper arm -->
+    <path android:pathData="M12,10 L14,30 C14.5,34 21,35 23,31 L26,8" android:strokeColor="#FF000000" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
+    <!-- forearm -->
+    <path android:pathData="M15,32 L36,38 M22,27 L38,31" android:strokeColor="#FF000000" android:strokeWidth="3" android:strokeLineCap="round" android:fillColor="#00000000" />
+    <!-- hand -->
+    <path android:pathData="M40,34.5 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" android:fillColor="#FF000000" />
+    <!-- MUAC band at mid-arm -->
+    <path android:pathData="M11.2,16 L26.6,14.6 L26.2,20.2 L11.8,21.4 Z" android:fillColor="#FF000000" />
 </vector>

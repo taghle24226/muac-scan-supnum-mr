@@ -198,3 +198,22 @@ Mesures prises (dans les deux variantes) :
 - **Calibration (04)** : séparation déterministe par participant (graine 2026, 1/3 en test), moindres carrés sur l'entraînement, erreurs **uniquement sur le test**, avant et après correction ; α, β écrits dans `research/output/04_calibration.json` et sous forme de code Kotlin à recopier dans `MeasurementConfig`. Le notebook 05 applique ce α, β au périmètre **brut** et n'évalue que les participants de test.
 - **Évaluation (05)** : objets (erreur, Bland-Altman, répétabilité, par objet / distance / lumière, go/no-go) ; personnes (erreur, Bland-Altman, répétabilité par participant, temps de calcul, taux de refus à partir des sessions de recherche) ; enfants en phase 2 (sensibilité / spécificité MAS < 115 et MAG < 125, matrice de confusion 3 × 3, référence = ruban).
 - **Sorties pour le rapport (T8.4)** : tableaux CSV (`;`, UTF-8 BOM) et figures PNG dans `research/output/`. Les sorties de démonstration portent le suffixe `_DEMO` et ne sont jamais commitées (`.gitignore`).
+
+## 2026-11-26 — Refonte de l'interface et vérification complète sur émulateur
+
+### Identité visuelle (`ui/theme/Theme.kt`, `ui/design/Design.kt`)
+- Vert « santé » profond (#0B5D3B) comme couleur de marque, fond sable (#F7F3EA : moins éblouissant que le blanc pur au soleil, contraste ≥ 15:1 avec le texte), cartes blanches arrondies.
+- **Motif signature : le ruban MUAC** (rouge | jaune | vert avec graduations) sous chaque en-tête. Les trois couleurs OMS sont réservées au sens (classes, cadre de capture, ruban).
+- Composants réutilisables : en-tête dégradé avec retour (flèche inversée en arabe), tuiles d'action avec pictogramme, cartes de section, choix larges (≥ 56 dp, coche visible), cases de consentement cliquables sur toute la ligne, points d'étape E2→E7, avis colorés.
+- **Écran résultat** : en-tête entièrement à la couleur de la classe OMS, MUAC en 76 sp, et **jauge « ruban MUAC »** 95–155 mm avec zones OMS, aiguille animée et bande ± incertitude (dessinée de gauche à droite même en arabe, comme un vrai ruban).
+- Historique : compteurs par couleur (qui servent aussi de filtre), cartes avec pastille MUAC colorée, état vide explicite.
+- Écran de démarrage Android 12+ aux couleurs de l'application ; pictogramme « bras » redessiné (bras gauche avec bande MUAC à mi-bras).
+- Accessibilité conservée : texte ≥ 18 sp, boutons ≥ 60 dp, contraste fort ; 0 avertissement lint.
+
+### Mesure simulée (versions de test uniquement)
+- `measure/SimulatedCapture.kt` : 10 images synthétiques exactes (cylindre de périmètre connu, sténopé f = 1000 px, profondeur constante) passées dans **toute la chaîne réelle** : MobileSAM sur Android, profondeur dans le masque, largeurs, ellipse, œdème, résultat, base SQLCipher, historique, CSV, session de recherche.
+- Accessible seulement via Paramètres → Outils de test, si `BuildConfig.DEBUG` ; **absente de l'APK release** (vérifié dans le fichier de correspondance R8). Les mesures simulées portent le code ménage « SIMULATION ».
+- Résultats sur l'émulateur : périmètre vrai 138,0 mm → mesuré **138,2 mm** (± 1,6) ; 110,0 mm → **108,9 mm** (MAS, rouge). Le budget de 3 s a correctement réduit à 6 images clés quand l'inférence était lente.
+
+### Vitesse : XNNPACK
+- ONNX Runtime utilise maintenant le fournisseur **XNNPACK** (noyaux optimisés ARM, inclus dans onnxruntime-android) avec repli CPU. Sur l'émulateur : encodeur MobileSAM **10 s → 2,0 s**, décodeur 830 → 89 ms. Le temps réel sur téléphone reste à mesurer (TP-T5).

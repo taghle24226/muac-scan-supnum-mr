@@ -1,30 +1,49 @@
 package mr.supnum.muacscan.ui.home
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import mr.supnum.muacscan.BuildConfig
 import mr.supnum.muacscan.R
-import mr.supnum.muacscan.ui.common.BigButton
-import mr.supnum.muacscan.ui.common.BigOutlinedButton
+import mr.supnum.muacscan.ui.design.ActionTile
+import mr.supnum.muacscan.ui.design.ScreenScaffold
 
-/** Team tools (phase 1 feasibility and stand-alone capture), reachable from the settings only. */
+/** Team tools (phase 1 feasibility, stand-alone capture; simulated measurement in debug builds). */
 @Composable
-fun ToolsScreen(onDistance: () -> Unit, onObjectTest: () -> Unit, onCapture: () -> Unit, onCaptureCard: () -> Unit, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(stringResource(R.string.menu_phase1_tools), fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        BigButton(stringResource(R.string.menu_distance), onDistance)
-        BigButton(stringResource(R.string.menu_object_test), onObjectTest)
-        BigButton(stringResource(R.string.menu_capture), onCapture)
-        BigButton(stringResource(R.string.menu_capture_card), onCaptureCard)
-        BigOutlinedButton(stringResource(R.string.back), onBack)
+fun ToolsScreen(
+    onDistance: () -> Unit,
+    onObjectTest: () -> Unit,
+    onCapture: () -> Unit,
+    onCaptureCard: () -> Unit,
+    onSimulate: () -> Unit,
+    onBack: () -> Unit,
+) {
+    ScreenScaffold(
+        title = stringResource(R.string.menu_phase1_tools),
+        subtitle = stringResource(R.string.tools_sub),
+        onBack = onBack, backLabel = stringResource(R.string.back),
+        pict = R.drawable.pict_distance,
+    ) {
+        if (BuildConfig.DEBUG) {
+            ActionTile(R.drawable.pict_rotate, stringResource(R.string.tools_simulate), stringResource(R.string.tools_simulate_sub), emphasized = true, onClick = onSimulate)
+        }
+        ActionTile(R.drawable.pict_distance, stringResource(R.string.menu_distance), null, onClick = onDistance)
+        ActionTile(R.drawable.pict_ok, stringResource(R.string.menu_object_test), null, onClick = onObjectTest)
+        ActionTile(R.drawable.pict_tracking, stringResource(R.string.menu_capture), null, onClick = onCapture)
+        ActionTile(R.drawable.pict_card, stringResource(R.string.menu_capture_card), null, onClick = onCaptureCard)
+    }
+}
+
+/** Debug builds: choose which synthetic arm to "measure". */
+@Composable
+fun SimulationPicker(onPick: (mr.supnum.muacscan.measure.SimulatedCapture.Case) -> Unit, onBack: () -> Unit) {
+    ScreenScaffold(
+        title = stringResource(R.string.simulate_title),
+        onBack = onBack, backLabel = stringResource(R.string.back),
+        pict = R.drawable.pict_rotate,
+    ) {
+        mr.supnum.muacscan.ui.design.Notice(stringResource(R.string.simulate_explain), mr.supnum.muacscan.ui.theme.Brand.Saffron, R.drawable.pict_rotate)
+        ActionTile(R.drawable.pict_arm_uncovered, stringResource(R.string.simulate_case_sam), null) { onPick(mr.supnum.muacscan.measure.SimulatedCapture.Case.SAM) }
+        ActionTile(R.drawable.pict_arm_uncovered, stringResource(R.string.simulate_case_mam), null) { onPick(mr.supnum.muacscan.measure.SimulatedCapture.Case.MAM) }
+        ActionTile(R.drawable.pict_arm_uncovered, stringResource(R.string.simulate_case_normal), null) { onPick(mr.supnum.muacscan.measure.SimulatedCapture.Case.NORMAL) }
     }
 }
