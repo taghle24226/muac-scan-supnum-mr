@@ -130,6 +130,8 @@ data class MeasurementConfig(
         val reducedKeyframes: Int = 6,
         /** Target processing time budget (ms). */
         val processingBudgetMs: Long = 3000,
+        /** Depth around M, S and E is sampled in a window of ± this fraction of |E − S|. */
+        val depthWindowFractionOfArmLength: Double = 0.1,
         /** T4.1: preferred minimum CPU image width from ARCore camera configs. */
         val minCpuImageWidthPx: Int = 1280,
     )
@@ -217,6 +219,12 @@ data class MeasurementConfig(
         val hapticPulseMs: Long = 60,
         /** Live analysis runs on the CPU image downsampled by this integer factor (≥ 10 fps). */
         val liveDownsample: Int = 2,
+        /** The (slower) sleeve segmenter runs on one analysed frame out of this many. */
+        val sleeveEveryNFrames: Int = 3,
+        /** Card mode: the marker is searched on the luminance downsampled by this factor. */
+        val cardDownsample: Int = 2,
+        /** Sizes the sleeve band only when no scale is known yet (upper-arm length order of magnitude). */
+        val assumedUpperArmMm: Double = 200.0,
         /** MediaPipe pose detection thresholds. */
         val minPoseDetectionConfidence: Double = 0.5,
         val minPosePresenceConfidence: Double = 0.5,
