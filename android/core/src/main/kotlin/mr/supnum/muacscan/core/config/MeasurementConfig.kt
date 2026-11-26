@@ -48,6 +48,8 @@ data class MeasurementConfig(
         val morphKernelPx: Int = 5,
         /** Mask logits above this value are foreground. */
         val maskLogitThreshold: Double = 0.0,
+        /** ONNX Runtime intra-op threads on the phone. */
+        val onnxThreads: Int = 4,
     )
 
     /** Width measurement along the arm normal (§5.3). */
@@ -101,6 +103,11 @@ data class MeasurementConfig(
         val sleeveBandHalfHeightMm: Double = 20.0,
         /** Maximum RMS residual (mm) of the ellipse fit. */
         val maxFitResidualMm: Double = 3.0,
+        /** Half-width (mm) across the arm of the region used for blur/brightness. */
+        val qualityRegionHalfWidthMm: Double = 25.0,
+        /** selfie_multiclass_256x256 category ids (model card): 2 = body skin, 4 = clothes. */
+        val skinClassId: Int = 2,
+        val clothesClassId: Int = 4,
     )
 
     /** Automatic capture (§2.2, T4.4). */
@@ -174,6 +181,28 @@ data class MeasurementConfig(
         /** OpenCV dictionary name, kept as a string so core has no OpenCV dependency. */
         val dictionary: String = "DICT_4X4_50",
         val markerId: Int = 0,
+        /** Adaptive threshold windows, as fractions of the smaller image side (several scales). */
+        val thresholdWindowFractions: List<Double> = listOf(0.05, 0.15),
+        /** A pixel is dark when below local mean − this offset (grey levels). */
+        val thresholdOffset: Double = 7.0,
+        /** Minimum marker perimeter as a fraction of the image perimeter. */
+        val minMarkerPerimeterFraction: Double = 0.03,
+        /** Longest / shortest side of a candidate quad. */
+        val maxSideRatio: Double = 3.0,
+        /** Samples per cell side when reading the grid. */
+        val cellSamples: Int = 4,
+        /** Minimum grey-level range across cells to attempt decoding. */
+        val minContrast: Double = 30.0,
+        /** Tolerated white cells in the black border. */
+        val maxBorderErrors: Int = 0,
+        /** Tolerated wrong bits in the inner 4×4 code. */
+        val maxCorrectionBits: Int = 0,
+        /** Edge samples per side for sub-pixel corner refinement. */
+        val edgeSamples: Int = 12,
+        /** Half-length (px) of the gradient search across each edge. */
+        val edgeSearchPx: Double = 3.0,
+        /** Discard the refinement if a corner moves more than this (px). */
+        val maxCornerRefinementPx: Double = 3.0,
     )
 
     /** Live guidance (§2.2, T4.5). */
@@ -186,6 +215,12 @@ data class MeasurementConfig(
         val minLivePoseFps: Double = 10.0,
         /** Haptic pulse duration at start and end of capture. */
         val hapticPulseMs: Long = 60,
+        /** Live analysis runs on the CPU image downsampled by this integer factor (≥ 10 fps). */
+        val liveDownsample: Int = 2,
+        /** MediaPipe pose detection thresholds. */
+        val minPoseDetectionConfidence: Double = 0.5,
+        val minPosePresenceConfidence: Double = 0.5,
+        val minPoseTrackingConfidence: Double = 0.5,
     )
 
     /** Phase 1 "test objet" mode (T1.3). */

@@ -42,6 +42,8 @@ androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version
 arcore = { module = "com.google.ar:core", version.ref = "arcore" }
 mediapipe-tasks-vision = { module = "com.google.mediapipe:tasks-vision", version.ref = "mediapipe" }
 onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
+# Desktop JVM build: compile-time API for :segmentation and JVM tests only (never packaged in the APK).
+onnxruntime-jvm = { module = "com.microsoft.onnxruntime:onnxruntime", version.ref = "onnxruntime" }
 opencv = { module = "org.opencv:opencv", version.ref = "opencv" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }

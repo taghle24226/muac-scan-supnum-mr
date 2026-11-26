@@ -14,4 +14,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = "muac-scan"
 include(":core")
+include(":segmentation")
 include(":app")
