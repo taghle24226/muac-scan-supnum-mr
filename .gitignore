@@ -1,0 +1,37 @@
+# Personal / research data — never commit
+research/data/*
+!research/data/.gitkeep
+research/output/raw/
+*.zip
+sessions/
+
+# Secrets
+*.jks
+*.keystore
+keystore.properties
+local.properties
+.env
+
+# Large model files (downloaded by script at build time)
+android/app/src/main/assets/models/*.onnx
+android/app/src/main/assets/models/*.task
+android/app/src/main/assets/models/*.tflite
+
+# Gradle / Android
+.gradle/
+build/
+.idea/
+*.iml
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+
+# OS
+.DS_Store
