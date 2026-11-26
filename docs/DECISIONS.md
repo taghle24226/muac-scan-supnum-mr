@@ -217,3 +217,12 @@ Mesures prises (dans les deux variantes) :
 
 ### Vitesse : XNNPACK
 - ONNX Runtime utilise maintenant le fournisseur **XNNPACK** (noyaux optimisés ARM, inclus dans onnxruntime-android) avec repli CPU. Sur l'émulateur : encodeur MobileSAM **10 s → 2,0 s**, décodeur 830 → 89 ms. Le temps réel sur téléphone reste à mesurer (TP-T5).
+
+## 2026-11-26 — Voix : fiabilité et langues
+
+- **`<queries>` TTS_SERVICE** dans le manifeste : obligatoire depuis Android 11 (visibilité des paquets) pour se lier au moteur de synthèse vocale. Ne donne aucun accès réseau.
+- **Texte lu dans la langue de la voix**, pas de l'interface : ressources FR/AR chargées par `createConfigurationContext`.
+- **Repli en attendant les enregistrements** (`AudioLanguage.ttsFallback`) : hassaniya → voix arabe (dialecte arabe, compris), pulaar / soninké / wolof → voix française (langue de l'administration et des formations en santé). Un enregistrement non vide `res/raw/<code>_<message>.ogg` est toujours prioritaire. Choix à valider avec les agents de terrain.
+- **Voix hors ligne en priorité** : parmi les voix installées, celles qui ne demandent pas Internet ; le texte envoyé au moteur est un message générique, jamais une donnée de l'enfant.
+- Attributs audio `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE` / `CONTENT_TYPE_SPEECH` ; débit 0,9 (écoute en extérieur, personnes non francophones natives).
+- Consignes : chacune lue une fois en entier (attente de la fin réelle du message, au plus 12 s), puis défilement silencieux ; « Écouter » pour relire.

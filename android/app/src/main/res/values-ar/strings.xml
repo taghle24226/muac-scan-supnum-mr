@@ -206,4 +206,13 @@
     <string name="result_gauge_label">الموضع على شريط محيط الذراع</string>
     <string name="history_empty">لا توجد قياسات بعد. ستظهر القياسات هنا، مشفرة على الهاتف.</string>
     <string name="tape_card_title">التحقق بالشريط</string>
+    <string name="listen_again">استمع</string>
+    <string name="voice_test">تجربة الصوت</string>
+    <string name="voice_ready">الصوت جاهز على هذا الهاتف، حتى بدون إنترنت.</string>
+    <string name="voice_recorded">الرسائل مسجلة بهذه اللغة.</string>
+    <string name="voice_fallback">تسجيلات %1$s غير جاهزة بعد: تُقرأ الرسائل باللغة %2$s في الوقت الحالي.</string>
+    <string name="voice_missing">لا يوجد صوت «%1$s» مثبت على هذا الهاتف: لن تُقرأ الرسائل بصوت عالٍ.</string>
+    <string name="voice_install">تثبيت الصوت</string>
+    <string name="voice_lang_ar">العربية</string>
+    <string name="voice_lang_fr">الفرنسية</string>
 </resources>

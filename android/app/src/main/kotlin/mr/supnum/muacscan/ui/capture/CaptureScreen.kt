@@ -32,7 +32,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -73,7 +72,6 @@ fun CaptureScreen(
 ) {
     val activity = LocalActivity.current ?: error("needs an Activity")
     val context = LocalContext.current
-    val resources = LocalResources.current
     val config = MeasurementConfig.DEFAULT
     val arController = remember { ArSessionController(config.capture.minCpuImageWidthPx) }
     val renderer = remember { ArRenderer(arController, { displayRotation(activity) }, config, phase1Tools = false) }
@@ -85,13 +83,13 @@ fun CaptureScreen(
             is ArStatus.Running -> {
                 val mode = if (s.depthSupported && !forceCardMode) MeasurementMode.ARCORE else MeasurementMode.CARD
                 val settings = mr.supnum.muacscan.ui.common.container().settings
-                val audio = remember { GuidanceAudio(context) { settings.state.value.audioLanguage.code } }
+                val audio = remember { GuidanceAudio(context) { settings.state.value.audioLanguage } }
                 val controller = remember(mode) {
                     CaptureController(
                         context.applicationContext, mode, config,
                         displayRotation = { displayRotation(activity) },
                         cameraId = { arController.session?.cameraConfig?.cameraId },
-                        speak = { m -> audio.play(m, resources.getString(GuidanceTexts.text(m))) },
+                        speak = { m -> audio.play(m) },
                         haptics = Haptics(context.applicationContext, config.guidance.hapticPulseMs),
                     )
                 }

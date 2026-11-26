@@ -37,6 +37,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -68,6 +69,7 @@ import mr.supnum.muacscan.ui.common.container
 import mr.supnum.muacscan.ui.design.ActionTile
 import mr.supnum.muacscan.ui.design.Choice
 import mr.supnum.muacscan.ui.design.ChoiceRow
+import mr.supnum.muacscan.ui.design.ListenButton
 import mr.supnum.muacscan.ui.design.Notice
 import mr.supnum.muacscan.ui.design.PictCircle
 import mr.supnum.muacscan.ui.design.Pill
@@ -96,6 +98,49 @@ fun LanguageChoice() {
     SectionCard(title = stringResource(R.string.settings_audio_language), pict = R.drawable.pict_child_calm) {
         ChoiceRow {
             AudioLanguage.entries.forEach { l -> Choice(stringResource(audioName(l)), state.audioLanguage == l) { settings.setAudioLanguage(l) } }
+        }
+        VoiceCheck(state.audioLanguage)
+    }
+}
+
+/**
+ * Voice check for the chosen audio language: "Test the voice" button, and a clear warning when the
+ * phone has no voice for it (with a shortcut to install it) or when recordings are still missing.
+ */
+@Composable
+fun VoiceCheck(language: AudioLanguage) {
+    val context = LocalContext.current
+    val currentLanguage by rememberUpdatedState(language)
+    val audio = remember { GuidanceAudio(context) { currentLanguage } }
+    DisposableEffect(Unit) { onDispose { audio.close() } }
+    var status by remember { mutableStateOf(GuidanceAudio.VoiceStatus.LOADING) }
+    LaunchedEffect(language) {
+        status = GuidanceAudio.VoiceStatus.LOADING
+        while (true) { // the engine binds asynchronously; refresh also after "install voice"
+            status = audio.status(language)
+            delay(1500)
+        }
+    }
+    ListenButton(stringResource(R.string.voice_test), Brand.GreenSoft, Brand.GreenDark) {
+        audio.play(GuidanceAudio.resourceName(mr.supnum.muacscan.core.quality.GuidanceMessage.PERFECT), R.string.guidance_perfect)
+    }
+    val fallbackName = stringResource(if (language.ttsFallback == "ar") R.string.voice_lang_ar else R.string.voice_lang_fr)
+    when (status) {
+        GuidanceAudio.VoiceStatus.LOADING -> Unit
+        GuidanceAudio.VoiceStatus.RECORDED -> Text(stringResource(R.string.voice_recorded), style = MaterialTheme.typography.bodyMedium, color = Brand.GreenDark)
+        GuidanceAudio.VoiceStatus.READY -> Text(
+            if (language.hasPhoneVoice) stringResource(R.string.voice_ready)
+            else stringResource(R.string.voice_fallback, stringResource(audioName(language)), fallbackName),
+            style = MaterialTheme.typography.bodyMedium, color = if (language.hasPhoneVoice) Brand.GreenDark else Brand.InkSoft,
+        )
+        GuidanceAudio.VoiceStatus.MISSING, GuidanceAudio.VoiceStatus.NO_ENGINE -> {
+            Notice(stringResource(R.string.voice_missing, fallbackName), MaterialTheme.colorScheme.error)
+            BigOutlinedButton(stringResource(R.string.voice_install), {
+                val install = android.content.Intent(android.speech.tts.TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                val settingsIntent = android.content.Intent("com.android.settings.TTS_SETTINGS").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching { context.startActivity(install) }.recoverCatching { context.startActivity(settingsIntent) }
+            })
         }
     }
 }
@@ -244,15 +289,21 @@ fun InstructionsScreen(onStart: () -> Unit, onBack: () -> Unit) {
         Triple(R.drawable.pict_shade, R.string.instr_shade, "instr_shade"),
     )
     var current by remember { mutableIntStateOf(0) }
-    val audio = remember { GuidanceAudio(context) { settings.state.value.audioLanguage.code } }
+    var listenRound by remember { mutableIntStateOf(0) }
+    val audio = remember { GuidanceAudio(context) { settings.state.value.audioLanguage } }
     DisposableEffect(Unit) { onDispose { audio.close() } }
-    LaunchedEffect(Unit) {
-        delay(500) // TTS initialisation
+    // Each instruction is read once, entirely, then the pictures keep cycling silently.
+    // "Listen again" restarts the reading from the first instruction.
+    LaunchedEffect(listenRound) {
+        steps.forEachIndexed { i, (_, text, key) ->
+            current = i
+            val started = System.currentTimeMillis()
+            audio.speak(key, text)
+            delay((INSTRUCTION_STEP_MS - (System.currentTimeMillis() - started)).coerceAtLeast(INSTRUCTION_GAP_MS))
+        }
         while (true) {
-            val (_, text, key) = steps[current]
-            audio.play(key, resources.getString(text))
-            delay(INSTRUCTION_STEP_MS)
             current = (current + 1) % steps.size
+            delay(INSTRUCTION_STEP_MS)
         }
     }
     ScreenScaffold(
@@ -268,6 +319,7 @@ fun InstructionsScreen(onStart: () -> Unit, onBack: () -> Unit) {
                     Text(stringResource(steps[i].second), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                 }
             }
+            ListenButton(stringResource(R.string.listen_again), Brand.GreenSoft, Brand.GreenDark) { listenRound++ }
         }
         steps.forEachIndexed { i, (pict, text, _) ->
             val active = i == current
@@ -284,6 +336,8 @@ fun InstructionsScreen(onStart: () -> Unit, onBack: () -> Unit) {
 
 /** Time each instruction stays on screen (and its audio). UI pacing, not a measurement threshold. */
 private const val INSTRUCTION_STEP_MS = 4000L
+/** Pause after a long spoken instruction before the next one. */
+private const val INSTRUCTION_GAP_MS = 700L
 
 /** Only https:// URLs with a host are accepted (T7.1). */
 fun isHttpsUrl(url: String): Boolean = runCatching { java.net.URI(url) }.getOrNull()?.let { it.scheme == "https" && !it.host.isNullOrBlank() } == true

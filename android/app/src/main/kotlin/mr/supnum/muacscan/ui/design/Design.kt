@@ -393,3 +393,18 @@ fun CheckCard(checked: Boolean, text: String, onChange: (Boolean) -> Unit) {
         }
     }
 }
+
+/** "Listen" button: replays the spoken message (§2.7: agents who do not read). ≥ 56 dp. */
+@Composable
+fun ListenButton(label: String, container: Color, content: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(onClick = onClick, modifier = modifier.heightIn(min = 56.dp), shape = RoundedCornerShape(50), color = container) {
+        Row(
+            Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(painterResource(R.drawable.ic_volume), contentDescription = null, tint = content, modifier = Modifier.size(26.dp))
+            Text(label, color = content, style = MaterialTheme.typography.titleSmall)
+        }
+    }
+}

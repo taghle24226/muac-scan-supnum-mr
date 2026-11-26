@@ -13,8 +13,14 @@ enum class UiLanguage(val tag: String) { FR("fr"), AR("ar") }
 /**
  * Audio languages (§2.7). Android has no voice for hassaniya, pulaar, soninké, wolof: those use
  * the recordings `res/raw/<code>_<message>.ogg` (docs/AUDIO_MESSAGES.md). Codes are ISO 639.
+ * [ttsFallback] is the phone voice used while a recording is missing: Arabic for hassaniya
+ * (an Arabic dialect), French for the others (language of administration and health training).
  */
-enum class AudioLanguage(val code: String) { FR("fr"), HASSANIYA("mey"), PULAAR("fuc"), SONINKE("snk"), WOLOF("wo"), ARABIC("ar") }
+enum class AudioLanguage(val code: String, val ttsFallback: String) {
+    FR("fr", "fr"), ARABIC("ar", "ar"), HASSANIYA("mey", "ar"), PULAAR("fuc", "fr"), SONINKE("snk", "fr"), WOLOF("wo", "fr");
+
+    val hasPhoneVoice get() = code == ttsFallback
+}
 
 /** Measurement mode preference (E9): automatic = ARCore depth when supported, else card. */
 enum class ModePreference { AUTO, CARD }
@@ -40,10 +46,17 @@ class AppSettings(context: Context) {
     private val _state = MutableStateFlow(read())
     val state: StateFlow<State> = _state
 
-    private fun read() = State(
+    private fun read(): State {
+        val ui = prefs.getString(UI_LANG, null)?.let { runCatching { UiLanguage.valueOf(it) }.getOrNull() } ?: defaultUiLanguage()
+        return readWith(ui)
+    }
+
+    private fun readWith(ui: UiLanguage) = State(
         onboardingDone = prefs.getBoolean(ONBOARDING, false),
-        uiLanguage = prefs.getString(UI_LANG, null)?.let { runCatching { UiLanguage.valueOf(it) }.getOrNull() } ?: defaultUiLanguage(),
-        audioLanguage = prefs.getString(AUDIO_LANG, null)?.let { runCatching { AudioLanguage.valueOf(it) }.getOrNull() } ?: AudioLanguage.FR,
+        uiLanguage = ui,
+        // By default the voice speaks the interface language.
+        audioLanguage = prefs.getString(AUDIO_LANG, null)?.let { runCatching { AudioLanguage.valueOf(it) }.getOrNull() }
+            ?: if (ui == UiLanguage.AR) AudioLanguage.ARABIC else AudioLanguage.FR,
         mode = prefs.getString(MODE, null)?.let { runCatching { ModePreference.valueOf(it) }.getOrNull() } ?: ModePreference.AUTO,
         depthSupported = if (prefs.contains(DEPTH)) prefs.getBoolean(DEPTH, false) else null,
         syncEnabled = prefs.getBoolean(SYNC, false),
@@ -57,7 +70,17 @@ class AppSettings(context: Context) {
     }
 
     fun setOnboardingDone() = update { putBoolean(ONBOARDING, true) }
-    fun setUiLanguage(l: UiLanguage) = update { putString(UI_LANG, l.name) }
+    /**
+     * Changes the interface language. If the voice was the other phone-voice language (French ↔ Arabic),
+     * it follows, so that an Arabic interface does not speak French by default; local languages are kept.
+     */
+    fun setUiLanguage(l: UiLanguage) = update {
+        putString(UI_LANG, l.name)
+        val audio = _state.value.audioLanguage
+        if (audio == AudioLanguage.FR || audio == AudioLanguage.ARABIC) {
+            putString(AUDIO_LANG, (if (l == UiLanguage.AR) AudioLanguage.ARABIC else AudioLanguage.FR).name)
+        }
+    }
     fun setAudioLanguage(l: AudioLanguage) = update { putString(AUDIO_LANG, l.name) }
     fun setMode(m: ModePreference) = update { putString(MODE, m.name) }
     fun setDepthSupported(v: Boolean) = update { putBoolean(DEPTH, v) }

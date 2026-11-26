@@ -172,6 +172,15 @@ Les trois notebooks s'exécutent de bout en bout en local ; sans données réell
 - Tests instrumentés : 11/11 ; lint 0/0 ; APK release 71,8 Mo.
 - Seule la capture caméra (E4) reste impossible à tester sans téléphone ARCore.
 
+## Voix et vérification complète avant le test sur téléphone (2026-11-26)
+
+- **Défaut corrigé : aucune voix sur Android 11+** — le manifeste ne déclarait pas le service de synthèse vocale (`<queries>` TTS_SERVICE) ; sans lui l'application ne peut pas joindre la voix du téléphone (cas des Samsung).
+- **Défaut corrigé : mauvaise langue** — le texte lu venait de la langue de l'interface ; il vient maintenant de la langue de la voix (interface FR + voix AR → texte arabe lu en arabe).
+- **Défaut corrigé : silence en hassaniya, pulaar, soninké, wolof** (fichiers encore vides) — en attendant les enregistrements : hassaniya lu par la voix arabe, les autres par la voix française, avec explication affichée dans les paramètres.
+- Premier message jamais perdu pendant le démarrage de la voix ; voix hors ligne choisie en priorité ; consignes lues une fois en entier (plus coupées toutes les 4 s) ; bouton « Écouter » sur les consignes et le résultat ; « Tester la voix » et « Installer la voix » dans les paramètres ; la voix suit la langue de l'interface (FR ↔ AR) par défaut.
+- Vérifié sur l'émulateur : voix française et arabe hors ligne (« embedded ») jouées pour les 6 langues ; consignes et résultat (mesure simulée 120 → 121 mm, jaune) lus en arabe avec interface en français.
+- Tests : 4 nouveaux tests instrumentés `AudioTest` (moteur joignable, message complet, textes traduits FR/AR, 100 emplacements d'enregistrement) ; instrumentés 16/16 (offline) et 15/15 (sync) ; tests unitaires core/segmentation/sync OK ; lint 0/0 ; APK release 71,9 Mo, toujours sans permission Internet.
+
 ## Limites connues
 
 1. **Rien n'a été testé sur un vrai téléphone ARCore** : placement des points (rotation de l'image), profondeur, capture, temps de calcul (< 3 s non vérifié ; ≈ 4 s pour l'encodeur MobileSAM sur l'émulateur, non représentatif), lisibilité au soleil.

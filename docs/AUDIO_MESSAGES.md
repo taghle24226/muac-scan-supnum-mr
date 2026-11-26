@@ -7,7 +7,8 @@ Généré par `research/scripts/make_audio_placeholders.py` à partir de `res/va
 - Un fichier par message et par langue : `android/app/src/main/res/raw/<langue>_<identifiant>.ogg`.
 - Langues : `fr` = Français, `mey` = Hassaniya, `fuc` = Pulaar, `snk` = Soninké, `wo` = Wolof.
 - Format : **OGG (Vorbis ou Opus), mono, 16 à 48 kHz**, ≤ 4 s, voix calme et claire, sans musique ; couper les silences au début et à la fin.
-- Les fichiers présents sont **vides** : remplacer chacun par l'enregistrement correspondant (même nom). Un fichier vide est ignoré : l'application lit alors le texte avec la synthèse vocale du téléphone (français et arabe seulement) ou reste silencieuse.
+- Les fichiers présents sont **vides** : remplacer chacun par l'enregistrement correspondant (même nom). Un fichier vide est ignoré : l'application lit alors le texte avec la voix du téléphone (synthèse vocale hors ligne) — en **arabe** pour le hassaniya, en **français** pour le pulaar, le soninké et le wolof, en attendant les enregistrements. L'arabe n'a pas de fichiers : il utilise toujours la voix du téléphone.
+- **Paramètres → Langue des messages audio → Tester la voix** : vérifie la voix sur le téléphone ; si la voix française ou arabe n'est pas installée, le bouton « Installer la voix » ouvre l'installation (Internet nécessaire une seule fois).
 - Traduire le **sens** du texte français, avec des mots simples ; « gauche » = gauche de l'enfant.
 - Total : 20 messages × 5 langues = 100 fichiers.
 

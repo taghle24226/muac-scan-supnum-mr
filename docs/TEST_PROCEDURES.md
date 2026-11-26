@@ -132,11 +132,16 @@ Résultat : ☐ OK ☐ KO — temps de calcul : ____ s — MUAC app / ruban : __
    Relancer l'application : E0 ne réapparaît pas.
 2. **Accueil (E1)** : trois gros boutons avec pictogrammes, badge vert « ✓ Hors ligne OK », mode affiché (sans carte / carte).
 3. **Arabe** : E9 → العربية. Tout le texte est en arabe et **aligné à droite**, les rangées de boutons sont inversées ; les pictogrammes (bras gauche) ne sont **pas** retournés ; les nombres (mm) restent lisibles. Parcourir E1 → E2 → E3 → E4 → E7 → E8 en arabe. Noter tout texte resté en français.
-4. **Consignes (E3)** : les 4 consignes défilent avec pictogramme et sont lues (synthèse vocale en français/arabe tant que les enregistrements sont vides).
-5. **Langue audio** : choisir « Hassaniya » : silence tant que les fichiers `mey_*.ogg` sont vides ; après remplacement d'un fichier (ex. `mey_more_light.ogg`), le message est joué.
-6. **Lisibilité au soleil** (§9.2.6) : en plein soleil, luminosité automatique, faire lire l'écran E7 et un message de guidage par une personne extérieure à l'équipe à 50 cm : noter ce qui est difficile à lire ou à comprendre.
-7. **À propos** : version, équipe, avertissement, licences dont la notice SQLCipher.
-8. **Paramètres** : mode Automatique / Carte pris en compte à la mesure suivante ; « Outils de l'équipe » accessible uniquement depuis E9.
+4. **Voix (à faire en premier sur chaque téléphone)** : volume média monté, mode avion **activé**. E9 → Langue des messages audio → pour Français, Arabe, Hassaniya, Pulaar, Soninké, Wolof : appuyer sur « Tester la voix » et noter ce qui est entendu et le texte affiché sous le bouton :
+   - Français / Arabe : « Voix prête sur ce téléphone, même sans Internet » et le message est entendu dans la bonne langue ;
+   - Hassaniya : lu en arabe, Pulaar / Soninké / Wolof : lus en français, tant que les enregistrements manquent (texte explicatif affiché) ;
+   - si « Aucune voix … n'est installée » : appuyer sur « Installer la voix » (Internet une fois), revenir, retester. Sur Samsung, si la voix arabe manque, choisir aussi « Synthèse vocale Google » comme moteur préféré (Paramètres Android → Gestion globale → Synthèse vocale).
+5. **Consignes (E3)** : les 4 consignes défilent ; chacune est lue **une fois, entièrement**, dans la langue de la voix (pas celle de l'interface), puis les images continuent sans son. « Écouter » relit les 4 consignes.
+6. **Résultat (E7)** : le résultat et le conseil sont lus automatiquement ; « Écouter » les relit. Tester interface en français + voix en arabe, et l'inverse.
+7. **Enregistrements** : remplacer un fichier vide (ex. `mey_more_light.ogg`) par un enregistrement, recompiler : avec Hassaniya choisi, c'est l'enregistrement qui est joué (et non plus la voix arabe).
+8. **Lisibilité au soleil** (§9.2.6) : en plein soleil, luminosité automatique, faire lire l'écran E7 et un message de guidage par une personne extérieure à l'équipe à 50 cm : noter ce qui est difficile à lire ou à comprendre.
+9. **À propos** : version, équipe, avertissement, licences dont la notice SQLCipher.
+10. **Paramètres** : mode Automatique / Carte pris en compte à la mesure suivante ; « Outils de l'équipe » accessible uniquement depuis E9.
 
 Résultat : ☐ OK ☐ KO — remarques (textes, contraste, compréhension) : ____________
 

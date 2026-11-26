@@ -10,6 +10,14 @@
     <!-- ARCore optional: phones without Depth API use card mode (§2.5). -->
     <uses-feature android:name="android.hardware.camera.ar" android:required="false" />
 
+    <!-- Android 11+ package visibility: without this the app cannot bind the phone's text-to-speech
+         engine and every spoken message is silently lost (T4.5). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".MuacScanApp"
         android:allowBackup="false"

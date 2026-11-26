@@ -216,4 +216,13 @@
     <string name="result_gauge_label">Position sur le ruban MUAC</string>
     <string name="history_empty">Aucune mesure pour l\'instant. Les mesures apparaîtront ici, chiffrées sur le téléphone.</string>
     <string name="tape_card_title">Validation au ruban</string>
+    <string name="listen_again">Écouter</string>
+    <string name="voice_test">Tester la voix</string>
+    <string name="voice_ready">Voix prête sur ce téléphone, même sans Internet.</string>
+    <string name="voice_recorded">Messages enregistrés dans cette langue.</string>
+    <string name="voice_fallback">Les enregistrements en %1$s ne sont pas encore prêts : les messages sont lus en %2$s en attendant.</string>
+    <string name="voice_missing">Aucune voix « %1$s » n\'est installée sur ce téléphone : les messages ne seront pas lus à voix haute.</string>
+    <string name="voice_install">Installer la voix</string>
+    <string name="voice_lang_ar">arabe</string>
+    <string name="voice_lang_fr">français</string>
 </resources>

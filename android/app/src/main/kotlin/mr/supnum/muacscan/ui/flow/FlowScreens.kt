@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -71,6 +70,7 @@ import mr.supnum.muacscan.ui.common.shareFile
 import mr.supnum.muacscan.ui.design.CheckCard
 import mr.supnum.muacscan.ui.design.Choice
 import mr.supnum.muacscan.ui.design.ChoiceRow
+import mr.supnum.muacscan.ui.design.ListenButton
 import mr.supnum.muacscan.ui.design.MuacGauge
 import mr.supnum.muacscan.ui.design.Notice
 import mr.supnum.muacscan.ui.design.PictCircle
@@ -186,19 +186,15 @@ private fun classTexts(c: Classification): Pair<Int, Int> = when {
 @Composable
 fun ResultScreen(record: MeasurementRecord, classification: Classification, onSaveTape: (Double?) -> Unit, onFinish: () -> Unit) {
     val context = LocalContext.current
-    val resources = LocalResources.current
     val (titleRes, adviceRes) = classTexts(classification)
     val bg = colorOf(classification.color)
     val fg = onColorOf(classification.color)
     var tape by rememberSaveable { mutableStateOf(record.tapeMuacMm?.toString() ?: "") }
     var saved by remember { mutableStateOf(record.tapeMuacMm != null) }
     val settings = mr.supnum.muacscan.ui.common.container().settings
-    val audio = remember { GuidanceAudio(context) { settings.state.value.audioLanguage.code } }
-    LaunchedEffect(Unit) {
-        val key = if (classification.decidedByOedema) "result_oedema" else "result_" + classification.nutritionClass.name.lowercase(Locale.ROOT)
-        kotlinx.coroutines.delay(600) // let the TTS engine initialise
-        audio.play(key, resources.getString(titleRes) + ". " + resources.getString(adviceRes))
-    }
+    val audio = remember { GuidanceAudio(context) { settings.state.value.audioLanguage } }
+    val audioKey = if (classification.decidedByOedema) "result_oedema" else "result_" + classification.nutritionClass.name.lowercase(Locale.ROOT)
+    LaunchedEffect(Unit) { audio.play(audioKey, titleRes, adviceRes) }
     DisposableEffect(Unit) { onDispose { audio.close() } }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // Coloured hero: the class colour IS the message.
@@ -214,6 +210,7 @@ fun ResultScreen(record: MeasurementRecord, classification: Classification, onSa
             Text(String.format(Locale.ROOT, "%.0f mm", record.correctedMuacMm), fontSize = 76.sp, fontWeight = FontWeight.Black, color = fg)
             Text(stringResource(titleRes), style = MaterialTheme.typography.headlineSmall, color = fg, textAlign = TextAlign.Center)
             Text(stringResource(adviceRes), style = MaterialTheme.typography.bodyLarge, color = fg, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
+            ListenButton(stringResource(R.string.listen_again), fg.copy(alpha = 0.16f), fg, Modifier.padding(top = 6.dp)) { audio.play(audioKey, titleRes, adviceRes) }
         }
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
