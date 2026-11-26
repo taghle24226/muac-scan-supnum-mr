@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">MUAC-Scan</string>
-    <string name="offline_ok">✓ Hors ligne OK</string>
+    <string name="offline_ok">Hors ligne OK</string>
     <string name="disclaimer">Outil de dépistage en cours de validation, ne remplace pas le jugement d\'un professionnel de santé.</string>
     <string name="back">Retour</string>
-
-    <!-- Phase 1 menu -->
-    <string name="phase1_title">Phase 1 — tests de faisabilité</string>
+    <!-- Phase 1 tools -->
     <string name="menu_distance">📏 Distance (profondeur ARCore)</string>
     <string name="menu_object_test">⭕ Test objet (tube)</string>
     <string name="camera_permission_denied">L\'application a besoin de la caméra. Autorisez-la dans les paramètres Android.</string>
@@ -76,12 +74,6 @@
     <string name="failure_capture_incomplete">Pas assez d\'images nettes : l\'enfant a bougé ou le bras était caché. Recommencez.</string>
     <string name="failure_search_timeout">Le bras n\'a pas pu être cadré. Vérifiez la lumière et la position, puis recommencez.</string>
     <string name="failure_processing">Le calcul a échoué. Recommencez la mesure.</string>
-
-    <!-- Main menu -->
-    <string name="menu_new_measurement">➕ Nouvelle mesure</string>
-    <string name="menu_new_measurement_card">🔲 Nouvelle mesure — mode carte</string>
-    <string name="menu_history">📋 Historique</string>
-    <string name="menu_research">🔬 Mode recherche</string>
     <string name="menu_phase1_tools">Outils de test (équipe)</string>
 
     <!-- E2 -->
@@ -145,4 +137,63 @@
     <string name="research_off">Mode recherche désactivé</string>
     <string name="research_count">Sessions enregistrées : %1$d</string>
     <string name="research_export_all">Exporter toutes les sessions (ZIP)</string>
+
+    <!-- E0 / E9 languages -->
+    <string name="settings_ui_language">Langue de l\'application</string>
+    <string name="settings_audio_language">Langue des messages audio</string>
+    <string name="audio_fr">Français</string>
+    <string name="audio_hassaniya">Hassaniya</string>
+    <string name="audio_pulaar">Pulaar</string>
+    <string name="audio_soninke">Soninké</string>
+    <string name="audio_wolof">Wolof</string>
+    <string name="audio_arabic">Arabe</string>
+    <string name="onboarding_welcome">Bienvenue dans MUAC-Scan</string>
+    <string name="intro1_title">Bras gauche découvert</string>
+    <string name="intro1_text">L\'enfant est calme, le bras gauche nu, le long du corps. Le téléphone vous guide jusqu\'à la bonne position.</string>
+    <string name="intro2_title">Tournez doucement</string>
+    <string name="intro2_text">Quand tout est vert, la capture démarre seule : tournez lentement autour du bras pendant 2 à 3 secondes.</string>
+    <string name="intro3_title">Lisez le résultat</string>
+    <string name="intro3_text">Le MUAC en millimètres et la couleur s\'affichent. En cas de doute, l\'application demande de vérifier au ruban.</string>
+    <string name="compat_title">Compatibilité du téléphone</string>
+    <string name="compat_checking">Vérification en cours…</string>
+    <string name="compat_depth_ok">Ce téléphone mesure la distance tout seul : aucune carte n\'est nécessaire.</string>
+    <string name="compat_no_depth">Ce téléphone ne mesure pas la distance. Le mode carte est activé : posez la carte ArUco imprimée à côté du bras pendant la mesure.</string>
+    <string name="compat_not_supported">Ce téléphone n\'est pas compatible ARCore. Le mode carte est activé, mais la capture guidée a besoin d\'ARCore : utilisez un téléphone compatible si possible.</string>
+    <string name="compat_not_installed">« Google Play Services for AR » n\'est pas encore installé. Il sera proposé à la première mesure (connexion nécessaire une seule fois).</string>
+    <string name="compat_unknown">La compatibilité n\'a pas pu être vérifiée. Elle sera vérifiée à la première mesure.</string>
+    <string name="onboarding_start">Commencer</string>
+
+    <!-- E1 -->
+    <string name="home_new_measurement">Nouvelle mesure</string>
+    <string name="home_history">Historique</string>
+    <string name="home_settings">Paramètres</string>
+    <string name="home_mode_arcore">Mode : mesure sans carte (profondeur ARCore)</string>
+    <string name="home_mode_card">Mode : carte ArUco</string>
+    <string name="home_mode_unknown">Mode : automatique (le téléphone sera vérifié à la première mesure)</string>
+
+    <!-- E3 -->
+    <string name="instr_title">Avant la mesure</string>
+    <string name="instr_uncover">Découvrez le bras gauche de l\'enfant</string>
+    <string name="instr_along_body">Le bras pend le long du corps</string>
+    <string name="instr_calm">L\'enfant est calme et ne bouge pas</string>
+    <string name="instr_shade">À l\'ombre si le soleil est fort</string>
+    <string name="instr_start">Commencer la mesure</string>
+
+    <!-- E9 -->
+    <string name="settings_mode">Mode de mesure</string>
+    <string name="settings_mode_auto">Automatique</string>
+    <string name="settings_mode_card">Carte ArUco</string>
+    <string name="settings_depth_yes">Ce téléphone fournit la profondeur.</string>
+    <string name="settings_depth_no">Ce téléphone ne fournit pas la profondeur : mode carte.</string>
+    <string name="settings_depth_unknown">Profondeur : non vérifiée.</string>
+    <string name="settings_sync">Synchronisation</string>
+    <string name="settings_sync_url">Adresse du serveur (https://…)</string>
+    <string name="settings_sync_on">Synchronisation activée</string>
+    <string name="settings_sync_off">Synchronisation désactivée</string>
+    <string name="settings_sync_note">Envoie uniquement les mesures (jamais de photo), en HTTPS, quand un réseau est disponible.</string>
+    <string name="about_title">À propos et licences</string>
+    <string name="about_team">Équipe</string>
+    <string name="about_supnum">Institut Supérieur du Numérique (SupNum), Nouakchott, Mauritanie.</string>
+    <string name="about_licences">Licences</string>
+    <string name="about_app_licence">Code de l\'application : Apache 2.0 (proposition, à confirmer par l\'encadreur).</string>
 </resources>

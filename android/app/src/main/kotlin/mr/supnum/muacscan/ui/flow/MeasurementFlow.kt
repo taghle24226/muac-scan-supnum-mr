@@ -29,6 +29,7 @@ data class ChildInfo(val ageMonths: Int, val sex: Sex, val householdCode: String
 
 private sealed interface Step {
     data object Form : Step
+    data object Instructions : Step
     data object Capture : Step
     data object Computing : Step
     data object Oedema : Step
@@ -37,7 +38,7 @@ private sealed interface Step {
 }
 
 /**
- * Measurement flow E2 → E4 → E5 → E6 → E7 (§2.1). Instructions E3 arrive in phase 6.
+ * Measurement flow E2 → E3 → E4 → E5 → E6 → E7 (§2.1).
  * Holds the keyframes in memory only for the duration of the flow; no image is kept outside the
  * research mode (§2.4).
  */
@@ -78,8 +79,9 @@ fun MeasurementFlow(onExit: () -> Unit, forceCardMode: Boolean = false) {
         Step.Form -> ChildFormScreen(
             researchEnabled = c.research.enabled,
             onCancel = onExit,
-            onNext = { info -> child = info; step = Step.Capture },
+            onNext = { info -> child = info; step = Step.Instructions },
         )
+        Step.Instructions -> mr.supnum.muacscan.ui.home.InstructionsScreen(onStart = { step = Step.Capture }, onBack = { step = Step.Form })
         Step.Capture -> CaptureScreen(
             onBack = { step = Step.Form },
             forceCardMode = forceCardMode,

@@ -7,6 +7,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -50,7 +53,6 @@ import mr.supnum.muacscan.core.config.MeasurementConfig
 import mr.supnum.muacscan.core.model.MeasurementMode
 import mr.supnum.muacscan.ui.phase1.ArCameraView
 import mr.supnum.muacscan.ui.phase1.displayRotation
-import java.util.Locale
 
 private val Red = Color(0xFFD32F2F)
 private val Orange = Color(0xFFF57C00)
@@ -82,7 +84,8 @@ fun CaptureScreen(
         when (val s = status) {
             is ArStatus.Running -> {
                 val mode = if (s.depthSupported && !forceCardMode) MeasurementMode.ARCORE else MeasurementMode.CARD
-                val audio = remember { GuidanceAudio(context) { Locale.getDefault().language.takeIf { it in setOf("fr", "ar") } ?: "fr" } }
+                val settings = mr.supnum.muacscan.ui.common.container().settings
+                val audio = remember { GuidanceAudio(context) { settings.state.value.audioLanguage.code } }
                 val controller = remember(mode) {
                     CaptureController(
                         context.applicationContext, mode, config,
@@ -144,11 +147,14 @@ private fun CaptureOverlay(ui: CaptureUi, onRestart: () -> Unit, onBack: () -> U
                 Text(stringResource(R.string.capture_card_mode), color = Color.White, fontSize = 18.sp,
                     modifier = Modifier.fillMaxWidth().background(Panel).padding(8.dp))
             }
-            Text(
-                GuidanceTexts.pictogram(ui.message) + "  " + stringResource(GuidanceTexts.text(ui.message)),
-                color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.fillMaxWidth().background(color.copy(alpha = 0.9f), RoundedCornerShape(12.dp)).padding(16.dp),
-            )
+            Row(
+                Modifier.fillMaxWidth().background(color.copy(alpha = 0.9f), RoundedCornerShape(12.dp)).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(painterResource(GuidanceTexts.pictogram(ui.message)), contentDescription = null, tint = Color.White, modifier = Modifier.size(56.dp))
+                Text(stringResource(GuidanceTexts.text(ui.message)), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            }
         }
         when (val s = ui.state) {
             is CaptureState.Capturing -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {

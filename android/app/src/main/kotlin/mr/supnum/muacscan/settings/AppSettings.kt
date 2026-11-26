@@ -1,0 +1,90 @@
+package mr.supnum.muacscan.settings
+
+import android.content.Context
+import android.content.res.Configuration
+import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.util.Locale
+
+/** Interface languages (§2.7): full French and Arabic (right-to-left). */
+enum class UiLanguage(val tag: String) { FR("fr"), AR("ar") }
+
+/**
+ * Audio languages (§2.7). Android has no voice for hassaniya, pulaar, soninké, wolof: those use
+ * the recordings `res/raw/<code>_<message>.ogg` (docs/AUDIO_MESSAGES.md). Codes are ISO 639.
+ */
+enum class AudioLanguage(val code: String) { FR("fr"), HASSANIYA("mey"), PULAAR("fuc"), SONINKE("snk"), WOLOF("wo"), ARABIC("ar") }
+
+/** Measurement mode preference (E9): automatic = ARCore depth when supported, else card. */
+enum class ModePreference { AUTO, CARD }
+
+/** Persistent app settings (E0, E9). Everything stays on the phone. */
+class AppSettings(context: Context) {
+    private val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    data class State(
+        val onboardingDone: Boolean,
+        val uiLanguage: UiLanguage,
+        val audioLanguage: AudioLanguage,
+        val mode: ModePreference,
+        /** Result of the E0 compatibility check: null = unknown (ARCore not installed yet). */
+        val depthSupported: Boolean?,
+        /** Sync flavor only (phase 7). Off by default (§0 rule 2). */
+        val syncEnabled: Boolean,
+        val syncUrl: String,
+    )
+
+    private val _state = MutableStateFlow(read())
+    val state: StateFlow<State> = _state
+
+    private fun read() = State(
+        onboardingDone = prefs.getBoolean(ONBOARDING, false),
+        uiLanguage = prefs.getString(UI_LANG, null)?.let { runCatching { UiLanguage.valueOf(it) }.getOrNull() } ?: defaultUiLanguage(),
+        audioLanguage = prefs.getString(AUDIO_LANG, null)?.let { runCatching { AudioLanguage.valueOf(it) }.getOrNull() } ?: AudioLanguage.FR,
+        mode = prefs.getString(MODE, null)?.let { runCatching { ModePreference.valueOf(it) }.getOrNull() } ?: ModePreference.AUTO,
+        depthSupported = if (prefs.contains(DEPTH)) prefs.getBoolean(DEPTH, false) else null,
+        syncEnabled = prefs.getBoolean(SYNC, false),
+        syncUrl = prefs.getString(SYNC_URL, "") ?: "",
+    )
+
+    private fun update(block: android.content.SharedPreferences.Editor.() -> Unit) {
+        prefs.edit(commit = true) { block() }
+        _state.value = read()
+    }
+
+    fun setOnboardingDone() = update { putBoolean(ONBOARDING, true) }
+    fun setUiLanguage(l: UiLanguage) = update { putString(UI_LANG, l.name) }
+    fun setAudioLanguage(l: AudioLanguage) = update { putString(AUDIO_LANG, l.name) }
+    fun setMode(m: ModePreference) = update { putString(MODE, m.name) }
+    fun setDepthSupported(v: Boolean) = update { putBoolean(DEPTH, v) }
+    fun setSync(enabled: Boolean, url: String) = update { putBoolean(SYNC, enabled); putString(SYNC_URL, url) }
+
+    /** True when the capture must use the ArUco card. */
+    fun forceCard(): Boolean = _state.value.mode == ModePreference.CARD || _state.value.depthSupported == false
+
+    companion object {
+        const val FILE = "muac_settings"
+        private const val ONBOARDING = "onboarding_done"
+        private const val UI_LANG = "ui_language"
+        private const val AUDIO_LANG = "audio_language"
+        private const val MODE = "mode"
+        private const val DEPTH = "depth_supported"
+        private const val SYNC = "sync_enabled"
+        private const val SYNC_URL = "sync_url"
+
+        private fun defaultUiLanguage() = if (Locale.getDefault().language == "ar") UiLanguage.AR else UiLanguage.FR
+
+        /** Context with the chosen interface language (and RTL for Arabic), used by the Activity. */
+        fun wrap(base: Context): Context {
+            val stored = base.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(UI_LANG, null)
+            val lang = stored?.let { runCatching { UiLanguage.valueOf(it) }.getOrNull() } ?: defaultUiLanguage()
+            val locale = Locale.forLanguageTag(lang.tag)
+            Locale.setDefault(locale)
+            val config = Configuration(base.resources.configuration)
+            config.setLocale(locale)
+            config.setLayoutDirection(locale)
+            return base.createConfigurationContext(config)
+        }
+    }
+}

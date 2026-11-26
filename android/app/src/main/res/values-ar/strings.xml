@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="offline_ok">✓ يعمل بدون إنترنت</string>
+    <string name="offline_ok">يعمل بدون إنترنت</string>
     <string name="disclaimer">أداة فحص قيد التحقق، لا تغني عن تقدير المختص الصحي.</string>
     <string name="back">رجوع</string>
-
-    <string name="phase1_title">المرحلة 1 — اختبارات الجدوى</string>
     <string name="menu_distance">📏 المسافة (عمق ARCore)</string>
     <string name="menu_object_test">⭕ اختبار جسم (أنبوب)</string>
     <string name="camera_permission_denied">يحتاج التطبيق إلى الكاميرا. اسمح بها في إعدادات أندرويد.</string>
@@ -74,11 +72,6 @@
     <string name="failure_capture_incomplete">لا توجد صور واضحة كافية: تحرك الطفل أو كانت الذراع مغطاة. أعد المحاولة.</string>
     <string name="failure_search_timeout">تعذّر تأطير الذراع. تحقق من الضوء والوضعية ثم أعد المحاولة.</string>
     <string name="failure_processing">فشل الحساب. أعد القياس.</string>
-
-    <string name="menu_new_measurement">➕ قياس جديد</string>
-    <string name="menu_new_measurement_card">🔲 قياس جديد — وضع البطاقة</string>
-    <string name="menu_history">📋 السجل</string>
-    <string name="menu_research">🔬 وضع البحث</string>
     <string name="menu_phase1_tools">أدوات الاختبار (الفريق)</string>
 
     <string name="form_title">بطاقة الطفل</string>
@@ -138,4 +131,59 @@
     <string name="research_off">وضع البحث معطّل</string>
     <string name="research_count">الجلسات المحفوظة: %1$d</string>
     <string name="research_export_all">تصدير كل الجلسات (ZIP)</string>
+
+    <string name="settings_ui_language">لغة التطبيق</string>
+    <string name="settings_audio_language">لغة الرسائل الصوتية</string>
+    <string name="audio_fr">الفرنسية</string>
+    <string name="audio_hassaniya">الحسانية</string>
+    <string name="audio_pulaar">البولارية</string>
+    <string name="audio_soninke">السوننكية</string>
+    <string name="audio_wolof">الولفية</string>
+    <string name="audio_arabic">العربية</string>
+    <string name="onboarding_welcome">مرحبًا بك في MUAC-Scan</string>
+    <string name="intro1_title">الذراع اليسرى مكشوفة</string>
+    <string name="intro1_text">الطفل هادئ، والذراع اليسرى مكشوفة ومتدلية بجانب الجسم. يرشدك الهاتف إلى الوضعية الصحيحة.</string>
+    <string name="intro2_title">دُر ببطء</string>
+    <string name="intro2_text">عندما يصبح كل شيء أخضر يبدأ الالتقاط تلقائيًا: دُر ببطء حول الذراع لمدة 2 إلى 3 ثوانٍ.</string>
+    <string name="intro3_title">اقرأ النتيجة</string>
+    <string name="intro3_text">يظهر محيط الذراع بالمليمتر واللون. عند الشك، يطلب التطبيق التحقق بالشريط.</string>
+    <string name="compat_title">توافق الهاتف</string>
+    <string name="compat_checking">جارٍ التحقق…</string>
+    <string name="compat_depth_ok">هذا الهاتف يقيس المسافة بنفسه: لا حاجة إلى بطاقة.</string>
+    <string name="compat_no_depth">هذا الهاتف لا يقيس المسافة. تم تفعيل وضع البطاقة: ضع بطاقة ArUco المطبوعة بجانب الذراع أثناء القياس.</string>
+    <string name="compat_not_supported">هذا الهاتف غير متوافق مع ARCore. تم تفعيل وضع البطاقة، لكن الالتقاط الموجّه يحتاج إلى ARCore: استخدم هاتفًا متوافقًا إن أمكن.</string>
+    <string name="compat_not_installed">«خدمات Google Play للواقع المعزز» غير مثبتة بعد. سيُقترح تثبيتها عند أول قياس (يلزم اتصال مرة واحدة).</string>
+    <string name="compat_unknown">تعذّر التحقق من التوافق. سيتم التحقق عند أول قياس.</string>
+    <string name="onboarding_start">ابدأ</string>
+
+    <string name="home_new_measurement">قياس جديد</string>
+    <string name="home_history">السجل</string>
+    <string name="home_settings">الإعدادات</string>
+    <string name="home_mode_arcore">الوضع: قياس بدون بطاقة (عمق ARCore)</string>
+    <string name="home_mode_card">الوضع: بطاقة ArUco</string>
+    <string name="home_mode_unknown">الوضع: تلقائي (سيتم التحقق من الهاتف عند أول قياس)</string>
+
+    <string name="instr_title">قبل القياس</string>
+    <string name="instr_uncover">اكشف الذراع اليسرى للطفل</string>
+    <string name="instr_along_body">الذراع متدلية بجانب الجسم</string>
+    <string name="instr_calm">الطفل هادئ ولا يتحرك</string>
+    <string name="instr_shade">في الظل إذا كانت الشمس قوية</string>
+    <string name="instr_start">ابدأ القياس</string>
+
+    <string name="settings_mode">وضع القياس</string>
+    <string name="settings_mode_auto">تلقائي</string>
+    <string name="settings_mode_card">بطاقة ArUco</string>
+    <string name="settings_depth_yes">هذا الهاتف يوفر العمق.</string>
+    <string name="settings_depth_no">هذا الهاتف لا يوفر العمق: وضع البطاقة.</string>
+    <string name="settings_depth_unknown">العمق: لم يتم التحقق.</string>
+    <string name="settings_sync">المزامنة</string>
+    <string name="settings_sync_url">عنوان الخادم (https://…)</string>
+    <string name="settings_sync_on">المزامنة مفعّلة</string>
+    <string name="settings_sync_off">المزامنة معطّلة</string>
+    <string name="settings_sync_note">يرسل القياسات فقط (بدون أي صورة)، عبر HTTPS، عند توفر الشبكة.</string>
+    <string name="about_title">حول التطبيق والتراخيص</string>
+    <string name="about_team">الفريق</string>
+    <string name="about_supnum">المعهد العالي للرقمنة (SupNum)، نواكشوط، موريتانيا.</string>
+    <string name="about_licences">التراخيص</string>
+    <string name="about_app_licence">رمز التطبيق: Apache 2.0 (مقترح، بانتظار موافقة المشرف).</string>
 </resources>

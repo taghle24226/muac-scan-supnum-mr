@@ -1,131 +1,124 @@
 package mr.supnum.muacscan
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import mr.supnum.muacscan.settings.AppSettings
 import mr.supnum.muacscan.ui.capture.CaptureScreen
+import mr.supnum.muacscan.ui.common.container
 import mr.supnum.muacscan.ui.flow.HistoryScreen
 import mr.supnum.muacscan.ui.flow.MeasurementFlow
 import mr.supnum.muacscan.ui.flow.ResearchScreen
+import mr.supnum.muacscan.ui.home.AboutScreen
+import mr.supnum.muacscan.ui.home.HomeScreen
+import mr.supnum.muacscan.ui.home.OnboardingScreen
+import mr.supnum.muacscan.ui.home.SettingsScreen
+import mr.supnum.muacscan.ui.home.ToolsScreen
 import mr.supnum.muacscan.ui.phase1.DistanceScreen
 import mr.supnum.muacscan.ui.phase1.ObjectTestScreen
 import mr.supnum.muacscan.ui.theme.MuacScanTheme
 
-/**
- * Phase 1 shell: feasibility tools (T1.2 distance, T1.3 object test).
- * The full navigation E0–E9 replaces this menu in phase 6.
- */
 class MainActivity : ComponentActivity() {
+    /** Applies the interface language chosen in the app (French / Arabic RTL), §2.7. */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppSettings.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MuacScanTheme {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Phase1App()
-                }
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { MuacScanNav() }
             }
         }
     }
 }
 
-private enum class Screen { MENU, MEASURE, MEASURE_CARD, HISTORY, RESEARCH, DISTANCE, OBJECT_TEST, CAPTURE, CAPTURE_CARD }
-
-@Composable
-private fun Phase1App() {
-    val context = LocalContext.current
-    var screen by rememberSaveable { mutableStateOf(Screen.MENU) }
-    var pending by rememberSaveable { mutableStateOf<Screen?>(null) }
-    var denied by rememberSaveable { mutableStateOf(false) }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) pending?.let { screen = it } else denied = true
-        pending = null
-    }
-    fun open(target: Screen) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-            screen = target
-        } else {
-            pending = target
-            permission.launch(Manifest.permission.CAMERA)
-        }
-    }
-    BackHandler(enabled = screen != Screen.MENU) { screen = Screen.MENU }
-    when (screen) {
-        Screen.MENU -> Menu(denied, ::open) { screen = it }
-        Screen.DISTANCE -> DistanceScreen(onBack = { screen = Screen.MENU })
-        Screen.OBJECT_TEST -> ObjectTestScreen(onBack = { screen = Screen.MENU })
-        Screen.MEASURE -> MeasurementFlow(onExit = { screen = Screen.MENU })
-        Screen.MEASURE_CARD -> MeasurementFlow(onExit = { screen = Screen.MENU }, forceCardMode = true)
-        Screen.HISTORY -> HistoryScreen(onBack = { screen = Screen.MENU })
-        Screen.RESEARCH -> ResearchScreen(onBack = { screen = Screen.MENU })
-        Screen.CAPTURE -> CaptureScreen(onBack = { screen = Screen.MENU })
-        Screen.CAPTURE_CARD -> CaptureScreen(onBack = { screen = Screen.MENU }, forceCardMode = true)
-    }
+/** Routes of the app (§2.1 screens E0–E9). */
+object Routes {
+    const val ONBOARDING = "e0"
+    const val HOME = "e1"
+    const val MEASURE = "measure"
+    const val HISTORY = "e8"
+    const val SETTINGS = "e9"
+    const val RESEARCH = "research"
+    const val ABOUT = "about"
+    const val TOOLS = "tools"
+    const val DISTANCE = "tools/distance"
+    const val OBJECT_TEST = "tools/object"
+    const val CAPTURE = "tools/capture"
+    const val CAPTURE_CARD = "tools/capture_card"
+    val CAMERA = setOf(MEASURE, DISTANCE, OBJECT_TEST, CAPTURE, CAPTURE_CARD)
 }
 
 @Composable
-private fun Menu(cameraDenied: Boolean, open: (Screen) -> Unit, go: (Screen) -> Unit) {
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge)
-        Text(stringResource(R.string.phase1_title), fontSize = 20.sp)
-        Text(stringResource(R.string.offline_ok), fontSize = 18.sp, color = MaterialTheme.colorScheme.primary)
-        Button(onClick = { open(Screen.MEASURE) }, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
-            Text(stringResource(R.string.menu_new_measurement), fontSize = 22.sp)
+fun MuacScanNav(nav: NavHostController = rememberNavController()) {
+    val c = container()
+    val context = LocalContext.current
+    var pending by rememberSaveable { mutableStateOf<String?>(null) }
+    val deniedText = stringResource(R.string.camera_permission_denied)
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        pending?.let { if (granted) nav.navigate(it) else Toast.makeText(context, deniedText, Toast.LENGTH_LONG).show() }
+        pending = null
+    }
+    fun go(route: String) {
+        if (route in Routes.CAMERA && ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            pending = route
+            permission.launch(Manifest.permission.CAMERA)
+        } else {
+            nav.navigate(route)
         }
-        Button(onClick = { open(Screen.MEASURE_CARD) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(stringResource(R.string.menu_new_measurement_card), fontSize = 20.sp)
+    }
+    val back: () -> Unit = { nav.popBackStack() }
+    val settings by c.settings.state.collectAsState()
+    // Decided once: changing settings later must not reset the navigation graph.
+    val start = rememberSaveable { if (settings.onboardingDone) Routes.HOME else Routes.ONBOARDING }
+    NavHost(nav, startDestination = start) {
+        composable(Routes.ONBOARDING) {
+            OnboardingScreen(onDone = { nav.navigate(Routes.HOME) { popUpTo(Routes.ONBOARDING) { inclusive = true } } })
         }
-        Button(onClick = { go(Screen.HISTORY) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(stringResource(R.string.menu_history), fontSize = 20.sp)
+        composable(Routes.HOME) {
+            HomeScreen(onMeasure = { go(Routes.MEASURE) }, onHistory = { go(Routes.HISTORY) }, onSettings = { go(Routes.SETTINGS) })
         }
-        Button(onClick = { go(Screen.RESEARCH) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(stringResource(R.string.menu_research), fontSize = 20.sp)
+        composable(Routes.MEASURE) { MeasurementFlow(onExit = back, forceCardMode = c.settings.forceCard()) }
+        composable(Routes.HISTORY) { HistoryScreen(onBack = back) }
+        composable(Routes.SETTINGS) {
+            SettingsScreen(onResearch = { go(Routes.RESEARCH) }, onAbout = { go(Routes.ABOUT) }, onTools = { go(Routes.TOOLS) }, onBack = back)
         }
-        Text(stringResource(R.string.menu_phase1_tools), fontSize = 18.sp)
-        Button(onClick = { open(Screen.CAPTURE) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(stringResource(R.string.menu_capture), fontSize = 20.sp)
+        composable(Routes.RESEARCH) { ResearchScreen(onBack = back) }
+        composable(Routes.ABOUT) { AboutScreen(onBack = back) }
+        composable(Routes.TOOLS) {
+            ToolsScreen(
+                onDistance = { go(Routes.DISTANCE) }, onObjectTest = { go(Routes.OBJECT_TEST) },
+                onCapture = { go(Routes.CAPTURE) }, onCaptureCard = { go(Routes.CAPTURE_CARD) }, onBack = back,
+            )
         }
-        Button(onClick = { open(Screen.CAPTURE_CARD) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(stringResource(R.string.menu_capture_card), fontSize = 20.sp)
-        }
-        Button(onClick = { open(Screen.DISTANCE) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(stringResource(R.string.menu_distance), fontSize = 20.sp)
-        }
-        Button(onClick = { open(Screen.OBJECT_TEST) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(stringResource(R.string.menu_object_test), fontSize = 20.sp)
-        }
-        if (cameraDenied) Text(stringResource(R.string.camera_permission_denied), fontSize = 18.sp, color = MaterialTheme.colorScheme.error)
-        Text(stringResource(R.string.disclaimer), fontSize = 18.sp)
+        composable(Routes.DISTANCE) { DistanceScreen(onBack = back) }
+        composable(Routes.OBJECT_TEST) { ObjectTestScreen(onBack = back) }
+        composable(Routes.CAPTURE) { CaptureScreen(onBack = back) }
+        composable(Routes.CAPTURE_CARD) { CaptureScreen(onBack = back, forceCardMode = true) }
     }
 }

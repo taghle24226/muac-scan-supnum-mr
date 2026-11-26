@@ -1,0 +1,135 @@
+package mr.supnum.muacscan
+
+import android.view.View
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import mr.supnum.muacscan.core.classification.Classifier
+import mr.supnum.muacscan.core.classification.NutritionClass
+import mr.supnum.muacscan.core.classification.Oedema
+import mr.supnum.muacscan.core.classification.ResultColor
+import mr.supnum.muacscan.core.config.MeasurementConfig
+import mr.supnum.muacscan.core.data.MeasurementRecord
+import mr.supnum.muacscan.core.data.Sex
+import mr.supnum.muacscan.core.model.MeasurementMode
+import mr.supnum.muacscan.core.model.PerimeterModel
+import mr.supnum.muacscan.settings.AppSettings
+import mr.supnum.muacscan.settings.UiLanguage
+import mr.supnum.muacscan.ui.flow.ChildFormScreen
+import mr.supnum.muacscan.ui.flow.ChildInfo
+import mr.supnum.muacscan.ui.flow.ResultScreen
+import mr.supnum.muacscan.ui.home.HomeScreen
+import mr.supnum.muacscan.ui.theme.MuacScanTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** §9.1 "Interface": mandatory consent, display of the classes, navigation, RTL (instrumented, emulator or phone). */
+@RunWith(AndroidJUnit4::class)
+class UiTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun consentIsMandatory() {
+        var result: ChildInfo? = null
+        compose.setContent { MuacScanTheme { ChildFormScreen(researchEnabled = false, onCancel = {}, onNext = { result = it }) } }
+        compose.onNodeWithText("Âge (mois)").performTextInput("24")
+        compose.onNodeWithText("♀ Fille").performClick()
+        compose.onNodeWithText("Continuer").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("L'accord du parent est obligatoire pour continuer.").assertIsDisplayed()
+        compose.onNodeWithText("✍️ Le parent ou tuteur a donné son accord pour la mesure.").performClick()
+        compose.onNodeWithText("Continuer").performScrollTo().assertIsEnabled().performClick()
+        assertEquals(ChildInfo(24, Sex.F, null, false), result)
+    }
+
+    @Test
+    fun ageOutsideRangeWarns() {
+        compose.setContent { MuacScanTheme { ChildFormScreen(false, {}, {}) } }
+        compose.onNodeWithText("Âge (mois)").performTextInput("70")
+        compose.onNodeWithText("⚠️ Les seuils MUAC de l'OMS ne sont valables que de 6 à 59 mois.").assertIsDisplayed()
+    }
+
+    private fun record(muac: Double, oedema: Oedema, uncertainty: Double = 1.0): Pair<MeasurementRecord, mr.supnum.muacscan.core.classification.Classification> {
+        val cls = Classifier.classify(muac, oedema, uncertainty, MeasurementConfig.DEFAULT)
+        return MeasurementRecord(
+            "id", 0, 24, Sex.M, null, muac, muac, uncertainty, cls.nutritionClass, cls.color, cls.needsTapeCheck, oedema,
+            MeasurementMode.ARCORE, PerimeterModel.ELLIPSE, 10, 70.0, 0.8, 2000, "test",
+        ) to cls
+    }
+
+    @Test
+    fun severeResultWithTapeCheck() {
+        val (r, cls) = record(113.0, Oedema.NO)
+        assertEquals(NutritionClass.SAM, cls.nutritionClass)
+        compose.setContent { MuacScanTheme { ResultScreen(r, cls, {}, {}) } }
+        compose.onNodeWithText("113 mm").assertIsDisplayed()
+        compose.onNodeWithText("Malnutrition aiguë sévère (MAS)").assertIsDisplayed()
+        compose.onNodeWithText("Référer immédiatement au centre de santé").assertIsDisplayed()
+        compose.onNodeWithText("📏 Vérifier au ruban").assertIsDisplayed()
+    }
+
+    @Test
+    fun normalResultWithoutTapeCheck() {
+        val (r, cls) = record(140.0, Oedema.NO)
+        assertEquals(ResultColor.GREEN, cls.color)
+        compose.setContent { MuacScanTheme { ResultScreen(r, cls, {}, {}) } }
+        compose.onNodeWithText("Normal").assertIsDisplayed()
+        compose.onNodeWithText("Pas de malnutrition aiguë détectée par le MUAC").assertIsDisplayed()
+        assertEquals(0, compose.onAllNodesWithTextCount("📏 Vérifier au ruban"))
+    }
+
+    @Test
+    fun oedemaOverridesMuac() {
+        val (r, cls) = record(140.0, Oedema.YES)
+        compose.setContent { MuacScanTheme { ResultScreen(r, cls, {}, {}) } }
+        compose.onNodeWithText("Œdème bilatéral : malnutrition aiguë sévère (MAS)").assertIsDisplayed()
+    }
+
+    @Test
+    fun tapeEntryIsSaved() {
+        val (r, cls) = record(120.0, Oedema.NO)
+        var saved: Double? = null
+        compose.setContent { MuacScanTheme { ResultScreen(r, cls, { saved = it }, {}) } }
+        compose.onNodeWithText("MUAC mesuré au ruban (mm)").performScrollTo().performTextInput("118,5")
+        compose.onNodeWithText("Enregistrer la mesure au ruban").performScrollTo().performClick()
+        assertEquals(118.5, saved!!, 1e-9)
+        compose.onNodeWithText("✓ Mesure au ruban enregistrée").assertIsDisplayed()
+    }
+
+    @Test
+    fun homeButtonsNavigate() {
+        var target: String? = null
+        compose.setContent { MuacScanTheme { HomeScreen({ target = "measure" }, { target = "history" }, { target = "settings" }) } }
+        compose.onNodeWithText("Hors ligne OK").assertIsDisplayed()
+        assertNull(target)
+        compose.onNodeWithText("Nouvelle mesure").performClick()
+        assertEquals("measure", target)
+        compose.onNodeWithText("Paramètres").performClick()
+        assertEquals("settings", target)
+    }
+
+    @Test
+    fun arabicIsRightToLeft() {
+        val app = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val settings = AppSettings(app)
+        settings.setUiLanguage(UiLanguage.AR)
+        val ctx = AppSettings.wrap(app)
+        assertEquals(View.LAYOUT_DIRECTION_RTL, ctx.resources.configuration.layoutDirection)
+        assertEquals("قياس جديد", ctx.getString(R.string.home_new_measurement))
+        settings.setUiLanguage(UiLanguage.FR)
+        assertEquals(View.LAYOUT_DIRECTION_LTR, AppSettings.wrap(app).resources.configuration.layoutDirection)
+    }
+
+    private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String) =
+        onAllNodes(androidx.compose.ui.test.hasText(text)).fetchSemanticsNodes().size
+}

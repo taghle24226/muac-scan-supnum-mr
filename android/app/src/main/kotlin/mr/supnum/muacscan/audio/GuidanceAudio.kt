@@ -30,7 +30,9 @@ class GuidanceAudio(private val context: Context, private val language: () -> St
     fun play(name: String, text: String) {
         val lang = language()
         val resId = context.resources.getIdentifier("${lang}_$name", "raw", context.packageName)
-        if (resId != 0) {
+        // Placeholder files are empty until the team's recordings replace them (docs/AUDIO_MESSAGES.md).
+        val recorded = resId != 0 && context.resources.openRawResourceFd(resId)?.use { it.length > 0 } == true
+        if (recorded) {
             player?.release()
             player = MediaPlayer.create(context, resId)?.apply {
                 setOnCompletionListener { it.release(); if (player === it) player = null }

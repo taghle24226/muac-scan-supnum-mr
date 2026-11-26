@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- T6.4 pictogram, 48×48 grid, tinted in Compose. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48"
+    android:autoMirrored="false">
+    <path android:pathData="M24,10 C17,10 14,15 14,20 C14,25 18,27 19,31 L29,31 C30,27 34,25 34,20 C34,15 31,10 24,10 Z" android:strokeColor="#FF000000" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
+    <path android:pathData="M19,35 L29,35 M20,39 L28,39" android:strokeColor="#FF000000" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
+    <path android:pathData="M24,2 L24,5 M8,8 L10,10 M40,8 L38,10 M4,20 L7,20 M41,20 L44,20" android:strokeColor="#FF000000" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
+</vector>

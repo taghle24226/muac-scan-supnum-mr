@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -95,16 +98,8 @@ fun ChildFormScreen(researchEnabled: Boolean, onCancel: () -> Unit, onNext: (Chi
             household, { household = it.take(40) }, label = { Text(stringResource(R.string.form_household), fontSize = 18.sp) },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(consent, { consent = it })
-            Text("✍️ " + stringResource(R.string.form_consent), fontSize = 18.sp)
-        }
-        if (researchEnabled) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(research, { research = it })
-                Text("🔬 " + stringResource(R.string.form_research_consent), fontSize = 18.sp)
-            }
-        }
+        CheckRow(consent, { consent = it }, "✍️ " + stringResource(R.string.form_consent))
+        if (researchEnabled) CheckRow(research, { research = it }, "🔬 " + stringResource(R.string.form_research_consent))
         if (!consent) Text(stringResource(R.string.form_consent_required), color = MaterialTheme.colorScheme.error, fontSize = 18.sp)
         BigButton(
             stringResource(R.string.form_next),
@@ -112,6 +107,18 @@ fun ChildFormScreen(researchEnabled: Boolean, onCancel: () -> Unit, onNext: (Chi
             enabled = consent && ageInt != null && ageInt in 0..120 && sex != null,
         )
         BigOutlinedButton(stringResource(R.string.back), onCancel)
+    }
+}
+
+/** Whole row toggles the box: large touch target (§3), one accessibility node. */
+@Composable
+private fun CheckRow(checked: Boolean, onChange: (Boolean) -> Unit, text: String) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(checked, role = Role.Checkbox, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked, onCheckedChange = null)
+        Text(text, fontSize = 18.sp, modifier = Modifier.padding(start = 12.dp))
     }
 }
 
@@ -153,7 +160,8 @@ fun ResultScreen(record: MeasurementRecord, classification: Classification, onSa
     val fg = onColorOf(classification.color)
     var tape by rememberSaveable { mutableStateOf(record.tapeMuacMm?.toString() ?: "") }
     var saved by remember { mutableStateOf(record.tapeMuacMm != null) }
-    val audio = remember { GuidanceAudio(context) { Locale.getDefault().language.takeIf { it in GuidanceAudio.TTS_LANGUAGES } ?: "fr" } }
+    val settings = mr.supnum.muacscan.ui.common.container().settings
+    val audio = remember { GuidanceAudio(context) { settings.state.value.audioLanguage.code } }
     LaunchedEffect(Unit) {
         val key = when {
             classification.decidedByOedema -> "result_oedema"
