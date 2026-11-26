@@ -23,6 +23,8 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // ./gradlew :core:test -Pmuac.writeFixtures=true regenerates cross-language fixtures.
+    systemProperty("muac.writeFixtures", providers.gradleProperty("muac.writeFixtures").getOrElse("false"))
 }
 
 kover {
