@@ -433,14 +433,14 @@ Chaque tâche a un identifiant. **CA** = critère d'acceptation.
 
 ### Phase 4 — Capture guidée (jours 2–3)
 
-- [ ] **T4.1** Session ARCore : configuration de la profondeur (`RAW_DEPTH_ONLY` ou `AUTOMATIC` selon le support), choix d'une configuration caméra avec une image CPU d'au moins 1280 px de large si disponible, focus automatique.
-- [ ] **T4.2** Rendu de la caméra (GLSurfaceView) et surimpression Compose : contour du bras, points S, E, M, cadre coloré, message.
+- [ ] **T4.1** *(code prêt — à valider sur appareil (TP-T4))* Session ARCore : configuration de la profondeur (`RAW_DEPTH_ONLY` ou `AUTOMATIC` selon le support), choix d'une configuration caméra avec une image CPU d'au moins 1280 px de large si disponible, focus automatique.
+- [ ] **T4.2** *(code prêt — à valider sur appareil (TP-T4))* Rendu de la caméra (GLSurfaceView) et surimpression Compose : contour du bras, points S, E, M, cadre coloré, message.
 - [x] **T4.3** Machine à états `CaptureStateMachine` : `NotTracking → Searching → Adjusting → Ready → Capturing → Processing → Done / Failed`.
   - CA : tests unitaires des transitions (module `core` ou tests JVM).
-- [ ] **T4.4** Sélection des images clés : 8 à 12 images, espacées d'au moins 5° d'angle, toutes conformes aux contrôles qualité ; arrêt quand la couverture ≥ 60° ou après 3 s.
-- [ ] **T4.5** Messages audio (§2.2) : lecteur audio avec file d'attente, pas plus d'un message toutes les 2 s, pas de répétition inutile.
-- [ ] **T4.6** Retours haptiques (début et fin de capture) et barre de progression.
-- [ ] **T4.7** Gestion des erreurs : perte du suivi, enfant qui bouge, délai dépassé → message clair et bouton « Recommencer ».
+- [ ] **T4.4** *(logique testée — à valider sur appareil (TP-T4))* Sélection des images clés : 8 à 12 images, espacées d'au moins 5° d'angle, toutes conformes aux contrôles qualité ; arrêt quand la couverture ≥ 60° ou après 3 s.
+- [ ] **T4.5** *(logique testée — fichiers audio et appareil à valider)* Messages audio (§2.2) : lecteur audio avec file d'attente, pas plus d'un message toutes les 2 s, pas de répétition inutile.
+- [ ] **T4.6** *(code prêt — à valider sur appareil)* Retours haptiques (début et fin de capture) et barre de progression.
+- [ ] **T4.7** *(logique testée — à valider sur appareil)* Gestion des erreurs : perte du suivi, enfant qui bouge, délai dépassé → message clair et bouton « Recommencer ».
 
 ### Phase 5 — Calcul, résultat et données (jour 3)
 

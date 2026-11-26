@@ -78,3 +78,30 @@ Les classes de vision ne sont pas encore reliées à un écran ; ces vérificati
 1. **Hors ligne** : Paramètres Android → Applications → MUAC-Scan → Autorisations : aucune autorisation réseau (variante `offline`). `adb logcat | grep -i -E "datatransport|SecurityException"` pendant une capture : des messages d'échec de la télémétrie MediaPipe sont acceptables, **un plantage ne l'est pas**.
 2. **T3.3** : les points S, E, M dessinés doivent tomber sur l'épaule, le coude et le milieu du bras, en portrait.
 3. **T3.5** : relever dans `adb logcat -s MuacScan` les lignes « SAM … encoder … ms » sur 10 images clés ; objectif < 3 s pour toute la mesure.
+
+## TP-T4 — Capture guidée (adulte volontaire, bras gauche découvert)
+
+Menu → « 📷 Capture guidée (phase 4) ». Sur un téléphone sans Depth API, l'écran passe tout seul en mode carte. « 🔲 … mode carte » force le mode carte (carte ArUco imprimée posée contre le bras).
+
+1. **Messages, dans l'ordre de priorité** (§2.2) — provoquer chaque situation et noter le message affiché ET entendu :
+   | Situation | Message attendu | ☐ |
+   | --- | --- | --- |
+   | Téléphone immobile au démarrage | « Le téléphone n'arrive pas à se repérer… » | |
+   | Pièce sombre | « Plus de lumière » | |
+   | Personne absente du cadre | « Montrez le bras gauche de l'enfant » | |
+   | Manche longue | « Découvrez le bras » | |
+   | Téléphone à 1 m | « Rapprochez-vous » | |
+   | Téléphone à 30 cm | « Reculez » | |
+   | Téléphone très incliné vers le haut/bas | « Tenez le téléphone face au bras » | |
+   | Secouer le téléphone | « Ne bougez plus » | |
+2. **Surimpression** (T3.3, T4.2) : les points orange (épaule), violet (coude) et blanc (milieu) tombent sur le bras **gauche** ; le cadre est rouge / orange / vert selon la situation.
+3. **Capture automatique** : tout vert pendant 0,5 s → vibration courte, « Parfait ! Tournez doucement autour du bras », cercle de progression. Tourner en arc d'environ 60–90° autour du bras en 2–3 s → double vibration, « Capture terminée : N images clés » avec N entre 8 et 12.
+4. **Erreurs** (T4.7) :
+   - cacher l'objectif pendant la capture → « Le téléphone a perdu ses repères… » + bouton « Recommencer » ;
+   - rester immobile pendant la capture (pas d'arc) → après 3 s « Pas assez d'images nettes… » ;
+   - « Recommencer » relance le guidage depuis le début.
+5. **Performance** : la ligne du bas affiche « analyse N/s » ; noter N (objectif ≥ 10). Noter si l'aperçu caméra saccade.
+6. **Batterie** (§3) : quitter l'écran → l'indicateur caméra d'Android s'éteint immédiatement.
+7. **Hors ligne** : refaire 3 et 4 en mode avion. Pendant ce temps, `adb logcat | grep -i -E "datatransport|FATAL"` : aucun FATAL.
+
+Résultat : ☐ OK ☐ KO — téléphone : ______ — mode : ☐ ARCore ☐ carte — N analyses/s : ____ — date : ______

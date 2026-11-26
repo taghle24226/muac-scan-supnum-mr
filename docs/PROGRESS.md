@@ -61,11 +61,25 @@ Tests : `./gradlew :core:test` → 128 tests ; `pytest research/tests` → 9 tes
 
 Tests : `:core:test` → 153 tests (couverture 99,6 %) ; `:segmentation:test` → MobileSAM ONNX vs PyTorch ; `pytest research/tests` → 9 ; lint : 0 avertissement.
 
+## Phase 4 — Capture guidée (2026-11-26)
+
+| Tâche | Statut | Notes |
+| --- | --- | --- |
+| T4.1 Session ARCore | ✅ 📱 | Profondeur brute si supportée, sinon mode carte automatique ; image CPU ≥ 1280 px ; mise au point auto |
+| T4.2 Rendu + surimpression | 📱 | Cadre rouge/orange/vert, S, E, M, message + pictogramme |
+| T4.3 Machine à états | ✅ | `CaptureStateMachine` + `CaptureSession` (axe figé au début de la capture), testés |
+| T4.4 Images clés | ✅ 📱 | 8–12 images, ≥ 5° d'écart, couverture 60° ou 3 s ; test de bout en bout sur caméra synthétique en orbite |
+| T4.5 Messages audio | ✅ 📱 | `GuidanceAnnouncer` testé (2 s, pas de répétition) ; fichiers `.ogg` sinon synthèse vocale fr/ar |
+| T4.6 Vibrations + progression | 📱 | 1 vibration au début, 2 à la fin, 3 en cas d'échec ; cercle de progression |
+| T4.7 Erreurs | ✅ 📱 | Perte de suivi, capture incomplète, délai dépassé → message + « Recommencer » |
+
+Logique de chaque image en Kotlin pur et testée (`LiveFrameEvaluator` : distance, obliquité, flou, luminosité, mode carte). Procédure : TP-T4. Tests `core` : 160, couverture 99,7 %. Lint : 0. APK release : 70,4 Mo.
+
 ## Prochaines étapes
 
-1. Équipe : TP-T1.2 et TP-T1.3 sur téléphone, 10 photos pour T1.1 → décision go/no-go.
-2. Phase 4 : capture guidée (brancher PoseDetector, SleeveDetector, qualité, sélection des images clés).
-3. Phases 5–6 : calcul, résultat, données chiffrées, interface complète.
+1. Équipe : TP-T1.2 et TP-T1.3 sur téléphone, 10 photos pour T1.1 → décision go/no-go ; TP-T4.
+2. Phase 5 : calcul sur les images clés (MobileSAM → largeur → mm → ellipse), écrans œdème et résultat, base chiffrée.
+3. Phase 6 : calcul, résultat, données chiffrées, interface complète.
 4. Équipe : notebook 02 sur Colab avec 10 vraies photos (IoU ONNX ↔ PyTorch).
 
 ## Tâches que seuls les humains peuvent faire (§10)
@@ -84,5 +98,5 @@ Tests : `:core:test` → 153 tests (couverture 99,6 %) ; `:segmentation:test` �
 
 - Aucune validation sur appareil à ce stade.
 - Le module `app` ne contient que les outils de faisabilité de la phase 1 (pas encore le parcours E0–E9).
-- Les classes de vision (phase 3) ne sont pas encore reliées à un écran : elles le seront en phase 4.
+- La capture s'arrête à « Capture terminée » : le calcul du MUAC est branché en phase 5.
 - Le pointage manuel des bords en T1.3 ajoute environ ±3 mm d'erreur de périmètre (1 px par bord).
