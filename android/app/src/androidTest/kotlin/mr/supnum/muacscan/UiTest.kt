@@ -132,4 +132,22 @@ class UiTest {
 
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String) =
         onAllNodes(androidx.compose.ui.test.hasText(text)).fetchSemanticsNodes().size
+
+    /** Field diagnostic panel names the failing check with its value and threshold. */
+    @Test
+    fun diagnosticPanelShowsBlockingCheck() {
+        val ui = mr.supnum.muacscan.capture.CaptureUi(
+            mode = MeasurementMode.ARCORE,
+            failed = setOf(mr.supnum.muacscan.core.quality.QualityCheck.ARM_VISIBLE),
+            input = mr.supnum.muacscan.core.quality.LiveFrameInput(true, 120.0, false, null, null, null, 250.0),
+            diag = mr.supnum.muacscan.core.capture.FrameDiagnostics(
+                personFound = true, shoulderVisibility = 0.42, elbowVisibility = 0.9,
+                armIssue = mr.supnum.muacscan.core.capture.ArmIssue.LOW_VISIBILITY,
+            ),
+        )
+        compose.setContent { MuacScanTheme { mr.supnum.muacscan.ui.capture.DiagnosticPanel(ui) } }
+        compose.onNodeWithText("épaule 0.42", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Lumière Y = 120", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Netteté 250", substring = true).assertIsDisplayed()
+    }
 }

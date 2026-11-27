@@ -11,6 +11,7 @@ import mr.supnum.muacscan.ar.ArFrameData
 import mr.supnum.muacscan.core.capture.CaptureFailure
 import mr.supnum.muacscan.core.capture.CaptureSession
 import mr.supnum.muacscan.core.capture.CaptureState
+import mr.supnum.muacscan.core.capture.FrameDiagnostics
 import mr.supnum.muacscan.core.capture.FrameEvaluation
 import mr.supnum.muacscan.core.capture.FrameObservation
 import mr.supnum.muacscan.core.capture.GuidanceAnnouncer
@@ -22,6 +23,7 @@ import mr.supnum.muacscan.core.model.Landmark
 import mr.supnum.muacscan.core.model.MeasurementMode
 import mr.supnum.muacscan.core.model.Point2
 import mr.supnum.muacscan.core.quality.GuidanceMessage
+import mr.supnum.muacscan.core.quality.LiveFrameInput
 import mr.supnum.muacscan.core.quality.QualityCheck
 import mr.supnum.muacscan.core.quality.QualityChecker
 import mr.supnum.muacscan.vision.ArmLandmarks
@@ -58,6 +60,11 @@ data class CaptureUi(
     val analysisFps: Double = 0.0,
     /** Set when the state reaches Processing: the keyframes for the measurement (phase 5). */
     val captured: List<CapturedFrame> = emptyList(),
+    /** Raw values of the live checks (field diagnostic panel, test builds). */
+    val input: LiveFrameInput? = null,
+    val diag: FrameDiagnostics? = null,
+    /** MediaPipe models failed to load: the arm can never be detected. */
+    val visionError: Boolean = false,
 )
 
 /**
@@ -94,6 +101,7 @@ class CaptureController(
     private var analysed = 0L
     private var lastSleeve: Double? = null
     private var lastAnalysisMs = 0L
+    private var lastDiagLogMs = 0L
     private var fps = 0.0
 
     @Volatile
@@ -113,6 +121,7 @@ class CaptureController(
                 sleeve = SleeveDetector(context, config.quality)
             } catch (e: Exception) {
                 Log.e(TAG, "vision models could not be loaded", e)
+                _ui.update { it.copy(visionError = true) }
             }
         }
     }
@@ -205,6 +214,16 @@ class CaptureController(
         if (lastAnalysisMs > 0 && now > lastAnalysisMs) fps = 0.8 * fps + 0.2 * (1000.0 / (now - lastAnalysisMs))
         lastAnalysisMs = now
         onStateChange(before, state, report.message, now)
+        if (now - lastDiagLogMs >= DIAG_LOG_INTERVAL_MS) {
+            lastDiagLogMs = now
+            val i = evaluation.input; val d = evaluation.diag
+            // One line per second: `adb logcat -s MuacDiag` while testing on a phone.
+            Log.i(DIAG_TAG, "state=${state::class.simpleName} msg=${report.message} failed=${report.failed} " +
+                "tracking=${i.tracking} Y=${i.brightness?.toInt()} person=${d.personFound} visS=${d.shoulderVisibility?.fmt()} " +
+                "visE=${d.elbowVisibility?.fmt()} arm=${d.armIssue ?: "OK"} lenPx=${d.armLengthPx?.toInt()}/${d.minArmLengthPx?.toInt()} " +
+                "sleeve=${i.sleeveFraction?.fmt()} distMm=${i.distanceMm?.toInt()} depthPx=${d.depthReliablePixels} " +
+                "card=${i.markerDetected} angle=${i.obliquityDeg?.toInt()} blur=${i.blurVariance?.toInt()} fps=${"%.1f".format(java.util.Locale.ROOT, fps)}")
+        }
         _ui.update { it.copy(
             state = state,
             message = if (state is CaptureState.Capturing) GuidanceMessage.PERFECT else report.message,
@@ -212,6 +231,8 @@ class CaptureController(
             distanceMm = evaluation.zSurfaceMm,
             analysisFps = fps,
             captured = if (state is CaptureState.Processing) session.machine.keyframes.map { k -> k.payload.withTheta(k.thetaRad) } else emptyList(),
+            input = evaluation.input,
+            diag = evaluation.diag,
         ) }
     }
 
@@ -271,7 +292,11 @@ class CaptureController(
     /** Failure reason for the UI. */
     val failure: CaptureFailure? get() = (session.state as? CaptureState.Failed)?.reason
 
+    private fun Double.fmt() = "%.2f".format(java.util.Locale.ROOT, this)
+
     private companion object {
         const val TAG = "MuacScan"
+        const val DIAG_TAG = "MuacDiag"
+        const val DIAG_LOG_INTERVAL_MS = 1000L
     }
 }

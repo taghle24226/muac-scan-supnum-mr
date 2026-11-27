@@ -41,6 +41,26 @@ class FrameObservation(
     val sleeveFraction: Double?,
 )
 
+/**
+ * Raw values behind the live checks, for the field diagnostic panel and logs (why capture does not start).
+ * Null = not measured on this frame.
+ */
+data class FrameDiagnostics(
+    /** MediaPipe found a person (shoulder and elbow landmarks exist). */
+    val personFound: Boolean = false,
+    val shoulderVisibility: Double? = null,
+    val elbowVisibility: Double? = null,
+    /** Why the arm was rejected: null when accepted. */
+    val armIssue: ArmIssue? = null,
+    /** |E − S| in CPU-image pixels, and the minimum required. */
+    val armLengthPx: Double? = null,
+    val minArmLengthPx: Double? = null,
+    /** Confident depth pixels around M (ARCore mode). */
+    val depthReliablePixels: Int? = null,
+)
+
+enum class ArmIssue { NO_PERSON, LOW_VISIBILITY, TOO_SHORT }
+
 /** Result of [LiveFrameEvaluator.evaluate]: inputs for the quality checker + geometry for capture. */
 data class FrameEvaluation(
     val input: LiveFrameInput,
@@ -53,6 +73,7 @@ data class FrameEvaluation(
     /** Arm axis end points in world coordinates (mm), for view angles. */
     val armStartWorld: Point3?,
     val armEndWorld: Point3?,
+    val diag: FrameDiagnostics = FrameDiagnostics(),
 )
 
 /** Turns one [FrameObservation] into the §5.6 live checks and the arm geometry (T4.2–T4.4). */
@@ -64,11 +85,25 @@ class LiveFrameEvaluator(private val config: MeasurementConfig, private val mode
         val h = o.intrinsics.height
         val armResult = if (o.shoulder != null && o.elbow != null) ArmGeometry.frame(o.shoulder, o.elbow, h, config.landmarks) else null
         val arm = (armResult as? ArmFrameResult.Ok)?.frame
+        val minLen = config.landmarks.minArmLengthFractionOfHeight * h
+        var diag = FrameDiagnostics(
+            personFound = o.shoulder != null && o.elbow != null,
+            shoulderVisibility = o.shoulder?.visibility,
+            elbowVisibility = o.elbow?.visibility,
+            armIssue = when (armResult) {
+                null -> ArmIssue.NO_PERSON
+                ArmFrameResult.LowVisibility -> ArmIssue.LOW_VISIBILITY
+                ArmFrameResult.ArmTooShort -> ArmIssue.TOO_SHORT
+                is ArmFrameResult.Ok -> null
+            },
+            armLengthPx = if (o.shoulder != null && o.elbow != null) o.shoulder.point.distanceTo(o.elbow.point) else null,
+            minArmLengthPx = minLen,
+        )
         if (arm == null) {
             val brightness = o.luma?.let { ImageQuality.meanBrightness(it, w, h, Roi(0, 0, w, h)) }
             return FrameEvaluation(
                 LiveFrameInput(o.tracking, brightness, armDetected = false, sleeveFraction = null, distanceMm = null, obliquityDeg = null, blurVariance = null, markerDetected = o.cardMmPerPx != null),
-                null, null, null, null, null, null,
+                null, null, null, null, null, null, diag,
             )
         }
         val f = ScaleConverter.focalAlong(arm.normal, o.intrinsics)
@@ -78,12 +113,14 @@ class LiveFrameEvaluator(private val config: MeasurementConfig, private val mode
         when (mode) {
             MeasurementMode.ARCORE -> {
                 val win = config.capture.depthWindowFractionOfArmLength * arm.lengthPx
-                zM = o.depth?.let { d ->
+                val sample = o.depth?.let { d ->
                     sampler.sampleRegion(d, w, h) { x, y ->
                         val rel = Point2(x - arm.mid.x, y - arm.mid.y)
                         abs(rel dot arm.axis) <= win && abs(rel dot arm.normal) <= win
-                    }?.takeIf { it.reliablePixels >= config.depth.minReliablePixels }?.medianMm
+                    }
                 }
+                diag = diag.copy(depthReliablePixels = sample?.reliablePixels ?: 0)
+                zM = sample?.takeIf { it.reliablePixels >= config.depth.minReliablePixels }?.medianMm
                 zS = o.depth?.let { sampler.sampleAround(it, w, h, arm.shoulder, win)?.medianMm }
                 zE = o.depth?.let { sampler.sampleAround(it, w, h, arm.elbow, win)?.medianMm }
             }
@@ -121,7 +158,7 @@ class LiveFrameEvaluator(private val config: MeasurementConfig, private val mode
                 blurVariance = blur,
                 markerDetected = o.cardMmPerPx != null,
             ),
-            arm, zM, pxPerMm, f, start, end,
+            arm, zM, pxPerMm, f, start, end, diag,
         )
     }
 

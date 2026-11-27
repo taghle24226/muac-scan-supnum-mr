@@ -181,6 +181,12 @@ Les trois notebooks s'exécutent de bout en bout en local ; sans données réell
 - Vérifié sur l'émulateur : voix française et arabe hors ligne (« embedded ») jouées pour les 6 langues ; consignes et résultat (mesure simulée 120 → 121 mm, jaune) lus en arabe avec interface en français.
 - Tests : 4 nouveaux tests instrumentés `AudioTest` (moteur joignable, message complet, textes traduits FR/AR, 100 emplacements d'enregistrement) ; instrumentés 16/16 (offline) et 15/15 (sync) ; tests unitaires core/segmentation/sync OK ; lint 0/0 ; APK release 71,9 Mo, toujours sans permission Internet.
 
+## Premier essai sur un enfant : la capture ne démarre pas (2026-11-27)
+
+- Retour terrain : sur un Samsung (modèle non noté), la capture automatique ne démarre jamais sur le bras d'un enfant. Message affiché et journaux non disponibles : cause non identifiée.
+- Ajouté : **panneau Diagnostic** sur l'écran de capture (versions de test) et ligne `MuacDiag` par seconde dans les journaux (`adb logcat -s MuacDiag`), avec chaque condition, sa valeur et son seuil ; signalement si les modèles MediaPipe ne se chargent pas. Procédure dans TEST_PROCEDURES (« Diagnostic »). Aucun seuil modifié : ils seront ajustés à partir des valeurs relevées (§0 règle 5).
+- Causes suspectées à vérifier : MediaPipe Pose (modèle entraîné surtout sur des adultes, besoin de voir le haut du corps) ; pixels de profondeur fiables (≥ 30 à confiance ≥ 200) sur un bras fin ; netteté (> 100) sur une peau lisse.
+
 ## Limites connues
 
 1. **Rien n'a été testé sur un vrai téléphone ARCore** : placement des points (rotation de l'image), profondeur, capture, temps de calcul (< 3 s non vérifié ; ≈ 4 s pour l'encodeur MobileSAM sur l'émulateur, non représentatif), lisibilité au soleil.

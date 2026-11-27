@@ -1,5 +1,9 @@
 package mr.supnum.muacscan.ui.capture
 
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import mr.supnum.muacscan.core.quality.QualityCheck
+import mr.supnum.muacscan.core.capture.ArmIssue
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -169,10 +173,14 @@ private fun CaptureOverlay(ui: CaptureUi, onRestart: () -> Unit, onBack: () -> U
                 primary = stringResource(R.string.restart) to onRestart, onBack = onBack,
             )
             else -> Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().safeDrawingPadding().padding(12.dp)) {
-                Text(
-                    stringResource(R.string.capture_debug, ui.distanceMm?.toInt()?.toString() ?: "—", ui.analysisFps.toInt()),
-                    color = Color.White, fontSize = 18.sp, modifier = Modifier.background(Panel).padding(8.dp),
-                )
+                if (mr.supnum.muacscan.BuildConfig.DEBUG) {
+                    DiagnosticPanel(ui)
+                } else {
+                    Text(
+                        stringResource(R.string.capture_debug, ui.distanceMm?.toInt()?.toString() ?: "—", ui.analysisFps.toInt()),
+                        color = Color.White, fontSize = 18.sp, modifier = Modifier.background(Panel).padding(8.dp),
+                    )
+                }
                 OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Text(stringResource(R.string.back), fontSize = 18.sp, color = Color.White)
                 }
@@ -210,6 +218,53 @@ private fun androidx.compose.foundation.layout.BoxScope.BottomCard(text: String,
         Button(onClick = primary.second, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(primary.first, fontSize = 20.sp) }
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             Text(stringResource(R.string.back), fontSize = 18.sp, color = Color.White)
+        }
+    }
+}
+
+/**
+ * Field diagnostic (test builds only): every live check with its measured value and threshold, so
+ * that a tester can tell exactly why the capture does not start. Tap to fold/unfold.
+ */
+@Composable
+internal fun DiagnosticPanel(ui: CaptureUi) {
+    val q = MeasurementConfig().quality
+    val lm = MeasurementConfig().landmarks
+    val depthMin = MeasurementConfig().depth.minReliablePixels
+    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    val i = ui.input
+    val d = ui.diag
+    fun f2(v: Double?) = v?.let { String.format(java.util.Locale.ROOT, "%.2f", it) } ?: "—"
+    fun n(v: Number?) = v?.toInt()?.toString() ?: "—"
+    val failed = ui.failed
+    val rows = buildList {
+        if (ui.visionError) add(false to stringResource(R.string.diag_models_error))
+        add((QualityCheck.TRACKING !in failed) to stringResource(R.string.diag_tracking))
+        add((QualityCheck.BRIGHTNESS !in failed) to stringResource(R.string.diag_light, n(i?.brightness), n(q.minBrightness), n(q.maxBrightness)))
+        val armOk = QualityCheck.ARM_VISIBLE !in failed
+        add(armOk to when (d?.armIssue) {
+            ArmIssue.NO_PERSON, null -> if (armOk) stringResource(R.string.diag_arm_ok, f2(d?.shoulderVisibility), f2(d?.elbowVisibility)) else stringResource(R.string.diag_no_person)
+            ArmIssue.LOW_VISIBILITY -> stringResource(R.string.diag_low_visibility, f2(d.shoulderVisibility), f2(d.elbowVisibility), f2(lm.minVisibility))
+            ArmIssue.TOO_SHORT -> stringResource(R.string.diag_too_short, n(d.armLengthPx), n(d.minArmLengthPx))
+        })
+        if (armOk) {
+            add((QualityCheck.SLEEVE !in failed) to stringResource(R.string.diag_sleeve, i?.sleeveFraction?.let { n(it * 100) } ?: "—", n(q.maxSleeveFraction * 100)))
+            if (ui.mode == MeasurementMode.ARCORE) {
+                add((QualityCheck.DISTANCE !in failed) to stringResource(R.string.diag_distance, n(i?.distanceMm), n(q.minDistanceMm), n(q.maxDistanceMm), n(d?.depthReliablePixels), depthMin))
+            } else {
+                add((QualityCheck.CARD !in failed) to stringResource(R.string.diag_card))
+            }
+            add((QualityCheck.ANGLE !in failed) to stringResource(R.string.diag_angle, n(i?.obliquityDeg), n(q.maxObliquityDeg)))
+        }
+        add((QualityCheck.BLUR !in failed) to stringResource(R.string.diag_blur, n(i?.blurVariance), n(q.minBlurVariance)))
+    }
+    Column(
+        Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).clickable { open = !open }.padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(stringResource(R.string.diag_title, ui.analysisFps.toInt()), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        if (open) rows.forEach { (ok, text) ->
+            Text((if (ok) "✓ " else "✗ ") + text, color = if (ok) Color(0xFF8BE28F) else Color(0xFFFF8A80), fontSize = 15.sp)
         }
     }
 }

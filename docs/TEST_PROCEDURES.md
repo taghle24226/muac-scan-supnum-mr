@@ -79,6 +79,14 @@ Les classes de vision ne sont pas encore reliées à un écran ; ces vérificati
 2. **T3.3** : les points S, E, M dessinés doivent tomber sur l'épaule, le coude et le milieu du bras, en portrait.
 3. **T3.5** : relever dans `adb logcat -s MuacScan` les lignes « SAM … encoder … ms » sur 10 images clés ; objectif < 3 s pour toute la mesure.
 
+## Diagnostic : « la capture ne démarre pas »
+
+La version de test (offlineDebug) affiche en bas de l'écran de capture un **panneau Diagnostic** : chaque condition en vert (✓) ou rouge (✗), avec sa valeur mesurée et son seuil (lumière, bras détecté et visibilité de l'épaule/du coude, taille du bras dans l'image, manche, distance et pixels de profondeur fiables, angle, netteté, images analysées par seconde). Toucher le panneau pour le replier.
+
+1. Pendant l'essai, **faire une capture d'écran** (Volume bas + bouton latéral) au moment où ça bloque, et noter la ou les lignes rouges.
+2. Mieux : brancher le téléphone au Mac et lancer `adb logcat -s MuacDiag` : une ligne par seconde avec toutes les valeurs (à copier dans le compte rendu).
+3. Recommencer avec un **adulte** dans les mêmes conditions : si l'adulte passe et pas l'enfant, noter quelle ligne diffère.
+
 ## TP-T4 — Capture guidée (adulte volontaire, bras gauche découvert)
 
 Menu → « 📷 Capture guidée (phase 4) ». Sur un téléphone sans Depth API, l'écran passe tout seul en mode carte. « 🔲 … mode carte » force le mode carte (carte ArUco imprimée posée contre le bras).

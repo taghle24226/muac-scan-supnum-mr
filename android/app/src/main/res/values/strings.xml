@@ -225,4 +225,18 @@
     <string name="voice_install">Installer la voix</string>
     <string name="voice_lang_ar">arabe</string>
     <string name="voice_lang_fr">français</string>
+    <!-- Field diagnostic panel (test builds only, team use): not translated. -->
+    <string name="diag_title" translatable="false">Diagnostic (version de test) · %1$d img/s — toucher pour replier</string>
+    <string name="diag_models_error" translatable="false">Modèles MediaPipe non chargés : le bras ne peut pas être détecté</string>
+    <string name="diag_tracking" translatable="false">Suivi ARCore (bouger doucement le téléphone)</string>
+    <string name="diag_light" translatable="false">Lumière Y = %1$s (entre %2$s et %3$s)</string>
+    <string name="diag_no_person" translatable="false">Personne non détectée par MediaPipe (épaule + coude gauches introuvables)</string>
+    <string name="diag_arm_ok" translatable="false">Bras gauche détecté (visibilité épaule %1$s, coude %2$s)</string>
+    <string name="diag_low_visibility" translatable="false">Bras gauche peu visible : épaule %1$s, coude %2$s (minimum %3$s)</string>
+    <string name="diag_too_short" translatable="false">Bras trop petit dans l\'image : %1$s px (minimum %2$s px)</string>
+    <string name="diag_sleeve" translatable="false">Manche : %1$s %% de tissu (maximum %2$s %%)</string>
+    <string name="diag_distance" translatable="false">Distance %1$s mm (entre %2$s et %3$s) · profondeur fiable %4$s px (minimum %5$d)</string>
+    <string name="diag_card" translatable="false">Carte ArUco détectée</string>
+    <string name="diag_angle" translatable="false">Angle %1$s° (maximum %2$s°)</string>
+    <string name="diag_blur" translatable="false">Netteté %1$s (minimum %2$s)</string>
 </resources>
