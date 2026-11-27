@@ -20,7 +20,8 @@ sealed interface CaptureState {
     data object NotTracking : CaptureState
     data class Searching(val message: GuidanceMessage) : CaptureState
     data class Adjusting(val message: GuidanceMessage, val failed: Set<QualityCheck>) : CaptureState
-    data class Ready(val greenSinceMs: Long) : CaptureState
+    /** [misses]: non-green frames tolerated so far during the hold (see Capture.greenGraceFrames). */
+    data class Ready(val greenSinceMs: Long, val misses: Int = 0) : CaptureState
     data class Capturing(val startMs: Long, val keyframes: Int, val coverageDeg: Double, val progress: Double) : CaptureState
     data object Processing : CaptureState
     data object Done : CaptureState
@@ -62,6 +63,9 @@ class CaptureStateMachine<T>(private val config: MeasurementConfig.Capture) {
         if (nowMs - startMs >= config.searchTimeoutMs) return CaptureState.Failed(CaptureFailure.SEARCH_TIMEOUT)
         return when {
             QualityCheck.TRACKING in report.failed -> CaptureState.NotTracking
+            // One flickering frame (child moves slightly, a detector misses once) must not restart
+            // the hold. Capture itself only keeps all-green frames.
+            s is CaptureState.Ready && !report.allGreen && s.misses < config.greenGraceFrames -> s.copy(misses = s.misses + 1)
             QualityCheck.ARM_VISIBLE in report.failed -> CaptureState.Searching(report.message)
             !report.allGreen -> CaptureState.Adjusting(report.message, report.failed)
             s is CaptureState.Ready && nowMs - s.greenSinceMs >= config.greenHoldMs -> {

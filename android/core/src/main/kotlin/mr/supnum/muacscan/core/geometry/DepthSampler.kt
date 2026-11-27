@@ -6,13 +6,25 @@ import mr.supnum.muacscan.core.util.Stats
 import kotlin.math.abs
 
 /** Raw depth map (millimetres, 0 = missing) with its confidence map (0..255), row-major. */
-class DepthMap(val width: Int, val height: Int, val depthMm: IntArray, val confidence: IntArray) {
+/**
+ * ARCore depth at the depth-image resolution: raw depth + confidence (sparse, precise where
+ * confident) and, optionally, ARCore's smoothed full depth [denseMm] (same resolution, every pixel).
+ */
+class DepthMap(
+    val width: Int,
+    val height: Int,
+    val depthMm: IntArray,
+    val confidence: IntArray,
+    val denseMm: IntArray? = null,
+) {
     init {
         require(depthMm.size == width * height && confidence.size == width * height) { "size mismatch" }
+        require(denseMm == null || denseMm.size == width * height) { "dense size mismatch" }
     }
 }
 
-data class DepthSample(val medianMm: Double, val reliablePixels: Int, val robustSigmaMm: Double)
+/** @param dense true when the value comes from the smoothed full depth (raw depth too sparse there). */
+data class DepthSample(val medianMm: Double, val reliablePixels: Int, val robustSigmaMm: Double, val dense: Boolean = false)
 
 /**
  * Median surface depth of the arm around M (§5.4, T3.9 pure part).
@@ -34,22 +46,34 @@ class DepthSampler(private val config: MeasurementConfig.Depth, private val edge
      * (imageWidth × imageHeight), satisfies [inRegion].
      */
     fun sampleRegion(depth: DepthMap, imageWidth: Int, imageHeight: Int, inRegion: (Double, Double) -> Boolean): DepthSample? {
+        val raw = collect(depth, imageWidth, imageHeight, inRegion, dense = false)
+        // Raw depth is sparse: it only has confident pixels where the phone has moved. When the
+        // agent holds still on a thin child arm, fall back to ARCore's smoothed full depth.
+        if (raw.size < config.minReliablePixels && depth.denseMm != null) {
+            val dense = collect(depth, imageWidth, imageHeight, inRegion, dense = true)
+            if (dense.size > raw.size) return DepthSample(Stats.median(dense), dense.size, Stats.robustSigma(dense), dense = true)
+        }
+        if (raw.isEmpty()) return null
+        return DepthSample(Stats.median(raw), raw.size, Stats.robustSigma(raw))
+    }
+
+    private fun collect(depth: DepthMap, imageWidth: Int, imageHeight: Int, inRegion: (Double, Double) -> Boolean, dense: Boolean): List<Double> {
         val sx = imageWidth.toDouble() / depth.width
         val sy = imageHeight.toDouble() / depth.height
+        val source = if (dense) depth.denseMm!! else depth.depthMm
         val values = ArrayList<Double>()
         for (dy in 0 until depth.height) {
             val iy = (dy + 0.5) * sy
             for (dx in 0 until depth.width) {
                 val idx = dy * depth.width + dx
-                if (depth.confidence[idx] < config.minConfidence) continue
-                val z = depth.depthMm[idx]
+                if (!dense && depth.confidence[idx] < config.minConfidence) continue
+                val z = source[idx]
                 if (z < config.minValidDepthMm || z > config.maxValidDepthMm) continue
                 if (!inRegion((dx + 0.5) * sx, iy)) continue
                 values.add(z.toDouble())
             }
         }
-        if (values.isEmpty()) return null
-        return DepthSample(Stats.median(values), values.size, Stats.robustSigma(values))
+        return values
     }
 
     /** Median depth in a square window of ± halfWindowPx (image pixels) around a point (T1.2). */

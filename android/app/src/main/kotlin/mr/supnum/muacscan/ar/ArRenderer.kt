@@ -128,7 +128,10 @@ class ArRenderer(
         val intrinsics = ArFrameData.intrinsics(camera)
         val depth = try {
             frame.acquireRawDepthImage16Bits().use { d ->
-                frame.acquireRawDepthConfidenceImage().use { c -> ArFrameData.depthMap(d, c) }
+                frame.acquireRawDepthConfidenceImage().use { c ->
+                    val dense = ArFrameData.denseDepthImage(frame)
+                    try { ArFrameData.depthMap(d, c, dense) } finally { dense?.close() }
+                }
             }
         } catch (e: NotYetAvailableException) {
             null

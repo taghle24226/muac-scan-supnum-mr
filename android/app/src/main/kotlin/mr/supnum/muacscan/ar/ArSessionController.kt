@@ -88,8 +88,15 @@ class ArSessionController(private val minCpuImageWidth: Int) {
         if (chosen != null) s.cameraConfig = chosen
 
         val depthSupported = s.isDepthModeSupported(Config.DepthMode.RAW_DEPTH_ONLY)
+        // AUTOMATIC gives both the raw depth (+ confidence) and the smoothed full depth: the raw depth
+        // alone is too sparse when the phone is held still on a thin child arm (see DECISIONS).
+        val automatic = s.isDepthModeSupported(Config.DepthMode.AUTOMATIC)
         val config = Config(s).apply {
-            depthMode = if (depthSupported) Config.DepthMode.RAW_DEPTH_ONLY else Config.DepthMode.DISABLED
+            depthMode = when {
+                automatic -> Config.DepthMode.AUTOMATIC
+                depthSupported -> Config.DepthMode.RAW_DEPTH_ONLY
+                else -> Config.DepthMode.DISABLED
+            }
             focusMode = Config.FocusMode.AUTO
             updateMode = Config.UpdateMode.LATEST_CAMERA_IMAGE
         }

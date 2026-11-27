@@ -86,7 +86,13 @@ data class Landmark(val point: Point2, val visibility: Double)
 /** How millimetres are recovered for one keyframe. */
 sealed interface ScaleSource {
     /** ARCore depth: Z of the arm surface near M and focal length along n. */
-    data class Depth(val zSurfaceMm: Double, val focalPx: Double, val reliablePixels: Int) : ScaleSource
+    data class Depth(
+        val zSurfaceMm: Double,
+        val focalPx: Double,
+        val reliablePixels: Int,
+        /** True when Z comes from ARCore's smoothed full depth (raw depth too sparse). */
+        val dense: Boolean = false,
+    ) : ScaleSource
 
     /** ArUco card: millimetres per pixel at the marker plane, with optional depth ratio arm/marker. */
     data class Card(val mmPerPx: Double, val armToMarkerDepthRatio: Double = 1.0) : ScaleSource

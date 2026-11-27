@@ -1,5 +1,6 @@
 package mr.supnum.muacscan.core.util
 
+import org.junit.jupiter.api.Assertions.assertFalse
 import mr.supnum.muacscan.core.config.MeasurementConfig
 import mr.supnum.muacscan.core.correction.Calibration
 import mr.supnum.muacscan.core.correction.UncertaintyEstimator
@@ -73,6 +74,8 @@ class MiscTest {
         assertEquals(kotlin.math.sqrt(1.0 + 1.5 * 1.5), lowCoverage, 1e-9)
         val circle = est.estimate(fit.copy(model = PerimeterModel.CIRCLE), emptyList(), MeasurementMode.CARD, 2.0)
         assertEquals(2 * kotlin.math.sqrt(1.0 + 16.0 + 2.25), circle, 1e-9)
+        val dense = est.estimate(fit, listOf(600.0, 600.0, 600.0), MeasurementMode.ARCORE, 1.0, denseDepth = true)
+        assertEquals(kotlin.math.sqrt(1.0 + 1.5 * 1.5), dense, 1e-9)
     }
 
     @Test
@@ -92,5 +95,26 @@ class MiscTest {
         assertEquals(0.0, s.robustSigmaMm)
         val none = DepthSampler(cfg.depth, 0.5).sample(DepthMap(40, 30, depth, IntArray(1200)), mask, arm, 20.0)
         assertNull(none)
+    }
+
+    @Test
+    fun `smoothed depth is used only when raw depth is too sparse`() {
+        val cfg = MeasurementConfig()
+        val mask = FloatMask.fromBooleans(160, 120) { x, _ -> x in 60 until 100 }
+        val arm = ArmFrame(Point2(80.0, 0.0), Point2(80.0, 120.0), Point2(80.0, 60.0), Point2(0.0, 1.0), Point2(1.0, 0.0), 120.0)
+        val raw = IntArray(40 * 30) { 615 }
+        val dense = IntArray(40 * 30) { 600 }
+        val sampler = DepthSampler(cfg.depth, 0.5)
+        // Phone held still: raw depth not confident anywhere → smoothed depth, flagged.
+        val still = sampler.sample(DepthMap(40, 30, raw, IntArray(1200), dense), mask, arm, 20.0)!!
+        assertEquals(600.0, still.medianMm)
+        assertTrue(still.dense)
+        assertEquals(100, still.reliablePixels)
+        // Enough confident raw pixels → raw depth, not flagged.
+        val moving = sampler.sample(DepthMap(40, 30, raw, IntArray(1200) { 255 }, dense), mask, arm, 20.0)!!
+        assertEquals(615.0, moving.medianMm)
+        assertFalse(moving.dense)
+        // No smoothed depth and no confident raw depth → nothing.
+        assertNull(sampler.sample(DepthMap(40, 30, raw, IntArray(1200)), mask, arm, 20.0))
     }
 }

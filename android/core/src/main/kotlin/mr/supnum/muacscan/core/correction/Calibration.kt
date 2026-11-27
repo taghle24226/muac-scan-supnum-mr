@@ -21,11 +21,12 @@ class Calibration(private val config: MeasurementConfig.Calibration) {
  * - the depth dispersion term: relative robust spread of Z across keyframes, scaled to P and
  *   divided by √n (keyframes are averaged by the fit);
  * - the angular coverage term: linear penalty when coverage < target;
- * - a model penalty for the circular fallback and for card mode.
+ * - a model penalty for the circular fallback, for card mode, and when the scale came from
+ *   ARCore's smoothed depth instead of the confident raw depth.
  * The total is multiplied by |α| because the correction scales errors.
  */
 class UncertaintyEstimator(private val config: MeasurementConfig) {
-    fun estimate(fit: EllipseFit, depthsMm: List<Double>, mode: MeasurementMode, alpha: Double): Double {
+    fun estimate(fit: EllipseFit, depthsMm: List<Double>, mode: MeasurementMode, alpha: Double, denseDepth: Boolean = false): Double {
         val u = config.uncertainty
         val fitTerm = fit.perimeterSigmaMm
         val depthTerm = if (depthsMm.size >= 2) {
@@ -36,9 +37,10 @@ class UncertaintyEstimator(private val config: MeasurementConfig) {
         val coverageTerm = u.coveragePenaltyMm * max(0.0, (target - fit.coverageDeg) / target)
         val modelTerm = if (fit.model == PerimeterModel.CIRCLE) u.circularModelPenaltyMm else 0.0
         val cardTerm = if (mode == MeasurementMode.CARD) u.cardModePenaltyMm else 0.0
+        val denseTerm = if (denseDepth) u.denseDepthPenaltyMm else 0.0
         val total = sqrt(
             fitTerm * fitTerm + depthTerm * depthTerm + coverageTerm * coverageTerm +
-                modelTerm * modelTerm + cardTerm * cardTerm,
+                modelTerm * modelTerm + cardTerm * cardTerm + denseTerm * denseTerm,
         )
         return abs(alpha) * total
     }

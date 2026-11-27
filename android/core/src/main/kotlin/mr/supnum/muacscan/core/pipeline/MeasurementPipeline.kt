@@ -55,7 +55,8 @@ class MeasurementPipeline(private val config: MeasurementConfig = MeasurementCon
         }
         val depths = usable.mapNotNull { (it.scale as? ScaleSource.Depth)?.zSurfaceMm }
         val corrected = calibration.apply(fit.perimeterMm)
-        val sigma = uncertainty.estimate(fit, depths, mode, calibration.alpha)
+        val denseDepth = usable.any { (it.scale as? ScaleSource.Depth)?.dense == true }
+        val sigma = uncertainty.estimate(fit, depths, mode, calibration.alpha, denseDepth)
         return MeasurementResult.Success(
             rawPerimeterMm = fit.perimeterMm,
             correctedMuacMm = corrected,

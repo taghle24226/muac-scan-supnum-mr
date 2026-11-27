@@ -116,7 +116,7 @@ class WidthEstimatorTest {
         val cfg = MeasurementConfig.Landmarks()
         assertEquals(
             ArmFrameResult.LowVisibility,
-            ArmGeometry.frame(Landmark(Point2(0.0, 0.0), 0.5), Landmark(Point2(0.0, 500.0), 0.9), 1000, cfg),
+            ArmGeometry.frame(Landmark(Point2(0.0, 0.0), 0.45), Landmark(Point2(0.0, 500.0), 0.9), 1000, cfg),
         )
         assertEquals(
             ArmFrameResult.ArmTooShort,

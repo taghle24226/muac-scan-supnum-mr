@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.util.Log
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
+import com.google.mediapipe.tasks.core.Delegate
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarkerResult
@@ -52,11 +53,27 @@ class PoseDetector private constructor(
             return PoseDetector(PoseLandmarker.createFromOptions(context, opts), RunningMode.LIVE_STREAM)
         }
 
-        fun image(context: Context, config: MeasurementConfig.Guidance): PoseDetector =
-            PoseDetector(PoseLandmarker.createFromOptions(context, baseOptions(config).setRunningMode(RunningMode.IMAGE).build()), RunningMode.IMAGE)
+        /**
+         * IMAGE mode, on the phone GPU when available (faster live guidance with the "full" model),
+         * otherwise on the CPU. Some phones' GPU drivers refuse the delegate: then CPU is used.
+         */
+        fun image(context: Context, config: MeasurementConfig.Guidance): PoseDetector {
+            for (delegate in listOf(Delegate.GPU, Delegate.CPU)) {
+                try {
+                    val opts = baseOptions(config, delegate).setRunningMode(RunningMode.IMAGE).build()
+                    return PoseDetector(PoseLandmarker.createFromOptions(context, opts), RunningMode.IMAGE).also {
+                        Log.i("MuacScan", "pose landmarker on $delegate")
+                    }
+                } catch (e: Exception) {
+                    if (delegate == Delegate.CPU) throw e
+                    Log.w("MuacScan", "pose landmarker: GPU delegate unavailable, using CPU", e)
+                }
+            }
+            error("unreachable")
+        }
 
-        private fun baseOptions(config: MeasurementConfig.Guidance) = PoseLandmarker.PoseLandmarkerOptions.builder()
-            .setBaseOptions(BaseOptions.builder().setModelAssetPath(ModelAssets.POSE).build())
+        private fun baseOptions(config: MeasurementConfig.Guidance, delegate: Delegate = Delegate.CPU) = PoseLandmarker.PoseLandmarkerOptions.builder()
+            .setBaseOptions(BaseOptions.builder().setModelAssetPath(ModelAssets.POSE).setDelegate(delegate).build())
             .setNumPoses(1)
             .setMinPoseDetectionConfidence(config.minPoseDetectionConfidence.toFloat())
             .setMinPosePresenceConfidence(config.minPosePresenceConfidence.toFloat())

@@ -54,9 +54,19 @@ object ArFrameData {
 
     /**
      * Reads `acquireRawDepthImage16Bits` (uint16 millimetres) and `acquireRawDepthConfidenceImage`
-     * (uint8 0–255) into a [DepthMap]. Both images must be closed by the caller.
+     * (uint8 0–255), plus optionally the smoothed `acquireDepthImage16Bits` ([dense], same size),
+     * into a [DepthMap]. All images must be closed by the caller.
      */
-    fun depthMap(depth: Image, confidence: Image): DepthMap {
+    /** Smoothed full depth of [frame], or null if not available yet (ARCore depth mode AUTOMATIC). */
+    fun denseDepthImage(frame: com.google.ar.core.Frame): Image? = try {
+        frame.acquireDepthImage16Bits()
+    } catch (_: com.google.ar.core.exceptions.NotYetAvailableException) {
+        null
+    } catch (_: IllegalStateException) {
+        null
+    }
+
+    fun depthMap(depth: Image, confidence: Image, dense: Image? = null): DepthMap {
         val w = depth.width
         val h = depth.height
         val dPlane = depth.planes[0]
@@ -71,6 +81,11 @@ object ArFrameData {
                 conf[y * w + x] = cBuf.get(y * cPlane.rowStride + x * cPlane.pixelStride).toInt() and 0xFF
             }
         }
-        return DepthMap(w, h, z, conf)
+        val denseMm = dense?.takeIf { it.width == w && it.height == h }?.let { img ->
+            val p = img.planes[0]
+            val b = p.buffer.order(ByteOrder.LITTLE_ENDIAN)
+            IntArray(w * h) { i -> b.getShort((i / w) * p.rowStride + (i % w) * p.pixelStride).toInt() and 0xFFFF }
+        }
+        return DepthMap(w, h, z, conf, denseMm)
     }
 }

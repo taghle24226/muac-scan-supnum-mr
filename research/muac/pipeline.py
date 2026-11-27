@@ -195,14 +195,15 @@ def _robust_sigma(v):
     return 0.0 if len(v) < 2 else 1.4826 * float(np.median(np.abs(v - np.median(v))))
 
 
-def uncertainty(fit: EllipseFit, depths, mode, alpha):
+def uncertainty(fit: EllipseFit, depths, mode, alpha, dense_depth=False):
     depth_term = 0.0
     if len(depths) >= 2:
         depth_term = fit.perimeter_mm * _robust_sigma(depths) / float(np.median(depths)) / math.sqrt(len(depths))
     cov = UNC.coverage_penalty_mm * max(0.0, (CAP.target_coverage_deg - fit.coverage_deg) / CAP.target_coverage_deg)
     model = UNC.circular_model_penalty_mm if fit.model == "CIRCLE" else 0.0
     card = UNC.card_mode_penalty_mm if mode == "CARD" else 0.0
-    return abs(alpha) * math.sqrt(fit.perimeter_sigma_mm ** 2 + depth_term ** 2 + cov ** 2 + model ** 2 + card ** 2)
+    dense = UNC.dense_depth_penalty_mm if dense_depth else 0.0
+    return abs(alpha) * math.sqrt(fit.perimeter_sigma_mm ** 2 + depth_term ** 2 + cov ** 2 + model ** 2 + card ** 2 + dense ** 2)
 
 
 def run_pipeline(keyframes, mode="ARCORE", alpha=None, beta=None):

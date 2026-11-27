@@ -226,7 +226,7 @@
     <string name="voice_lang_ar">arabe</string>
     <string name="voice_lang_fr">français</string>
     <!-- Field diagnostic panel (test builds only, team use): not translated. -->
-    <string name="diag_title" translatable="false">Diagnostic (version de test) · %1$d img/s — toucher pour replier</string>
+    <string name="diag_title" translatable="false">Diagnostic (version de test) — analyse : %1$d/s — toucher pour replier</string>
     <string name="diag_models_error" translatable="false">Modèles MediaPipe non chargés : le bras ne peut pas être détecté</string>
     <string name="diag_tracking" translatable="false">Suivi ARCore (bouger doucement le téléphone)</string>
     <string name="diag_light" translatable="false">Lumière Y = %1$s (entre %2$s et %3$s)</string>

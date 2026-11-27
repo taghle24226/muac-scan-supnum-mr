@@ -138,4 +138,31 @@ class LiveCaptureTest {
         a.reset()
         assertEquals(GuidanceMessage.HOLD_STILL, a.offer(GuidanceMessage.HOLD_STILL, 8001))
     }
+
+    @Test
+    fun `phone held still - smoothed depth gives the distance and diagnostics`() {
+        val sparse = DepthMap(160, 120, IntArray(160 * 120) { 0 }, IntArray(160 * 120) { 0 }, IntArray(160 * 120) { 600 })
+        val e = LiveFrameEvaluator(cfg, MeasurementMode.ARCORE).evaluate(obs(d = sparse))
+        assertEquals(600.0, e.zSurfaceMm!!, 1e-9)
+        assertTrue(e.diag.depthReliablePixels!! >= cfg.depth.minReliablePixels)
+        assertEquals(GuidanceMessage.PERFECT, QualityChecker(cfg).evaluate(e.input, MeasurementMode.ARCORE).message)
+        // Without the smoothed depth the same frame would block on NO_DEPTH.
+        val rawOnly = DepthMap(160, 120, IntArray(160 * 120) { 0 }, IntArray(160 * 120) { 0 })
+        val blocked = LiveFrameEvaluator(cfg, MeasurementMode.ARCORE).evaluate(obs(d = rawOnly))
+        assertEquals(GuidanceMessage.NO_DEPTH, QualityChecker(cfg).evaluate(blocked.input, MeasurementMode.ARCORE).message)
+        assertEquals(0, blocked.diag.depthReliablePixels)
+    }
+
+    @Test
+    fun `arm diagnostics name the rejection reason`() {
+        val noPerson = LiveFrameEvaluator(cfg, MeasurementMode.ARCORE).evaluate(obs(shoulder = null, elbow = null))
+        assertEquals(ArmIssue.NO_PERSON, noPerson.diag.armIssue)
+        val short = LiveFrameEvaluator(cfg, MeasurementMode.ARCORE).evaluate(obs(elbow = Point2(320.0, 160.0)))
+        assertEquals(ArmIssue.TOO_SHORT, short.diag.armIssue)
+        val low = FrameObservation(true, identity, intr, Landmark(Point2(320.0, 140.0), 0.2), Landmark(Point2(320.0, 340.0), 0.9), depth { 600 }, null, sharpLuma, 0.0)
+        val lowE = LiveFrameEvaluator(cfg, MeasurementMode.ARCORE).evaluate(low)
+        assertEquals(ArmIssue.LOW_VISIBILITY, lowE.diag.armIssue)
+        assertEquals(0.2, lowE.diag.shoulderVisibility!!, 1e-9)
+        assertEquals(null, LiveFrameEvaluator(cfg, MeasurementMode.ARCORE).evaluate(obs()).diag.armIssue)
+    }
 }

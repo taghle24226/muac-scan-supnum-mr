@@ -226,3 +226,12 @@ Mesures prises (dans les deux variantes) :
 - **Voix hors ligne en priorité** : parmi les voix installées, celles qui ne demandent pas Internet ; le texte envoyé au moteur est un message générique, jamais une donnée de l'enfant.
 - Attributs audio `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE` / `CONTENT_TYPE_SPEECH` ; débit 0,9 (écoute en extérieur, personnes non francophones natives).
 - Consignes : chacune lue une fois en entier (attente de la fin réelle du message, au plus 12 s), puis défilement silencieux ; « Écouter » pour relire.
+
+## 2026-11-27 — Capture sur enfant : profondeur, modèle de pose, tolérance
+
+Retour terrain : sur le bras d'un enfant, la capture automatique ne démarrait jamais. Corrections faites sans données de terrain (aucun journal disponible) ; à vérifier avec le panneau Diagnostic / `MuacDiag`.
+
+- **Profondeur ARCore `AUTOMATIC` au lieu de `RAW_DEPTH_ONLY`** (écart à la spec §5.4). La profondeur brute n'a de pixels confiants que là où le téléphone a bougé ; quand l'agent tient le téléphone immobile (ce que le guidage demande) sur un bras fin, il reste rarement 30 pixels de confiance ≥ 200 autour de M → « Bougez doucement le téléphone » sans fin. La profondeur brute reste prioritaire ; si elle est trop éparse dans la zone, la **profondeur lissée** d'ARCore (même résolution, dense) est utilisée (`DepthSampler`, drapeau `dense`). Dans ce cas l'incertitude reçoit un terme `denseDepthPenaltyMm` = 1,5 mm (initial, à calibrer). Le mode recherche enregistre toujours la profondeur brute seule.
+- **MediaPipe Pose `full` au lieu de `lite`** (écart à la spec §4) : plus fiable pour une personne vue de près ou partiellement (enfant sur les genoux). 9,4 Mo au lieu de 5,8 Mo. Exécution sur le **GPU** du téléphone si possible, sinon CPU (repli automatique ; vérifié sur l'émulateur : GPU).
+- **Seuils de détection MediaPipe 0,3** (défaut 0,5) et **visibilité minimale épaule/coude 0,5** (au lieu de 0,6) : un petit enfant obtient des scores plus bas. Sans risque pour la mesure : la largeur vient de MobileSAM et de la profondeur, et les contrôles finaux (résidu de l'ellipse, incertitude, refus) sont inchangés. Valeurs initiales, à ajuster avec les relevés `MuacDiag`.
+- **Une image non verte tolérée** pendant la demi-seconde d'attente avant capture (`greenGraceFrames` = 1) : un enfant bouge, un détecteur rate une image. La capture ne démarre que sur une image verte et ne garde que des images entièrement vertes.

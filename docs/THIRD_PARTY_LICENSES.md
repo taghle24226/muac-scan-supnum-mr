@@ -32,7 +32,7 @@ Audit automatique : `research/scripts/license_audit.py` (voir son en-tête). Der
 
 | Modèle | Licence | Statut |
 | --- | --- | --- |
-| MediaPipe `pose_landmarker_lite.task` | Apache 2.0 | ✅ |
+| MediaPipe `pose_landmarker_full.task` | Apache 2.0 | ✅ |
 | MediaPipe `selfie_multiclass_256x256.tflite` | Apache 2.0 | ✅ |
 | MobileSAM (`mobile_sam.pt` → ONNX, poids float16) | Apache 2.0 (licence du dépôt vérifiée) | ✅ |
 

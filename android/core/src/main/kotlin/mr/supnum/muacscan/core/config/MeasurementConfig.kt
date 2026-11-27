@@ -25,8 +25,11 @@ data class MeasurementConfig(
 ) {
     /** MediaPipe landmark acceptance (§5.1). */
     data class Landmarks(
-        /** Minimum MediaPipe visibility for shoulder and elbow. */
-        val minVisibility: Double = 0.6,
+        /**
+         * Minimum MediaPipe visibility for shoulder and elbow. 0.5 (was 0.6): children seen close up
+         * get lower scores; the arm is then delimited by MobileSAM, and later checks stay strict.
+         */
+        val minVisibility: Double = 0.5,
         /** Minimum |E - S| as a fraction of image height. */
         val minArmLengthFractionOfHeight: Double = 0.15,
         /** Position of the mid-arm point along S→E (0.5 = midpoint). */
@@ -115,6 +118,8 @@ data class MeasurementConfig(
     data class Capture(
         /** All checks must stay green for this long before capture starts. */
         val greenHoldMs: Long = 500,
+        /** Non-green frames tolerated during the hold before capture (field: children move). */
+        val greenGraceFrames: Int = 1,
         /** Maximum capture duration. */
         val maxCaptureMs: Long = 3000,
         val minKeyframes: Int = 8,
@@ -166,6 +171,8 @@ data class MeasurementConfig(
         val coveragePenaltyMm: Double = 3.0,
         /** Extra uncertainty for card mode (out-of-plane marker). */
         val cardModePenaltyMm: Double = 1.5,
+        /** Extra uncertainty when the scale comes from ARCore's smoothed depth (initial, to calibrate). */
+        val denseDepthPenaltyMm: Double = 1.5,
     )
 
     /** WHO MUAC thresholds for children 6–59 months (§2.3). */
@@ -226,10 +233,13 @@ data class MeasurementConfig(
         val cardDownsample: Int = 2,
         /** Sizes the sleeve band only when no scale is known yet (upper-arm length order of magnitude). */
         val assumedUpperArmMm: Double = 200.0,
-        /** MediaPipe pose detection thresholds. */
-        val minPoseDetectionConfidence: Double = 0.5,
-        val minPosePresenceConfidence: Double = 0.5,
-        val minPoseTrackingConfidence: Double = 0.5,
+        /**
+         * MediaPipe pose detection thresholds. 0.3 (MediaPipe default 0.5): a small child, partly in
+         * the frame or on a parent's lap, must still be found. To tune with the MuacDiag values.
+         */
+        val minPoseDetectionConfidence: Double = 0.3,
+        val minPosePresenceConfidence: Double = 0.3,
+        val minPoseTrackingConfidence: Double = 0.3,
     )
 
     /** Phase 1 "test objet" mode (T1.3). */

@@ -186,6 +186,8 @@ Les trois notebooks s'exécutent de bout en bout en local ; sans données réell
 - Retour terrain : sur un Samsung (modèle non noté), la capture automatique ne démarre jamais sur le bras d'un enfant. Message affiché et journaux non disponibles : cause non identifiée.
 - Ajouté : **panneau Diagnostic** sur l'écran de capture (versions de test) et ligne `MuacDiag` par seconde dans les journaux (`adb logcat -s MuacDiag`), avec chaque condition, sa valeur et son seuil ; signalement si les modèles MediaPipe ne se chargent pas. Procédure dans TEST_PROCEDURES (« Diagnostic »). Aucun seuil modifié : ils seront ajustés à partir des valeurs relevées (§0 règle 5).
 - Causes suspectées à vérifier : MediaPipe Pose (modèle entraîné surtout sur des adultes, besoin de voir le haut du corps) ; pixels de profondeur fiables (≥ 30 à confiance ≥ 200) sur un bras fin ; netteté (> 100) sur une peau lisse.
+- **Corrections (2026-11-27, détail dans DECISIONS)** : profondeur ARCore AUTOMATIC avec repli sur la profondeur lissée quand la brute est trop éparse (cause la plus probable du blocage, téléphone tenu immobile) ; MediaPipe Pose `full` sur GPU ; seuils de détection assouplis pour les enfants ; une image ratée tolérée avant capture. Tests : core (nouveaux tests de repli profondeur, diagnostic, tolérance), Python 19/19, config Python = Kotlin (47 valeurs), instrumentés 17/17 offline et 16/16 sync, lint 0/0, APK release 75,5 Mo.
+- **Non vérifié sur téléphone** : ces corrections n'ont pas pu être essayées sur un vrai bras (l'émulateur n'a pas ARCore). Prochain essai : panneau Diagnostic, téléphone branché (`adb logcat -s MuacDiag`).
 
 ## Limites connues
 

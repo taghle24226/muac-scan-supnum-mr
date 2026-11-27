@@ -69,10 +69,10 @@ from muac.config import DEFAULT, LEFT_ELBOW, LEFT_SHOULDER, LEFT_WRIST
 
 MODELS = RESEARCH / "models"
 MODELS.mkdir(exist_ok=True)
-POSE_MODEL = MODELS / "pose_landmarker_lite.task"
+POSE_MODEL = MODELS / "pose_landmarker_full.task"
 SAM_WEIGHTS = MODELS / "mobile_sam.pt"
 URLS = {
-    POSE_MODEL: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task",
+    POSE_MODEL: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task",
     SAM_WEIGHTS: "https://raw.githubusercontent.com/ChaoningZhang/MobileSAM/master/weights/mobile_sam.pt",
 }
 for path, url in URLS.items():

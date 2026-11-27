@@ -56,7 +56,7 @@ class KeyframeMeasurer(private val config: MeasurementConfig = MeasurementConfig
             z = sample?.medianMm
             reliable = sample?.reliablePixels ?: 0
             if (z == null) return null to KeyframeDiagnostics(null, 0, null, 0, null)
-            scale = ScaleSource.Depth(z, f, reliable)
+            scale = ScaleSource.Depth(z, f, reliable, sample.dense)
             pxPerMm = f / z
         }
         val w = widths.measure(mask, arm.mid, arm.axis, arm.normal, config.geometry.scanHalfSpreadMm * pxPerMm)

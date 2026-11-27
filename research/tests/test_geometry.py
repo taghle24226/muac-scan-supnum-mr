@@ -37,7 +37,7 @@ def test_outside_returns_none():
 def test_arm_frame():
     f = geometry.arm_frame((100, 100), 0.9, (100, 300), 0.95, 1000)
     assert np.allclose(f.mid, (100, 200))
-    assert geometry.arm_frame((0, 0), 0.5, (0, 500), 0.9, 1000) == "low_visibility"
+    assert geometry.arm_frame((0, 0), 0.45, (0, 500), 0.9, 1000) == "low_visibility"
     assert geometry.arm_frame((0, 0), 0.9, (0, 149), 0.9, 1000) == "arm_too_short"
 
 

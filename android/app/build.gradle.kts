@@ -151,8 +151,8 @@ dependencies {
 // ---------------------------------------------------------------------------------------------
 val modelsDir = layout.projectDirectory.dir("src/main/assets/models")
 val downloadableModels = mapOf(
-    "pose_landmarker_lite.task" to
-        "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task",
+    "pose_landmarker_full.task" to
+        "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task",
     "selfie_multiclass_256x256.tflite" to
         "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite",
 )

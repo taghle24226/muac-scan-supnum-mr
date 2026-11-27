@@ -41,11 +41,19 @@ class CaptureStateMachineTest {
         assertEquals(CaptureState.Searching(GuidanceMessage.SHOW_LEFT_ARM), sm.onFrame(noArm, 10, null) { 0 })
         assertEquals(CaptureState.Adjusting(GuidanceMessage.MOVE_CLOSER, setOf(QualityCheck.DISTANCE)), sm.onFrame(tooFar, 20, null) { 0 })
         assertEquals(CaptureState.Ready(30), sm.onFrame(green, 30, 0.0) { 0 })
-        // A single bad frame resets the green timer.
-        sm.onFrame(blurry, 300, 0.0) { 0 }
+        // One bad frame is tolerated (greenGraceFrames = 1): the hold goes on…
+        assertEquals(CaptureState.Ready(30, misses = 1), sm.onFrame(blurry, 300, 0.0) { 0 })
+        // …a second one resets the green timer.
+        sm.onFrame(blurry, 350, 0.0) { 0 }
+        assertInstanceOf(CaptureState.Adjusting::class.java, sm.state)
         assertEquals(CaptureState.Ready(400), sm.onFrame(green, 400, 0.0) { 0 })
         assertInstanceOf(CaptureState.Ready::class.java, sm.onFrame(green, 899, 0.0) { 0 })
         assertInstanceOf(CaptureState.Capturing::class.java, sm.onFrame(green, 900, 0.0) { 0 })
+        // Capture never starts on a non-green frame, even after the hold time.
+        val sm2 = CaptureStateMachine<Int>(cfg)
+        sm2.onFrame(green, 0, 0.0) { 0 }
+        assertInstanceOf(CaptureState.Ready::class.java, sm2.onFrame(blurry, 600, 0.0) { 0 })
+        assertInstanceOf(CaptureState.Capturing::class.java, sm2.onFrame(green, 700, 0.0) { 0 })
     }
 
     @Test

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 
 @dataclass(frozen=True)
 class Landmarks:
-    min_visibility: float = 0.6
+    min_visibility: float = 0.5
     min_arm_length_fraction_of_height: float = 0.15
     mid_arm_fraction: float = 0.5
     positive_prompt_fractions: tuple = (0.3, 0.5, 0.7)
@@ -89,6 +89,7 @@ class Uncertainty:
     circular_model_penalty_mm: float = 4.0
     coverage_penalty_mm: float = 3.0
     card_mode_penalty_mm: float = 1.5
+    dense_depth_penalty_mm: float = 1.5
 
 
 @dataclass(frozen=True)
