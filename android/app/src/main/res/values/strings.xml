@@ -239,4 +239,12 @@
     <string name="diag_card" translatable="false">Carte ArUco détectée</string>
     <string name="diag_angle" translatable="false">Angle %1$s° (maximum %2$s°)</string>
     <string name="diag_blur" translatable="false">Netteté %1$s (minimum %2$s)</string>
+    <string name="guide_place_arm">Placez le bras gauche ici</string>
+    <string name="guide_ok">Bras bien placé ✓</string>
+    <string name="guide_center">Amenez le bras dans le cadre</string>
+    <string name="guide_vertical">Bras le long du corps</string>
+    <string name="guide_shoulder">Épaule</string>
+    <string name="guide_mid">Milieu (MUAC)</string>
+    <string name="guide_elbow">Coude</string>
+    <string name="guide_card">Carte</string>
 </resources>

@@ -233,6 +233,12 @@ data class MeasurementConfig(
         val cardDownsample: Int = 2,
         /** Sizes the sleeve band only when no scale is known yet (upper-arm length order of magnitude). */
         val assumedUpperArmMm: Double = 200.0,
+        /** On-screen arm guide: child upper-arm length (mm) used to size the target zone. UI only. */
+        val guideUpperArmMm: Double = 150.0,
+        /** Arm guide: mid-arm within ± this fraction of the zone length of its centre = well placed. */
+        val guideCenterToleranceFraction: Double = 0.25,
+        /** Arm guide: above this angle from the screen vertical the arm is not "along the body". */
+        val guideMaxTiltDeg: Double = 25.0,
         /**
          * MediaPipe pose detection thresholds. 0.3 (MediaPipe default 0.5): a small child, partly in
          * the frame or on a parent's lap, must still be found. To tune with the MuacDiag values.

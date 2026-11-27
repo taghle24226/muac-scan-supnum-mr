@@ -1,5 +1,10 @@
 package mr.supnum.muacscan.ui.capture
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.text.drawText
+import mr.supnum.muacscan.core.capture.TargetZone
+import mr.supnum.muacscan.core.capture.ArmPlacement
+import mr.supnum.muacscan.core.capture.ArmTargetGuide
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
 import mr.supnum.muacscan.core.quality.QualityCheck
@@ -143,6 +148,9 @@ private fun frameColor(state: CaptureState): Color = when (state) {
 private fun CaptureOverlay(ui: CaptureUi, onRestart: () -> Unit, onBack: () -> Unit) {
     val color = frameColor(ui.state)
     Box(Modifier.fillMaxSize().border(10.dp, color)) {
+        val searching = ui.state is CaptureState.NotTracking || ui.state is CaptureState.Searching ||
+            ui.state is CaptureState.Adjusting || ui.state is CaptureState.Ready
+        if (searching) ui.target?.let { ArmTarget(it, ui.overlay, ui.mode) }
         ui.overlay?.let { ArmLines(it, color) }
         Column(Modifier.fillMaxWidth().safeDrawingPadding().padding(12.dp)) {
             if (ui.mode == MeasurementMode.CARD) {
@@ -265,6 +273,89 @@ internal fun DiagnosticPanel(ui: CaptureUi) {
         Text(stringResource(R.string.diag_title, ui.analysisFps.toInt()), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         if (open) rows.forEach { (ok, text) ->
             Text((if (ok) "✓ " else "✗ ") + text, color = if (ok) Color(0xFF8BE28F) else Color(0xFFFF8A80), fontSize = 15.sp)
+        }
+    }
+}
+
+/**
+ * Where to place the arm: dashed zone sized for a child's upper arm at ~60 cm, with the shoulder,
+ * mid-arm (MUAC) and elbow marks; green when the detected arm is in place, otherwise a dashed
+ * line leads from the detected mid-arm to the zone. Card mode: a square shows where the card goes.
+ */
+@Composable
+internal fun ArmTarget(zone: TargetZone, overlay: ArmOverlay?, mode: MeasurementMode) {
+    val config = remember { MeasurementConfig() }
+    val placement = ArmTargetGuide.placement(zone, overlay?.shoulder, overlay?.elbow, config)
+    val label = stringResource(
+        when (placement) {
+            ArmPlacement.NONE -> R.string.guide_place_arm
+            ArmPlacement.OK -> R.string.guide_ok
+            ArmPlacement.OFF_CENTER -> R.string.guide_center
+            ArmPlacement.TILTED -> R.string.guide_vertical
+        },
+    )
+    val shoulderText = stringResource(R.string.guide_shoulder)
+    val midText = stringResource(R.string.guide_mid)
+    val elbowText = stringResource(R.string.guide_elbow)
+    val cardText = stringResource(R.string.guide_card)
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "guide").animateFloat(
+        0.35f, 0.8f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900), androidx.compose.animation.core.RepeatMode.Reverse),
+        label = "pulse",
+    )
+    val ok = placement == ArmPlacement.OK
+    val lineColor = if (ok) Color(0xFF66BB6A) else Color.White
+    Canvas(Modifier.fillMaxSize()) {
+        val c = Offset(zone.center.x.toFloat(), zone.center.y.toFloat())
+        val half = (zone.lengthPx / 2).toFloat()
+        val w = zone.widthPx.toFloat()
+        val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(28f, 18f))
+        val topLeft = Offset(c.x - w / 2, c.y - half - w / 4)
+        val size = androidx.compose.ui.geometry.Size(w, 2 * half + w / 2)
+        val radius = androidx.compose.ui.geometry.CornerRadius(w / 2, w / 2)
+        drawRoundRect(lineColor.copy(alpha = if (ok) 0.28f else 0.12f), topLeft, size, radius)
+        drawRoundRect(lineColor.copy(alpha = if (ok) 1f else pulse), topLeft, size, radius, style = Stroke(7f, pathEffect = dash))
+        // Shoulder (top), elbow (bottom), mid-arm tick where the MUAC is measured.
+        val s = Offset(c.x, c.y - half); val e = Offset(c.x, c.y + half)
+        drawCircle(Color(0xFFFF9800), 14f, s); drawCircle(Color.White, 14f, s, style = Stroke(3f))
+        drawCircle(Color(0xFFE040FB), 14f, e); drawCircle(Color.White, 14f, e, style = Stroke(3f))
+        drawLine(Color.White, Offset(c.x - w * 0.7f, c.y), Offset(c.x + w * 0.7f, c.y), strokeWidth = 6f)
+        // Detected arm away from the zone: dashed line + arrow head towards the zone centre.
+        if (placement == ArmPlacement.OFF_CENTER && overlay != null) {
+            val m = Offset(overlay.mid.x.toFloat(), overlay.mid.y.toFloat())
+            drawLine(Color(0xFFFFEB3B), m, c, strokeWidth = 8f, pathEffect = dash)
+            val d = c - m
+            val l = kotlin.math.hypot(d.x, d.y).coerceAtLeast(1f)
+            val u = Offset(d.x / l, d.y / l); val n = Offset(-u.y, u.x)
+            val head = androidx.compose.ui.graphics.Path().apply {
+                moveTo(c.x, c.y)
+                lineTo(c.x - u.x * 42f + n.x * 24f, c.y - u.y * 42f + n.y * 24f)
+                lineTo(c.x - u.x * 42f - n.x * 24f, c.y - u.y * 42f - n.y * 24f)
+                close()
+            }
+            drawPath(head, Color(0xFFFFEB3B))
+        }
+        fun tag(text: String, at: Offset, bg: Color = Color(0xCC000000), size: Int = 15, centered: Boolean = false) {
+            val layout = measurer.measure(text, androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = size.sp, fontWeight = FontWeight.Bold))
+            val pad = 10f
+            val x0 = if (centered) at.x - layout.size.width / 2f - pad else at.x
+            val x = x0.coerceIn(8f, this.size.width - layout.size.width - 2 * pad - 8f)
+            val y = at.y - layout.size.height / 2f - pad
+            drawRoundRect(bg, Offset(x, y), androidx.compose.ui.geometry.Size(layout.size.width + 2 * pad, layout.size.height + 2 * pad), androidx.compose.ui.geometry.CornerRadius(14f, 14f))
+            drawText(layout, topLeft = Offset(x + pad, y + pad))
+        }
+        val side = c.x + w * 0.7f + 16f
+        tag(shoulderText, Offset(side, s.y))
+        tag(midText, Offset(side, c.y))
+        tag(elbowText, Offset(side, e.y))
+        tag(label, Offset(c.x, topLeft.y - 60f), if (ok) Color(0xE62E7D32) else Color(0xE6000000), 18, centered = true)
+        if (mode == MeasurementMode.CARD) {
+            // ArUco card (50 mm) beside the arm, same scale as the zone.
+            val card = (zone.lengthPx * config.card.markerSideMm / config.guidance.guideUpperArmMm).toFloat()
+            val cardTopLeft = Offset(c.x - w / 2 - 24f - card, c.y - card / 2)
+            drawRect(Color.White.copy(alpha = pulse), cardTopLeft, androidx.compose.ui.geometry.Size(card, card), style = Stroke(6f, pathEffect = dash))
+            tag(cardText, Offset(cardTopLeft.x, cardTopLeft.y - 34f))
         }
     }
 }

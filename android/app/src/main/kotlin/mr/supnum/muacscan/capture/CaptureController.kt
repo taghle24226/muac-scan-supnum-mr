@@ -16,6 +16,8 @@ import mr.supnum.muacscan.core.capture.FrameEvaluation
 import mr.supnum.muacscan.core.capture.FrameObservation
 import mr.supnum.muacscan.core.capture.GuidanceAnnouncer
 import mr.supnum.muacscan.core.capture.LiveFrameEvaluator
+import mr.supnum.muacscan.core.capture.ArmTargetGuide
+import mr.supnum.muacscan.core.capture.TargetZone
 import mr.supnum.muacscan.core.config.MeasurementConfig
 import mr.supnum.muacscan.core.geometry.ArmFrameResult
 import mr.supnum.muacscan.core.geometry.ArmGeometry
@@ -65,6 +67,8 @@ data class CaptureUi(
     val diag: FrameDiagnostics? = null,
     /** MediaPipe models failed to load: the arm can never be detected. */
     val visionError: Boolean = false,
+    /** Where the arm should appear on screen (view pixels), computed once from the camera. */
+    val target: TargetZone? = null,
 )
 
 /**
@@ -129,6 +133,7 @@ class CaptureController(
     /** GL thread. */
     fun onGlFrame(frame: Frame, viewWidth: Int, viewHeight: Int) {
         if (closed.get()) return
+        if (_ui.value.target == null && viewWidth > 0) computeTarget(frame)
         latestArm?.let { (s, e, m) ->
             val v = ArFrameData.imageToView(frame, listOf(s, e, m))
             _ui.update { it.copy(overlay = ArmOverlay(v[0], v[1], v[2])) }
@@ -152,6 +157,20 @@ class CaptureController(
         }
     }
 
+    /** Target zone: image centre and one expected arm length along each image axis, mapped to the screen. */
+    private fun computeTarget(frame: Frame) {
+        try {
+            val intr = ArFrameData.intrinsics(frame.camera)
+            val len = ArmTargetGuide.armLengthInImagePx(intr, config)
+            val c = Point2(intr.width / 2.0, intr.height / 2.0)
+            val v = ArFrameData.imageToView(frame, listOf(c, Point2(c.x + len, c.y), Point2(c.x, c.y + len)))
+            val zone = ArmTargetGuide.zone(v[0], v[1], v[2], config)
+            if (zone.lengthPx > 0) _ui.update { it.copy(target = zone) }
+        } catch (e: Exception) {
+            Log.w(TAG, "arm target zone not available yet", e)
+        }
+    }
+
     /** "Recommencer" (T4.7). */
     fun restart() {
         resetRequested = true
@@ -164,7 +183,7 @@ class CaptureController(
             announcer.reset()
             lastSleeve = null
             latestArm = null
-            _ui.value = CaptureUi(mode)
+            _ui.value = CaptureUi(mode, target = _ui.value.target)
         }
         val before = session.state
         if (before is CaptureState.Processing || before is CaptureState.Done || before is CaptureState.Failed) return

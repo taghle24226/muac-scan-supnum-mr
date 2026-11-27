@@ -89,6 +89,8 @@ La version de test (offlineDebug) affiche en bas de l'écran de capture un **pan
 
 ## TP-T4 — Capture guidée (adulte volontaire, bras gauche découvert)
 
+**Guide de placement** : avant la capture, une zone en pointillés montre où placer le bras (épaule en haut, coude en bas, trait au milieu = endroit du MUAC). Vérifier qu'elle devient verte (« Bras bien placé ✓ ») quand le bras est dedans, qu'une flèche jaune apparaît quand le bras est décalé, et noter si sa taille paraît adaptée à un bras d'enfant à 60 cm.
+
 Menu → « 📷 Capture guidée (phase 4) ». Sur un téléphone sans Depth API, l'écran passe tout seul en mode carte. « 🔲 … mode carte » force le mode carte (carte ArUco imprimée posée contre le bras).
 
 1. **Messages, dans l'ordre de priorité** (§2.2) — provoquer chaque situation et noter le message affiché ET entendu :

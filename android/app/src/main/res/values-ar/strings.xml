@@ -215,4 +215,12 @@
     <string name="voice_install">تثبيت الصوت</string>
     <string name="voice_lang_ar">العربية</string>
     <string name="voice_lang_fr">الفرنسية</string>
+    <string name="guide_place_arm">ضع الذراع اليسرى هنا</string>
+    <string name="guide_ok">الذراع في المكان الصحيح ✓</string>
+    <string name="guide_center">أدخل الذراع في الإطار</string>
+    <string name="guide_vertical">الذراع على طول الجسم</string>
+    <string name="guide_shoulder">الكتف</string>
+    <string name="guide_mid">منتصف الذراع (MUAC)</string>
+    <string name="guide_elbow">المرفق</string>
+    <string name="guide_card">البطاقة</string>
 </resources>

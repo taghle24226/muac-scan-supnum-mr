@@ -1,5 +1,14 @@
 package mr.supnum.muacscan
 
+import org.junit.Assert.assertTrue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
 import android.view.View
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -149,5 +158,37 @@ class UiTest {
         compose.onNodeWithText("épaule 0.42", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Lumière Y = 120", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Netteté 250", substring = true).assertIsDisplayed()
+    }
+
+    /** Arm placement guide renders (no ARCore needed): empty zone, arm off centre in card mode, arm in place. */
+    @Test
+    fun armTargetGuideRenders() {
+        val zone = mr.supnum.muacscan.core.capture.TargetZone(mr.supnum.muacscan.core.model.Point2(540.0, 1150.0), 420.0, 168.0)
+        val cases = listOf(
+            "guide_empty" to (null to MeasurementMode.ARCORE),
+            "guide_offcenter_card" to (mr.supnum.muacscan.capture.ArmOverlay(
+                mr.supnum.muacscan.core.model.Point2(850.0, 600.0), mr.supnum.muacscan.core.model.Point2(860.0, 1000.0),
+                mr.supnum.muacscan.core.model.Point2(855.0, 800.0)) to MeasurementMode.CARD),
+            "guide_ok" to (mr.supnum.muacscan.capture.ArmOverlay(
+                mr.supnum.muacscan.core.model.Point2(545.0, 950.0), mr.supnum.muacscan.core.model.Point2(550.0, 1350.0),
+                mr.supnum.muacscan.core.model.Point2(547.0, 1150.0)) to MeasurementMode.ARCORE),
+        )
+        var case by androidx.compose.runtime.mutableStateOf(cases[0].second)
+        compose.setContent {
+            MuacScanTheme {
+                androidx.compose.foundation.layout.Box(
+                    androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF5A5148))
+                        .testTag("guide"),
+                ) { mr.supnum.muacscan.ui.capture.ArmTarget(zone, case.first, case.second) }
+            }
+        }
+        val dir = ApplicationProvider.getApplicationContext<android.content.Context>().getExternalFilesDir(null)!!
+        cases.forEach { (name, c) ->
+            case = c
+            compose.waitForIdle()
+            val bmp = compose.onNodeWithTag("guide").captureToImage().asAndroidBitmap()
+            java.io.File(dir, "$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            assertTrue(bmp.width > 0)
+        }
     }
 }
