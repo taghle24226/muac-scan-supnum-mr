@@ -14,6 +14,9 @@ object GuidanceTexts {
         GuidanceMessage.MORE_LIGHT -> R.string.guidance_more_light
         GuidanceMessage.GO_TO_SHADE -> R.string.guidance_go_to_shade
         GuidanceMessage.SHOW_LEFT_ARM -> R.string.guidance_show_left_arm
+        GuidanceMessage.WRONG_ARM -> R.string.guidance_wrong_arm
+        GuidanceMessage.SHOW_ELBOW -> R.string.guidance_show_elbow
+        GuidanceMessage.SHOW_SHOULDER -> R.string.guidance_show_shoulder
         GuidanceMessage.UNCOVER_ARM -> R.string.guidance_uncover_arm
         GuidanceMessage.NO_DEPTH -> R.string.guidance_no_depth
         GuidanceMessage.SHOW_CARD -> R.string.guidance_show_card
@@ -30,7 +33,7 @@ object GuidanceTexts {
         GuidanceMessage.NOT_TRACKING, GuidanceMessage.NO_DEPTH -> R.drawable.pict_tracking
         GuidanceMessage.MORE_LIGHT -> R.drawable.pict_light
         GuidanceMessage.GO_TO_SHADE -> R.drawable.pict_shade
-        GuidanceMessage.SHOW_LEFT_ARM -> R.drawable.pict_show_arm
+        GuidanceMessage.SHOW_LEFT_ARM, GuidanceMessage.WRONG_ARM, GuidanceMessage.SHOW_ELBOW, GuidanceMessage.SHOW_SHOULDER -> R.drawable.pict_show_arm
         GuidanceMessage.UNCOVER_ARM -> R.drawable.pict_arm_uncovered
         GuidanceMessage.SHOW_CARD -> R.drawable.pict_card
         GuidanceMessage.MOVE_CLOSER, GuidanceMessage.MOVE_BACK -> R.drawable.pict_distance

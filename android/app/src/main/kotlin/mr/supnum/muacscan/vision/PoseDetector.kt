@@ -14,7 +14,14 @@ import mr.supnum.muacscan.core.model.Landmark
 import mr.supnum.muacscan.core.model.Point2
 
 /** Left shoulder, elbow and wrist of the child (MediaPipe indices 11, 13, 15), in pixels of the analysed bitmap. */
-data class ArmLandmarks(val shoulder: Landmark, val elbow: Landmark, val wrist: Landmark)
+data class ArmLandmarks(
+    val shoulder: Landmark,
+    val elbow: Landmark,
+    val wrist: Landmark,
+    /** Right shoulder and elbow (12, 14): only used to tell the agent that the wrong arm is shown. */
+    val rightShoulder: Landmark? = null,
+    val rightElbow: Landmark? = null,
+)
 
 /**
  * MediaPipe Pose Landmarker (T3.2). LIVE_STREAM for guidance (results arrive on [onResult]),
@@ -43,6 +50,8 @@ class PoseDetector private constructor(
         const val LEFT_SHOULDER = 11
         const val LEFT_ELBOW = 13
         const val LEFT_WRIST = 15
+        const val RIGHT_SHOULDER = 12
+        const val RIGHT_ELBOW = 14
 
         fun live(context: Context, config: MeasurementConfig.Guidance, onResult: (ArmLandmarks?, Long) -> Unit, onError: (RuntimeException) -> Unit): PoseDetector {
             val opts = baseOptions(config)
@@ -82,7 +91,7 @@ class PoseDetector private constructor(
         private fun extract(result: PoseLandmarkerResult, width: Int, height: Int): ArmLandmarks? {
             val pose = result.landmarks().firstOrNull() ?: return null
             fun lm(i: Int) = pose[i].let { Landmark(Point2(it.x() * width.toDouble(), it.y() * height.toDouble()), it.visibility().orElse(0f).toDouble()) }
-            return ArmLandmarks(lm(LEFT_SHOULDER), lm(LEFT_ELBOW), lm(LEFT_WRIST))
+            return ArmLandmarks(lm(LEFT_SHOULDER), lm(LEFT_ELBOW), lm(LEFT_WRIST), lm(RIGHT_SHOULDER), lm(RIGHT_ELBOW))
         }
     }
 }

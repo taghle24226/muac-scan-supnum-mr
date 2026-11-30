@@ -191,6 +191,8 @@ class CaptureController(
         var shoulder: Landmark? = null
         var elbow: Landmark? = null
         var wrist: Landmark? = null
+        var rightShoulder: Landmark? = null
+        var rightElbow: Landmark? = null
         var uprightArm: ArmLandmarks? = null
         var bitmap: Bitmap? = null
         var cardMmPerPx: Double? = null
@@ -207,6 +209,8 @@ class CaptureController(
                     shoulder = ci.toSource(it.shoulder, snap.imageWidth, snap.imageHeight)
                     elbow = ci.toSource(it.elbow, snap.imageWidth, snap.imageHeight)
                     wrist = ci.toSource(it.wrist, snap.imageWidth, snap.imageHeight)
+                    rightShoulder = it.rightShoulder?.let { l -> ci.toSource(l, snap.imageWidth, snap.imageHeight) }
+                    rightElbow = it.rightElbow?.let { l -> ci.toSource(l, snap.imageWidth, snap.imageHeight) }
                 }
             }
         }
@@ -214,7 +218,7 @@ class CaptureController(
             cardMmPerPx = detectCard(luma, snap.imageWidth, snap.imageHeight)
         }
         var evaluation = evaluator.evaluate(
-            FrameObservation(snap.tracking, snap.pose, snap.intrinsics, shoulder, elbow, snap.depth, cardMmPerPx, luma, lastSleeve),
+            FrameObservation(snap.tracking, snap.pose, snap.intrinsics, shoulder, elbow, snap.depth, cardMmPerPx, luma, lastSleeve, rightShoulder, rightElbow),
         )
         // Sleeve segmenter (slower) on one frame out of N, with this frame's scale.
         val ua = uprightArm

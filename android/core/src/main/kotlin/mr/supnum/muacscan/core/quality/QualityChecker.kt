@@ -1,5 +1,6 @@
 package mr.supnum.muacscan.core.quality
 
+import mr.supnum.muacscan.core.capture.ArmIssue
 import mr.supnum.muacscan.core.config.MeasurementConfig
 import mr.supnum.muacscan.core.model.MeasurementMode
 import mr.supnum.muacscan.core.model.QualityFlags
@@ -13,6 +14,12 @@ enum class GuidanceMessage {
     MORE_LIGHT,
     GO_TO_SHADE,
     SHOW_LEFT_ARM,
+    /** The right arm is in view, not the left one. */
+    WRONG_ARM,
+    /** Left elbow hidden or out of frame. */
+    SHOW_ELBOW,
+    /** Left shoulder hidden or out of frame. */
+    SHOW_SHOULDER,
     UNCOVER_ARM,
     NO_DEPTH,
     SHOW_CARD,
@@ -40,6 +47,8 @@ data class LiveFrameInput(
     val blurVariance: Double?,
     /** Card mode only: true when the ArUco marker is detected. */
     val markerDetected: Boolean = false,
+    /** Why the left arm was not accepted (precise message), null when unknown or accepted. */
+    val armProblem: ArmIssue? = null,
 )
 
 data class QualityReport(
@@ -82,7 +91,14 @@ class QualityChecker(private val config: MeasurementConfig) {
         // 3. Arm landmarks.
         if (!input.armDetected) {
             failed += QualityCheck.ARM_VISIBLE
-            messages += GuidanceMessage.SHOW_LEFT_ARM
+            messages += when (input.armProblem) {
+                ArmIssue.WRONG_ARM -> GuidanceMessage.WRONG_ARM
+                ArmIssue.ELBOW_HIDDEN -> GuidanceMessage.SHOW_ELBOW
+                ArmIssue.SHOULDER_HIDDEN -> GuidanceMessage.SHOW_SHOULDER
+                // Arm too small in the image = too far.
+                ArmIssue.TOO_SHORT -> GuidanceMessage.MOVE_CLOSER
+                else -> GuidanceMessage.SHOW_LEFT_ARM
+            }
         } else {
             // 4. Sleeve (only meaningful once the arm is located).
             val s = input.sleeveFraction

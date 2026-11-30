@@ -23,7 +23,7 @@ DOC = ROOT / "docs/AUDIO_MESSAGES.md"
 LANGUAGES = [("fr", "Français"), ("mey", "Hassaniya"), ("fuc", "Pulaar"), ("snk", "Soninké"), ("wo", "Wolof")]
 
 # (audio id, string resources read aloud) — ids match GuidanceAudio / the app code.
-GUIDANCE = ["not_tracking", "more_light", "go_to_shade", "show_left_arm", "uncover_arm", "no_depth", "show_card",
+GUIDANCE = ["not_tracking", "more_light", "go_to_shade", "show_left_arm", "wrong_arm", "show_elbow", "show_shoulder", "uncover_arm", "no_depth", "show_card",
             "move_closer", "move_back", "face_arm", "hold_still", "perfect"]
 MESSAGES = (
     [(g, [f"guidance_{g}"], "Guidage (E4, §2.2)") for g in GUIDANCE]

@@ -161,8 +161,28 @@ class LiveCaptureTest {
         assertEquals(ArmIssue.TOO_SHORT, short.diag.armIssue)
         val low = FrameObservation(true, identity, intr, Landmark(Point2(320.0, 140.0), 0.2), Landmark(Point2(320.0, 340.0), 0.9), depth { 600 }, null, sharpLuma, 0.0)
         val lowE = LiveFrameEvaluator(cfg, MeasurementMode.ARCORE).evaluate(low)
-        assertEquals(ArmIssue.LOW_VISIBILITY, lowE.diag.armIssue)
+        assertEquals(ArmIssue.SHOULDER_HIDDEN, lowE.diag.armIssue)
         assertEquals(0.2, lowE.diag.shoulderVisibility!!, 1e-9)
         assertEquals(null, LiveFrameEvaluator(cfg, MeasurementMode.ARCORE).evaluate(obs()).diag.armIssue)
+    }
+
+    @Test
+    fun `precise message when the left arm is not usable`() {
+        val checker = QualityChecker(cfg)
+        fun msg(ls: Double, le: Double, rs: Double? = null, re: Double? = null, elbow: Point2 = Point2(320.0, 340.0)): Pair<ArmIssue?, GuidanceMessage> {
+            val o = FrameObservation(true, identity, intr, Landmark(Point2(320.0, 140.0), ls), Landmark(elbow, le), depth { 600 }, null, sharpLuma, 0.0,
+                rs?.let { Landmark(Point2(200.0, 140.0), it) }, re?.let { Landmark(Point2(200.0, 340.0), it) })
+            val e = LiveFrameEvaluator(cfg, MeasurementMode.ARCORE).evaluate(o)
+            return e.diag.armIssue to checker.evaluate(e.input, MeasurementMode.ARCORE).message
+        }
+        // Field case (2026-11-30): shoulder 0.99, elbow 0.13, right arm not clearly visible.
+        assertEquals(ArmIssue.ELBOW_HIDDEN to GuidanceMessage.SHOW_ELBOW, msg(0.99, 0.13))
+        assertEquals(ArmIssue.SHOULDER_HIDDEN to GuidanceMessage.SHOW_SHOULDER, msg(0.1, 0.9))
+        // Child facing the camera, right arm clearly visible: tell the agent to turn the child.
+        assertEquals(ArmIssue.WRONG_ARM to GuidanceMessage.WRONG_ARM, msg(0.99, 0.13, rs = 0.95, re = 0.9))
+        assertEquals(ArmIssue.LOW_VISIBILITY to GuidanceMessage.SHOW_LEFT_ARM, msg(0.2, 0.2))
+        // Arm too small in the image: too far.
+        assertEquals(ArmIssue.TOO_SHORT to GuidanceMessage.MOVE_CLOSER, msg(0.9, 0.9, elbow = Point2(320.0, 160.0)))
+        assertEquals(null to GuidanceMessage.PERFECT, msg(0.9, 0.9))
     }
 }

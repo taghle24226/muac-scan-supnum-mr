@@ -223,4 +223,7 @@
     <string name="guide_mid">منتصف الذراع (MUAC)</string>
     <string name="guide_elbow">المرفق</string>
     <string name="guide_card">البطاقة</string>
+    <string name="guidance_wrong_arm">هذه هي الذراع اليمنى: أدر الطفل لإظهار ذراعه اليسرى.</string>
+    <string name="guidance_show_elbow">أظهر الذراع حتى المرفق.</string>
+    <string name="guidance_show_shoulder">أظهر كتف الطفل.</string>
 </resources>

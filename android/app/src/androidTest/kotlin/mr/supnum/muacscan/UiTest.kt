@@ -155,7 +155,11 @@ class UiTest {
             ),
         )
         compose.setContent { MuacScanTheme { mr.supnum.muacscan.ui.capture.DiagnosticPanel(ui) } }
+        // Compact by default: only the failing check (low visibility) is listed.
         compose.onNodeWithText("épaule 0.42", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Lumière Y = 120", substring = true).assertDoesNotExist()
+        // Tap: every check with its value.
+        compose.onNodeWithText("Diagnostic", substring = true).performClick()
         compose.onNodeWithText("Lumière Y = 120", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Netteté 250", substring = true).assertIsDisplayed()
     }

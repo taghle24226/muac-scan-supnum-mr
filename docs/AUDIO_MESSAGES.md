@@ -10,7 +10,7 @@ Généré par `research/scripts/make_audio_placeholders.py` à partir de `res/va
 - Les fichiers présents sont **vides** : remplacer chacun par l'enregistrement correspondant (même nom). Un fichier vide est ignoré : l'application lit alors le texte avec la voix du téléphone (synthèse vocale hors ligne) — en **arabe** pour le hassaniya, en **français** pour le pulaar, le soninké et le wolof, en attendant les enregistrements. L'arabe n'a pas de fichiers : il utilise toujours la voix du téléphone.
 - **Paramètres → Langue des messages audio → Tester la voix** : vérifie la voix sur le téléphone ; si la voix française ou arabe n'est pas installée, le bouton « Installer la voix » ouvre l'installation (Internet nécessaire une seule fois).
 - Traduire le **sens** du texte français, avec des mots simples ; « gauche » = gauche de l'enfant.
-- Total : 20 messages × 5 langues = 100 fichiers.
+- Total : 23 messages × 5 langues = 115 fichiers.
 
 | Identifiant | Écran | Texte français | Fichiers |
 | --- | --- | --- | --- |
@@ -18,6 +18,9 @@ Généré par `research/scripts/make_audio_placeholders.py` à partir de `res/va
 | `more_light` | Guidage (E4, §2.2) | Plus de lumière. | `fr_more_light` `mey_more_light` `fuc_more_light` `snk_more_light` `wo_more_light` |
 | `go_to_shade` | Guidage (E4, §2.2) | Mettez-vous à l'ombre. | `fr_go_to_shade` `mey_go_to_shade` `fuc_go_to_shade` `snk_go_to_shade` `wo_go_to_shade` |
 | `show_left_arm` | Guidage (E4, §2.2) | Montrez le bras gauche de l'enfant. | `fr_show_left_arm` `mey_show_left_arm` `fuc_show_left_arm` `snk_show_left_arm` `wo_show_left_arm` |
+| `wrong_arm` | Guidage (E4, §2.2) | C'est le bras droit : tournez l'enfant pour montrer son bras gauche. | `fr_wrong_arm` `mey_wrong_arm` `fuc_wrong_arm` `snk_wrong_arm` `wo_wrong_arm` |
+| `show_elbow` | Guidage (E4, §2.2) | Montrez le bras jusqu'au coude. | `fr_show_elbow` `mey_show_elbow` `fuc_show_elbow` `snk_show_elbow` `wo_show_elbow` |
+| `show_shoulder` | Guidage (E4, §2.2) | Montrez l'épaule de l'enfant. | `fr_show_shoulder` `mey_show_shoulder` `fuc_show_shoulder` `snk_show_shoulder` `wo_show_shoulder` |
 | `uncover_arm` | Guidage (E4, §2.2) | Découvrez le bras. | `fr_uncover_arm` `mey_uncover_arm` `fuc_uncover_arm` `snk_uncover_arm` `wo_uncover_arm` |
 | `no_depth` | Guidage (E4, §2.2) | Bougez doucement le téléphone pour mesurer la distance. | `fr_no_depth` `mey_no_depth` `fuc_no_depth` `snk_no_depth` `wo_no_depth` |
 | `show_card` | Guidage (E4, §2.2) | Posez la carte à côté du bras, bien visible. | `fr_show_card` `mey_show_card` `fuc_show_card` `snk_show_card` `wo_show_card` |

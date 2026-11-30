@@ -226,7 +226,7 @@
     <string name="voice_lang_ar">arabe</string>
     <string name="voice_lang_fr">français</string>
     <!-- Field diagnostic panel (test builds only, team use): not translated. -->
-    <string name="diag_title" translatable="false">Diagnostic (version de test) — analyse : %1$d/s — toucher pour replier</string>
+    <string name="diag_title" translatable="false">Diagnostic (test) — %1$d/s — toucher : tout afficher / seulement les erreurs</string>
     <string name="diag_models_error" translatable="false">Modèles MediaPipe non chargés : le bras ne peut pas être détecté</string>
     <string name="diag_tracking" translatable="false">Suivi ARCore (bouger doucement le téléphone)</string>
     <string name="diag_light" translatable="false">Lumière Y = %1$s (entre %2$s et %3$s)</string>
@@ -247,4 +247,11 @@
     <string name="guide_mid">Milieu (MUAC)</string>
     <string name="guide_elbow">Coude</string>
     <string name="guide_card">Carte</string>
+    <string name="guidance_wrong_arm">C\'est le bras droit : tournez l\'enfant pour montrer son bras gauche.</string>
+    <string name="guidance_show_elbow">Montrez le bras jusqu\'au coude.</string>
+    <string name="guidance_show_shoulder">Montrez l\'épaule de l\'enfant.</string>
+    <string name="diag_wrong_arm" translatable="false">Bras droit visible, bras gauche non (épaule G %1$s, coude G %2$s) : tourner l\'enfant</string>
+    <string name="diag_elbow_hidden" translatable="false">Coude gauche caché ou hors cadre (épaule %1$s, coude %2$s, minimum %3$s)</string>
+    <string name="diag_shoulder_hidden" translatable="false">Épaule gauche cachée ou hors cadre (épaule %1$s, coude %2$s, minimum %3$s)</string>
+    <string name="diag_blur_unknown" translatable="false">Netteté : mesurée quand le bras est trouvé</string>
 </resources>

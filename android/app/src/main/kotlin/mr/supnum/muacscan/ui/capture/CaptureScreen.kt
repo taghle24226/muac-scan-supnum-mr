@@ -239,7 +239,8 @@ internal fun DiagnosticPanel(ui: CaptureUi) {
     val q = MeasurementConfig().quality
     val lm = MeasurementConfig().landmarks
     val depthMin = MeasurementConfig().depth.minReliablePixels
-    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(true) }
+    // Compact by default: only the failing checks, so the panel hides as little of the image as possible.
+    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val i = ui.input
     val d = ui.diag
     fun f2(v: Double?) = v?.let { String.format(java.util.Locale.ROOT, "%.2f", it) } ?: "—"
@@ -253,6 +254,9 @@ internal fun DiagnosticPanel(ui: CaptureUi) {
         add(armOk to when (d?.armIssue) {
             ArmIssue.NO_PERSON, null -> if (armOk) stringResource(R.string.diag_arm_ok, f2(d?.shoulderVisibility), f2(d?.elbowVisibility)) else stringResource(R.string.diag_no_person)
             ArmIssue.LOW_VISIBILITY -> stringResource(R.string.diag_low_visibility, f2(d.shoulderVisibility), f2(d.elbowVisibility), f2(lm.minVisibility))
+            ArmIssue.WRONG_ARM -> stringResource(R.string.diag_wrong_arm, f2(d.shoulderVisibility), f2(d.elbowVisibility))
+            ArmIssue.ELBOW_HIDDEN -> stringResource(R.string.diag_elbow_hidden, f2(d.shoulderVisibility), f2(d.elbowVisibility), f2(lm.minVisibility))
+            ArmIssue.SHOULDER_HIDDEN -> stringResource(R.string.diag_shoulder_hidden, f2(d.shoulderVisibility), f2(d.elbowVisibility), f2(lm.minVisibility))
             ArmIssue.TOO_SHORT -> stringResource(R.string.diag_too_short, n(d.armLengthPx), n(d.minArmLengthPx))
         })
         if (armOk) {
@@ -264,14 +268,15 @@ internal fun DiagnosticPanel(ui: CaptureUi) {
             }
             add((QualityCheck.ANGLE !in failed) to stringResource(R.string.diag_angle, n(i?.obliquityDeg), n(q.maxObliquityDeg)))
         }
-        add((QualityCheck.BLUR !in failed) to stringResource(R.string.diag_blur, n(i?.blurVariance), n(q.minBlurVariance)))
+        if (i?.blurVariance == null && !armOk) add(true to stringResource(R.string.diag_blur_unknown))
+        else add((QualityCheck.BLUR !in failed) to stringResource(R.string.diag_blur, n(i?.blurVariance), n(q.minBlurVariance)))
     }
     Column(
         Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(12.dp)).clickable { open = !open }.padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(stringResource(R.string.diag_title, ui.analysisFps.toInt()), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        if (open) rows.forEach { (ok, text) ->
+        (if (open) rows else rows.filter { !it.first }).forEach { (ok, text) ->
             Text((if (ok) "✓ " else "✗ ") + text, color = if (ok) Color(0xFF8BE28F) else Color(0xFFFF8A80), fontSize = 15.sp)
         }
     }

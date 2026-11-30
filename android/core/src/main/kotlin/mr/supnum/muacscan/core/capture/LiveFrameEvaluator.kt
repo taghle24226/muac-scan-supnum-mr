@@ -39,6 +39,9 @@ class FrameObservation(
     val luma: FloatArray?,
     /** Latest sleeve measurement (may come from a recent frame), null if unknown. */
     val sleeveFraction: Double?,
+    /** Right shoulder and elbow (MediaPipe 12, 14), only to tell the agent the wrong arm is shown. */
+    val rightShoulder: Landmark? = null,
+    val rightElbow: Landmark? = null,
 )
 
 /**
@@ -59,7 +62,18 @@ data class FrameDiagnostics(
     val depthReliablePixels: Int? = null,
 )
 
-enum class ArmIssue { NO_PERSON, LOW_VISIBILITY, TOO_SHORT }
+enum class ArmIssue {
+    NO_PERSON,
+    /** Left shoulder and elbow both poorly visible (and the right arm is not clearly visible either). */
+    LOW_VISIBILITY,
+    /** The child's right arm is clearly visible while the left one is not: wrong side shown. */
+    WRONG_ARM,
+    /** Left shoulder visible, left elbow not. */
+    ELBOW_HIDDEN,
+    /** Left elbow visible, left shoulder not. */
+    SHOULDER_HIDDEN,
+    TOO_SHORT,
+}
 
 /** Result of [LiveFrameEvaluator.evaluate]: inputs for the quality checker + geometry for capture. */
 data class FrameEvaluation(
@@ -92,7 +106,7 @@ class LiveFrameEvaluator(private val config: MeasurementConfig, private val mode
             elbowVisibility = o.elbow?.visibility,
             armIssue = when (armResult) {
                 null -> ArmIssue.NO_PERSON
-                ArmFrameResult.LowVisibility -> ArmIssue.LOW_VISIBILITY
+                ArmFrameResult.LowVisibility -> visibilityIssue(o)
                 ArmFrameResult.ArmTooShort -> ArmIssue.TOO_SHORT
                 is ArmFrameResult.Ok -> null
             },
@@ -102,7 +116,7 @@ class LiveFrameEvaluator(private val config: MeasurementConfig, private val mode
         if (arm == null) {
             val brightness = o.luma?.let { ImageQuality.meanBrightness(it, w, h, Roi(0, 0, w, h)) }
             return FrameEvaluation(
-                LiveFrameInput(o.tracking, brightness, armDetected = false, sleeveFraction = null, distanceMm = null, obliquityDeg = null, blurVariance = null, markerDetected = o.cardMmPerPx != null),
+                LiveFrameInput(o.tracking, brightness, armDetected = false, sleeveFraction = null, distanceMm = null, obliquityDeg = null, blurVariance = null, markerDetected = o.cardMmPerPx != null, armProblem = diag.armIssue),
                 null, null, null, null, null, null, diag,
             )
         }
@@ -160,6 +174,21 @@ class LiveFrameEvaluator(private val config: MeasurementConfig, private val mode
             ),
             arm, zM, pxPerMm, f, start, end, diag,
         )
+    }
+
+    /** Which part is missing when the left arm landmarks are not visible enough. */
+    private fun visibilityIssue(o: FrameObservation): ArmIssue {
+        val min = config.landmarks.minVisibility
+        val shoulderOk = (o.shoulder?.visibility ?: 0.0) >= min
+        val elbowOk = (o.elbow?.visibility ?: 0.0) >= min
+        val rightArmVisible = (o.rightShoulder?.visibility ?: 0.0) >= min && (o.rightElbow?.visibility ?: 0.0) >= min
+        return when {
+            rightArmVisible && !elbowOk -> ArmIssue.WRONG_ARM
+            rightArmVisible && !shoulderOk -> ArmIssue.WRONG_ARM
+            shoulderOk && !elbowOk -> ArmIssue.ELBOW_HIDDEN
+            elbowOk && !shoulderOk -> ArmIssue.SHOULDER_HIDDEN
+            else -> ArmIssue.LOW_VISIBILITY
+        }
     }
 
     /** Axis-aligned box around S–E enlarged by [halfAcross] along the normal. */
