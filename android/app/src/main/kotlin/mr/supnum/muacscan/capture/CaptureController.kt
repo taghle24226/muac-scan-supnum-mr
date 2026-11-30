@@ -245,7 +245,9 @@ class CaptureController(
                 "tracking=${i.tracking} Y=${i.brightness?.toInt()} person=${d.personFound} visS=${d.shoulderVisibility?.fmt()} " +
                 "visE=${d.elbowVisibility?.fmt()} arm=${d.armIssue ?: "OK"} lenPx=${d.armLengthPx?.toInt()}/${d.minArmLengthPx?.toInt()} " +
                 "sleeve=${i.sleeveFraction?.fmt()} distMm=${i.distanceMm?.toInt()} depthPx=${d.depthReliablePixels} " +
-                "card=${i.markerDetected} angle=${i.obliquityDeg?.toInt()} blur=${i.blurVariance?.toInt()} fps=${"%.1f".format(java.util.Locale.ROOT, fps)}")
+                "card=${i.markerDetected} angle=${i.obliquityDeg?.toInt()} blur=${i.blurVariance?.toInt()} fps=${"%.1f".format(java.util.Locale.ROOT, fps)} " +
+                "depthMap=${depthStats(snap.depth)} sleeveClasses=${sleeve?.lastHistogram?.joinToString(",")} mask=${sleeve?.lastMaskSize} " +
+                "img=${snap.imageWidth}x${snap.imageHeight}")
         }
         _ui.update { it.copy(
             state = state,
@@ -314,6 +316,15 @@ class CaptureController(
 
     /** Failure reason for the UI. */
     val failure: CaptureFailure? get() = (session.state as? CaptureState.Failed)?.reason
+
+    /** Size, raw pixels > 0, raw pixels with confidence ≥ min, dense pixels > 0. */
+    private fun depthStats(d: mr.supnum.muacscan.core.geometry.DepthMap?): String {
+        if (d == null) return "none"
+        val raw = d.depthMm.count { it > 0 }
+        val conf = d.confidence.count { it >= config.depth.minConfidence }
+        val dense = d.denseMm?.count { it > 0 }
+        return "${d.width}x${d.height},raw=$raw,conf=$conf,dense=${dense ?: "none"}"
+    }
 
     private fun Double.fmt() = "%.2f".format(java.util.Locale.ROOT, this)
 

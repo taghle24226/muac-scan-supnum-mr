@@ -27,12 +27,21 @@ class SleeveDetector(context: Context, private val config: MeasurementConfig.Qua
             .build(),
     )
 
+    /** Diagnostics of the last call: pixels per class in the band (0 bg, 1 hair, 2 body skin, 3 face, 4 clothes, 5 other). */
+    @Volatile var lastHistogram: IntArray? = null
+    @Volatile var lastMaskSize: String? = null
+
     /** @param pxPerMm scale at the arm in [bitmap] pixels (from depth or card). Null if nothing classified. */
     fun clothesFraction(bitmap: Bitmap, arm: ArmFrame, pxPerMm: Double, armHalfWidthPx: Double): Double? {
         val result = segmenter.segment(BitmapImageBuilder(bitmap).build())
         val mask = result.categoryMask().orElse(null) ?: return null
         val buf = ByteBufferExtractor.extract(mask)
         val classes = IntArray(mask.width * mask.height) { buf.get(it).toInt() and 0xFF }
+        lastHistogram = SleeveAnalyzer.classHistogram(
+            classes, mask.width, mask.height, bitmap.width, bitmap.height, arm,
+            halfHeightPx = config.sleeveBandHalfHeightMm * pxPerMm, halfWidthPx = armHalfWidthPx,
+        )
+        lastMaskSize = "${mask.width}x${mask.height}/${bitmap.width}x${bitmap.height}"
         return SleeveAnalyzer.clothesFraction(
             classes, mask.width, mask.height, bitmap.width, bitmap.height, arm,
             halfHeightPx = config.sleeveBandHalfHeightMm * pxPerMm,

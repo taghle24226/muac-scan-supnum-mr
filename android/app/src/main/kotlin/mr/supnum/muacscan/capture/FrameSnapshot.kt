@@ -57,20 +57,7 @@ class FrameSnapshot(
                 } catch (_: NotYetAvailableException) {
                 }
             }
-            val depth = if (tracking && withDepth) {
-                try {
-                    frame.acquireRawDepthImage16Bits().use { d ->
-                        frame.acquireRawDepthConfidenceImage().use { c ->
-                            val dense = ArFrameData.denseDepthImage(frame)
-                            try { ArFrameData.depthMap(d, c, dense) } finally { dense?.close() }
-                        }
-                    }
-                } catch (_: NotYetAvailableException) {
-                    null
-                } catch (_: IllegalStateException) {
-                    null
-                }
-            } else null
+            val depth = if (tracking && withDepth) ArFrameData.depthMap(frame) else null
             return FrameSnapshot(frame.timestamp / 1_000_000, tracking, ArFrameData.pose(camera), intrinsics, y, u, v, w, h, depth)
         }
 

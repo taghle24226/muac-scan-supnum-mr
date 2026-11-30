@@ -126,18 +126,7 @@ class ArRenderer(
             return
         }
         val intrinsics = ArFrameData.intrinsics(camera)
-        val depth = try {
-            frame.acquireRawDepthImage16Bits().use { d ->
-                frame.acquireRawDepthConfidenceImage().use { c ->
-                    val dense = ArFrameData.denseDepthImage(frame)
-                    try { ArFrameData.depthMap(d, c, dense) } finally { dense?.close() }
-                }
-            }
-        } catch (e: NotYetAvailableException) {
-            null
-        } catch (e: IllegalStateException) {
-            null // depth disabled on this phone
-        }
+        val depth = ArFrameData.depthMap(frame) // null if depth is disabled on this phone
 
         val center = ArFrameData.viewToImage(frame, listOf(Point2(viewWidth / 2.0, viewHeight / 2.0)))[0]
         val centerSample = depth?.let {

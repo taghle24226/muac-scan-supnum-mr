@@ -53,39 +53,51 @@ object ArFrameData {
     }
 
     /**
-     * Reads `acquireRawDepthImage16Bits` (uint16 millimetres) and `acquireRawDepthConfidenceImage`
-     * (uint8 0–255), plus optionally the smoothed `acquireDepthImage16Bits` ([dense], same size),
-     * into a [DepthMap]. All images must be closed by the caller.
+     * All ARCore depth of [frame]: raw depth + confidence (sparse) and smoothed full depth (dense),
+     * each acquired on its own — one may be missing while the other is available. The dense map is
+     * resampled to the raw map size when the phone delivers them at different sizes. Null if neither.
      */
-    /** Smoothed full depth of [frame], or null if not available yet (ARCore depth mode AUTOMATIC). */
-    fun denseDepthImage(frame: com.google.ar.core.Frame): Image? = try {
-        frame.acquireDepthImage16Bits()
-    } catch (_: com.google.ar.core.exceptions.NotYetAvailableException) {
-        null
-    } catch (_: IllegalStateException) {
-        null
+    fun depthMap(frame: com.google.ar.core.Frame): DepthMap? {
+        val raw = try {
+            frame.acquireRawDepthImage16Bits().use { d -> frame.acquireRawDepthConfidenceImage().use { c -> readRaw(d, c) } }
+        } catch (_: com.google.ar.core.exceptions.NotYetAvailableException) {
+            null
+        } catch (_: IllegalStateException) {
+            null
+        }
+        val dense = try {
+            frame.acquireDepthImage16Bits().use { readDepth(it) }
+        } catch (_: com.google.ar.core.exceptions.NotYetAvailableException) {
+            null
+        } catch (_: IllegalStateException) {
+            null
+        }
+        return when {
+            raw != null -> DepthMap(raw.w, raw.h, raw.z, raw.conf, dense?.resampled(raw.w, raw.h))
+            dense != null -> DepthMap(dense.w, dense.h, IntArray(dense.w * dense.h), IntArray(dense.w * dense.h), dense.z)
+            else -> null
+        }
     }
 
-    fun depthMap(depth: Image, confidence: Image, dense: Image? = null): DepthMap {
-        val w = depth.width
-        val h = depth.height
-        val dPlane = depth.planes[0]
-        val dBuf = dPlane.buffer.order(ByteOrder.LITTLE_ENDIAN)
+    private class Plane16(val w: Int, val h: Int, val z: IntArray, val conf: IntArray = IntArray(0)) {
+        /** Nearest-neighbour resampling to [tw] × [th] (same field of view). */
+        fun resampled(tw: Int, th: Int): IntArray =
+            if (tw == w && th == h) z
+            else IntArray(tw * th) { i -> z[minOf(h - 1, ((i / tw + 0.5) * h / th).toInt()) * w + minOf(w - 1, ((i % tw + 0.5) * w / tw).toInt())] }
+    }
+
+    private fun readDepth(img: Image): Plane16 {
+        val w = img.width; val h = img.height
+        val p = img.planes[0]
+        val b = p.buffer.order(ByteOrder.LITTLE_ENDIAN)
+        return Plane16(w, h, IntArray(w * h) { i -> b.getShort((i / w) * p.rowStride + (i % w) * p.pixelStride).toInt() and 0xFFFF })
+    }
+
+    private fun readRaw(depth: Image, confidence: Image): Plane16 {
+        val d = readDepth(depth)
         val cPlane = confidence.planes[0]
         val cBuf = cPlane.buffer
-        val z = IntArray(w * h)
-        val conf = IntArray(w * h)
-        for (y in 0 until h) {
-            for (x in 0 until w) {
-                z[y * w + x] = dBuf.getShort(y * dPlane.rowStride + x * dPlane.pixelStride).toInt() and 0xFFFF
-                conf[y * w + x] = cBuf.get(y * cPlane.rowStride + x * cPlane.pixelStride).toInt() and 0xFF
-            }
-        }
-        val denseMm = dense?.takeIf { it.width == w && it.height == h }?.let { img ->
-            val p = img.planes[0]
-            val b = p.buffer.order(ByteOrder.LITTLE_ENDIAN)
-            IntArray(w * h) { i -> b.getShort((i / w) * p.rowStride + (i % w) * p.pixelStride).toInt() and 0xFFFF }
-        }
-        return DepthMap(w, h, z, conf, denseMm)
+        val conf = IntArray(d.w * d.h) { i -> cBuf.get((i / d.w) * cPlane.rowStride + (i % d.w) * cPlane.pixelStride).toInt() and 0xFF }
+        return Plane16(d.w, d.h, d.z, conf)
     }
 }

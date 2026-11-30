@@ -25,6 +25,25 @@ object SleeveAnalyzer {
         skinClass: Int,
         clothesClass: Int,
     ): Double? {
+        val hist = classHistogram(classMap, mapWidth, mapHeight, imageWidth, imageHeight, arm, halfHeightPx, halfWidthPx)
+        val skin = hist.getOrElse(skinClass) { 0 }
+        val clothes = hist.getOrElse(clothesClass) { 0 }
+        val total = skin + clothes
+        return if (total == 0) null else clothes.toDouble() / total
+    }
+
+    /** Number of pixels of each class (index = class id, 0..maxClass) in the band around M. */
+    fun classHistogram(
+        classMap: IntArray,
+        mapWidth: Int,
+        mapHeight: Int,
+        imageWidth: Int,
+        imageHeight: Int,
+        arm: ArmFrame,
+        halfHeightPx: Double,
+        halfWidthPx: Double,
+        maxClass: Int = 5,
+    ): IntArray {
         require(classMap.size == mapWidth * mapHeight) { "size mismatch" }
         val sx = imageWidth.toDouble() / mapWidth
         val sy = imageHeight.toDouble() / mapHeight
@@ -33,17 +52,13 @@ object SleeveAnalyzer {
         val x1 = min(mapWidth - 1, ((arm.mid.x + r) / sx).toInt() + 1)
         val y0 = max(0, ((arm.mid.y - r) / sy).toInt())
         val y1 = min(mapHeight - 1, ((arm.mid.y + r) / sy).toInt() + 1)
-        var skin = 0
-        var clothes = 0
+        val hist = IntArray(maxClass + 1)
         for (y in y0..y1) for (x in x0..x1) {
             val rel = Point2((x + 0.5) * sx - arm.mid.x, (y + 0.5) * sy - arm.mid.y)
             if (abs(rel dot arm.axis) > halfHeightPx || abs(rel dot arm.normal) > halfWidthPx) continue
-            when (classMap[y * mapWidth + x]) {
-                skinClass -> skin++
-                clothesClass -> clothes++
-            }
+            val c = classMap[y * mapWidth + x]
+            if (c in 0..maxClass) hist[c]++
         }
-        val total = skin + clothes
-        return if (total == 0) null else clothes.toDouble() / total
+        return hist
     }
 }

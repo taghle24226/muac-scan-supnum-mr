@@ -102,7 +102,7 @@ class ArSessionController(private val minCpuImageWidth: Int) {
         }
         s.configure(config)
         val size = s.cameraConfig.imageSize
-        Log.i(TAG, "ARCore session: cpu image ${size.width}x${size.height}, raw depth=$depthSupported")
+        Log.i(TAG, "ARCore session: cpu image ${size.width}x${size.height}, raw depth=$depthSupported, depth mode=${config.depthMode}")
         _status.value = ArStatus.Running(depthSupported, size.width, size.height)
         return s
     }
