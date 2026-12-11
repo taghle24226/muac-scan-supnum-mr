@@ -102,6 +102,7 @@ class CaptureController(
     private val session = CaptureSession<CapturedFrame>(config.capture)
     private val announcer = GuidanceAnnouncer(config.guidance)
     private var images: CameraImages? = null
+    private var imagesKey: Pair<String, Int>? = null
     private var analysed = 0L
     private var lastSleeve: Double? = null
     private var lastAnalysisMs = 0L
@@ -199,8 +200,19 @@ class CaptureController(
         val luma = if (snap.tracking) snap.luma() else null
         val detector = pose
         if (snap.tracking && snap.hasImage && detector != null) {
-            val ci = images ?: cameraId()?.let { id ->
-                CameraImages(CameraImages.uprightRotation(context, id, displayRotation()), config.guidance.liveDownsample).also { images = it }
+            val id = cameraId()
+            val rot = displayRotation()
+            val ci = if (id != null) {
+                val key = id to rot
+                if (images == null || imagesKey != key) {
+                    images = CameraImages(CameraImages.uprightRotation(context, id, rot), config.guidance.liveDownsample)
+                    imagesKey = key
+                }
+                images
+            } else {
+                images = null
+                imagesKey = null
+                null
             }
             if (ci != null) {
                 bitmap = CameraImages.toBitmap(ci.upright(snap.y!!, snap.u!!, snap.v!!, snap.imageWidth, snap.imageHeight))

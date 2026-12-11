@@ -47,7 +47,6 @@ class ArSessionController(private val minCpuImageWidth: Int) {
                         return
                     }
                     ArCoreApk.InstallStatus.INSTALLED -> Unit
-                    null -> Unit
                 }
                 session = createSession(activity)
             } catch (e: UnavailableException) {

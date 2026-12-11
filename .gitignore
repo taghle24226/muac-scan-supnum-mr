@@ -3,6 +3,7 @@ research/data/*
 !research/data/.gitkeep
 research/output/raw/
 *.zip
+!research/tests/fixtures/session_v1.zip
 sessions/
 
 # Secrets

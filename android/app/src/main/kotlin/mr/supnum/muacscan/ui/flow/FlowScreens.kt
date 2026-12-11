@@ -274,7 +274,9 @@ fun RejectedScreen(result: MeasurementResult.Rejected, canExport: Boolean, onExp
             SectionCard(title = stringResource(R.string.export_session), pict = R.drawable.pict_card) {
                 OutlinedTextField(
                     pin, { pin = it.filter { c -> c.isDigit() }.take(12) }, label = { Text(stringResource(R.string.research_pin)) },
-                    singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    // Keep PIN masking with the existing string-based digit filter.
+                    visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth(),
                 )
                 BigOutlinedButton(stringResource(R.string.export_session), { exportFailed = !onExport(pin) }, enabled = PinHasher.isValidPin(pin))

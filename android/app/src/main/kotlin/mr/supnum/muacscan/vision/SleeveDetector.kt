@@ -2,7 +2,6 @@ package mr.supnum.muacscan.vision
 
 import android.content.Context
 import android.graphics.Bitmap
-import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.framework.image.ByteBufferExtractor
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
@@ -33,22 +32,26 @@ class SleeveDetector(context: Context, private val config: MeasurementConfig.Qua
 
     /** @param pxPerMm scale at the arm in [bitmap] pixels (from depth or card). Null if nothing classified. */
     fun clothesFraction(bitmap: Bitmap, arm: ArmFrame, pxPerMm: Double, armHalfWidthPx: Double): Double? {
-        val result = segmenter.segment(BitmapImageBuilder(bitmap).build())
-        val mask = result.categoryMask().orElse(null) ?: return null
-        val buf = ByteBufferExtractor.extract(mask)
-        val classes = IntArray(mask.width * mask.height) { buf.get(it).toInt() and 0xFF }
-        lastHistogram = SleeveAnalyzer.classHistogram(
-            classes, mask.width, mask.height, bitmap.width, bitmap.height, arm,
-            halfHeightPx = config.sleeveBandHalfHeightMm * pxPerMm, halfWidthPx = armHalfWidthPx,
-        )
-        lastMaskSize = "${mask.width}x${mask.height}/${bitmap.width}x${bitmap.height}"
-        return SleeveAnalyzer.clothesFraction(
-            classes, mask.width, mask.height, bitmap.width, bitmap.height, arm,
-            halfHeightPx = config.sleeveBandHalfHeightMm * pxPerMm,
-            halfWidthPx = armHalfWidthPx,
-            skinClass = config.skinClassId,
-            clothesClass = config.clothesClassId,
-        )
+        bitmap.toOwnedMPImage().use { mpImage ->
+            val result = segmenter.segment(mpImage)
+            val categoryMask = result.categoryMask().orElse(null) ?: return null
+            categoryMask.use { mask ->
+                val buf = ByteBufferExtractor.extract(mask)
+                val classes = IntArray(mask.width * mask.height) { buf.get(it).toInt() and 0xFF }
+                lastHistogram = SleeveAnalyzer.classHistogram(
+                    classes, mask.width, mask.height, bitmap.width, bitmap.height, arm,
+                    halfHeightPx = config.sleeveBandHalfHeightMm * pxPerMm, halfWidthPx = armHalfWidthPx,
+                )
+                lastMaskSize = "${mask.width}x${mask.height}/${bitmap.width}x${bitmap.height}"
+                return SleeveAnalyzer.clothesFraction(
+                    classes, mask.width, mask.height, bitmap.width, bitmap.height, arm,
+                    halfHeightPx = config.sleeveBandHalfHeightMm * pxPerMm,
+                    halfWidthPx = armHalfWidthPx,
+                    skinClass = config.skinClassId,
+                    clothesClass = config.clothesClassId,
+                )
+            }
+        }
     }
 
     override fun close() = segmenter.close()
