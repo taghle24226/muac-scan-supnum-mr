@@ -5,6 +5,7 @@ import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import mr.supnum.muacscan.core.config.MeasurementConfig
 import mr.supnum.muacscan.core.geometry.ArmFrame
+import mr.supnum.muacscan.core.geometry.FloatMask
 import mr.supnum.muacscan.core.segmentation.MaskOps
 import mr.supnum.muacscan.core.segmentation.SamTransforms
 import java.nio.FloatBuffer
@@ -17,6 +18,7 @@ class SamResult(
     val mask: BooleanArray,
     /** Raw best SAM mask before clean-up (for comparisons with the notebook). */
     val rawMask: BooleanArray,
+    val softMask: FloatMask,
     val score: Float,
     val encoderMs: Long,
     val decoderMs: Long,
@@ -72,7 +74,7 @@ class SamOnnxSegmenter(
             "has_mask_input" to OnnxTensor.createTensor(env, FloatBuffer.wrap(floatArrayOf(0f)), longArrayOf(1)),
             "orig_im_size" to OnnxTensor.createTensor(env, FloatBuffer.wrap(floatArrayOf(height.toFloat(), width.toFloat())), longArrayOf(2)),
         )
-        val (raw, score) = try {
+        val (logits, score) = try {
             decoder.run(inputs).use { out ->
                 val masks = (out.get("masks").get() as OnnxTensor).floatBuffer
                 val iouBuf = (out.get("iou_predictions").get() as OnnxTensor).floatBuffer
@@ -82,15 +84,18 @@ class SamOnnxSegmenter(
                 val logits = FloatArray(plane)
                 masks.position(best * plane)
                 masks.get(logits)
-                SamTransforms.binaryMask(logits, 0, width, height, config.segmentation.maskLogitThreshold) to iou[best]
+                logits to iou[best]
             }
         } finally {
             inputs.values.forEach { it.close() }
         }
         val t2 = System.nanoTime()
+        val threshold = config.segmentation.maskLogitThreshold
+        val raw = SamTransforms.binaryMask(logits, 0, width, height, threshold)
         val clean = MaskOps.clean(raw, width, height, arm.mid, config.segmentation.morphKernelPx)
+        val soft = MaskOps.softMaskFromLogits(logits, clean, width, height, threshold, config.geometry.edgeThreshold)
         val t3 = System.nanoTime()
-        return SamResult(width, height, clean, raw, score, (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000, (t3 - t2) / 1_000_000)
+        return SamResult(width, height, clean, raw, soft, score, (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000, (t3 - t2) / 1_000_000)
     }
 
     override fun close() {

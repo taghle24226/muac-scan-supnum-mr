@@ -131,3 +131,20 @@ def clean_mask(mask_bool: np.ndarray, mid_xy, kernel_px: int = DEFAULT.segmentat
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, k)
     m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, k)
     return largest_component_containing(m > 0, mid_xy)
+
+
+def soft_mask_from_logits(logits, clean_mask, logit_threshold=0.0, edge_threshold=0.5):
+    """Preserve soft edges in the one-pixel band and keep the cleaned interior above threshold."""
+    import cv2
+
+    logits = np.asarray(logits, dtype=np.float32)
+    clean = np.asarray(clean_mask, dtype=bool)
+    if logits.ndim != 2 or logits.shape != clean.shape:
+        raise ValueError("logits and clean_mask must have the same 2D shape")
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    support = cv2.dilate(clean.astype(np.uint8), kernel).astype(bool)
+    mask = np.zeros(clean.shape, dtype=np.float32)
+    z = np.clip(logits[support].astype(np.float64) - logit_threshold, -30.0, 30.0)
+    mask[support] = 1.0 / (1.0 + np.exp(-z))
+    mask[clean] = np.maximum(mask[clean], np.float32(edge_threshold + 1e-3))
+    return mask

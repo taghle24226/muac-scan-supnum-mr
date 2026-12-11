@@ -45,3 +45,28 @@ def test_clean_mask_keeps_component_with_mid():
     m = np.zeros((50, 50), bool); m[10:40, 10:20] = True; m[10:40, 30:45] = True
     out = geometry.clean_mask(m, (15, 25), kernel_px=3)
     assert out[25, 15] and not out[25, 35]
+
+
+def test_width_follows_fractional_logit_edge():
+    x = np.arange(40) + 0.5
+    for right in (24.46, 24.54):
+        logits = np.tile(2.0 + np.minimum(x - 8.0, right - x), (9, 1))
+        clean = logits > 2.0
+        soft = geometry.soft_mask_from_logits(logits, clean, logit_threshold=2.0)
+        _, _, soft_edge = geometry.line_width(soft, (16, 4.5), (1, 0))
+        _, _, binary_edge = geometry.line_width(clean, (16, 4.5), (1, 0))
+        assert abs(soft_edge[0] - right) < 0.05
+        assert abs(binary_edge[0] - right) > 0.45
+
+
+def test_soft_mask_excludes_detached_logits_and_preserves_filled_pinholes():
+    clean = np.zeros((25, 25), bool)
+    clean[6:15, 6:15] = True
+    logits = np.where(clean, 40.0, -40.0)
+    logits[10, 10] = -40.0
+    logits[10, 20] = 40.0
+    soft = geometry.soft_mask_from_logits(logits, clean, edge_threshold=0.6)
+    assert soft[10, 20] == 0
+    assert soft[10, 10] == np.float32(0.601)
+    assert soft[10, 15] > 0
+    assert soft[15, 15] == 0
