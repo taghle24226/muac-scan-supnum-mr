@@ -38,6 +38,12 @@ def depth_width_mm(width_px, z_surface_mm, focal_px, iterations=DEFAULT.geometry
     return 2 * r
 
 
+def card_depth_ratio(width_px, mm_per_px, focal_px):
+    if width_px <= 0 or mm_per_px <= 0 or focal_px <= 0:
+        return 1.0
+    return depth_width_mm(width_px, focal_px * mm_per_px, focal_px) / (width_px * mm_per_px)
+
+
 def ramanujan(a, b):
     return math.pi * (3 * (a + b) - math.sqrt((3 * a + b) * (a + 3 * b)))
 
@@ -100,8 +106,14 @@ def _project(p):
     return np.array([_clamp(a), _clamp(b), phi])
 
 
-def _sse(obs, p):
-    return sum((_model(t, p) - w) ** 2 for t, w in obs)
+def _huber_weights(obs, p):
+    errors = [abs(w - _model(t, p)) for t, w in obs]
+    delta = 1.345 * max(1.4826 * np.median(errors), UNC.min_width_noise_mm)
+    return [1.0 if e <= delta else delta / e for e in errors]
+
+
+def _sse(obs, p, weights):
+    return sum(weight * (_model(t, p) - w) ** 2 for (t, w), weight in zip(obs, weights))
 
 
 def _solve3(m, r):
@@ -113,16 +125,16 @@ def _solve3(m, r):
         return None
 
 
-def _lm(obs, start):
+def _lm(obs, start, weights):
     p = _project(np.array(start, float))
-    cost = _sse(obs, p)
+    cost = _sse(obs, p, weights)
     lam = FIT.initial_lambda
     for _ in range(FIT.max_iterations):
         jtj = np.zeros((3, 3)); jtr = np.zeros(3)
-        for t, w in obs:
+        for (t, w), weight in zip(obs, weights):
             j = _jac(t, p)
-            jtr += j * (w - _model(t, p))
-            jtj += np.outer(j, j)
+            jtr += weight * j * (w - _model(t, p))
+            jtj += weight * np.outer(j, j)
         improved = False
         while lam < 1e12:
             m = jtj + np.diag(lam * (np.diag(jtj) + 1e-9))
@@ -131,7 +143,7 @@ def _lm(obs, start):
                 lam *= 10
                 continue
             cand = _project(p + d)
-            c = _sse(obs, cand)
+            c = _sse(obs, cand, weights)
             if c < cost:
                 rel = (cost - c) / max(cost, 1e-300)
                 p, cost = cand, c
@@ -161,19 +173,29 @@ def fit_ellipse(obs):
     starts = [obs[imax][0], obs[imin][0] + math.pi / 2] + [k * math.pi / 4 for k in range(4)]
     best = None
     for phi0 in starts:
-        p, c = _lm(obs, [a0, b0, phi0])
+        p, c = _lm(obs, [a0, b0, phi0], [1.0] * len(obs))
         if best is None or c < best[1]:
             best = (p, c)
-    p, sse = best
+    p, _ = best
+    weights = _huber_weights(obs, p)
+    for _ in range(8):
+        if all(weight == 1.0 for weight in weights):
+            break
+        previous = p
+        p, _ = _lm(obs, previous, weights)
+        weights = _huber_weights(obs, p)
+        if np.linalg.norm(p - previous) < 1e-9:
+            break
+    sse = _sse(obs, p, weights)
     n = len(obs)
     a, b, phi = p
     s2 = max(sse / max(n - 3, 1), UNC.min_width_noise_mm ** 2)
-    jtj = sum(np.outer(_jac(t, p), _jac(t, p)) for t, _ in obs)
+    jtj = sum(weight * np.outer(_jac(t, p), _jac(t, p)) for (t, _), weight in zip(obs, weights))
     h = 1e-6
     g = np.array([(ramanujan(a + h, b) - ramanujan(a - h, b)) / (2 * h), (ramanujan(a, b + h) - ramanujan(a, b - h)) / (2 * h), 0.0])
     x = _solve3(jtj, g)
     sigma = (math.pi * math.sqrt(s2) * 1.2533 / math.sqrt(n) * 2) if x is None else math.sqrt(max(s2 * float(g @ x), 0.0))
-    return EllipseFit("ELLIPSE", a, b, phi % math.pi, ramanujan(a, b), math.sqrt(sse / n), sigma, cov)
+    return EllipseFit("ELLIPSE", a, b, phi % math.pi, ramanujan(a, b), math.sqrt(sse / sum(weights)), sigma, cov)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -188,6 +210,8 @@ class KeyFrame:
     reliable_pixels: int = 0
     mm_per_px: float | None = None  # card mode
     quality_ok: bool = True
+    arm_to_marker_depth_ratio: float = 1.0
+    dense_depth: bool = False
 
 
 def _robust_sigma(v):
@@ -218,14 +242,16 @@ def run_pipeline(keyframes, mode="ARCORE", alpha=None, beta=None):
         return {"status": "rejected", "reason": "NOT_ENOUGH_DEPTH"}
     if len(usable) < FIT.min_frames_for_ellipse:
         return {"status": "rejected", "reason": "NOT_ENOUGH_KEYFRAMES"}
-    widths = [k.width_px * k.mm_per_px if k.mm_per_px else depth_width_mm(k.width_px, k.z_surface_mm, k.focal_px) for k in usable]
+    widths = [k.width_px * k.mm_per_px * k.arm_to_marker_depth_ratio if k.mm_per_px
+              else depth_width_mm(k.width_px, k.z_surface_mm, k.focal_px) for k in usable]
     fit = fit_ellipse([(k.theta_rad, w) for k, w in zip(usable, widths)])
     if not fit.rms_residual_mm < MAX_FIT_RESIDUAL_MM:
         return {"status": "rejected", "reason": "INCONSISTENT_WIDTHS", "rms": fit.rms_residual_mm}
     depths = [k.z_surface_mm for k in usable if k.mm_per_px is None]
     return {
         "status": "success", "raw_perimeter_mm": fit.perimeter_mm, "corrected_muac_mm": alpha * fit.perimeter_mm + beta,
-        "uncertainty_mm": uncertainty(fit, depths, mode, alpha), "model": fit.model, "a_mm": fit.a, "b_mm": fit.b,
+        "uncertainty_mm": uncertainty(fit, depths, mode, alpha, any(k.dense_depth for k in usable)),
+        "model": fit.model, "a_mm": fit.a, "b_mm": fit.b,
         "coverage_deg": fit.coverage_deg, "fit_residual_mm": fit.rms_residual_mm, "keyframes_used": len(usable), "widths_mm": widths,
     }
 
@@ -241,41 +267,59 @@ def classify(muac_mm, oedema="NO", uncertainty_mm=0.0):
 # ---------------------------------------------------------------------------------------------
 # One research-session keyframe → KeyFrame (KeyframeMeasurer.kt), with an injectable mask
 # ---------------------------------------------------------------------------------------------
-def sample_depth_in_mask(depth_mm, confidence, mask, arm, half_spread_px):
-    """Median confident depth inside the mask within ± half_spread_px of M along the axis (DepthSampler)."""
+def _depth_sample(depth_mm, confidence, mask, arm, half_spread_px, core_half_width_px, dense_mm):
     h, w = mask.shape
     dh, dw = depth_mm.shape
-    sx, sy = w / dw, h / dh
-    vals = []
-    for dy in range(dh):
-        iy = (dy + 0.5) * sy
-        for dx in range(dw):
-            c = int(confidence[dy, dx]); z = int(depth_mm[dy, dx])
-            if c < DEPTH.min_confidence or z < DEPTH.min_valid_depth_mm or z > DEPTH.max_valid_depth_mm:
+
+    def values(source, dense):
+        full, core = [], []
+        for dy, dx in np.argwhere((source >= DEPTH.min_valid_depth_mm) & (source <= DEPTH.max_valid_depth_mm)):
+            if not dense and confidence[dy, dx] < DEPTH.min_confidence:
                 continue
-            ix = (dx + 0.5) * sx
-            rel = np.array([ix - arm.mid[0], iy - arm.mid[1]])
-            if abs(rel @ arm.axis) > half_spread_px:
+            ix, iy = (dx + 0.5) * (w / dw), (dy + 0.5) * (h / dh)
+            rel = np.array([ix, iy]) - arm.mid
+            if abs(rel @ arm.axis) > half_spread_px or geometry.sample(mask, ix, iy) < DEFAULT.geometry.edge_threshold:
                 continue
-            if geometry.sample(mask, ix, iy) < DEFAULT.geometry.edge_threshold:
-                continue
-            vals.append(z)
-    return (float(np.median(vals)), len(vals)) if vals else (None, 0)
+            z = source[dy, dx]
+            full.append(z)
+            if core_half_width_px is not None and core_half_width_px > 0 and abs(rel @ arm.normal) <= core_half_width_px:
+                core.append(z)
+        return core if len(core) >= DEPTH.min_reliable_pixels else full
+
+    raw = values(depth_mm, False)
+    if len(raw) < DEPTH.min_reliable_pixels and dense_mm is not None:
+        dense = values(dense_mm, True)
+        if len(dense) > len(raw):
+            return float(np.median(dense)), len(dense), True
+    return (float(np.median(raw)), len(raw), False) if raw else (None, 0, False)
 
 
-def measure_keyframe(mask, arm, fx, fy, theta, depth_mm=None, confidence=None, initial_z=None, mm_per_px=None):
+def sample_depth_in_mask(depth_mm, confidence, mask, arm, half_spread_px, core_half_width_px=None, dense_mm=None):
+    """Return median depth and pixel count, preferring reliable raw depth and the arm core."""
+    return _depth_sample(depth_mm, confidence, mask, arm, half_spread_px, core_half_width_px, dense_mm)[:2]
+
+
+def measure_keyframe(mask, arm, fx, fy, theta, depth_mm=None, confidence=None, initial_z=None, mm_per_px=None, dense_mm=None):
     f = focal_along(arm.normal, fx, fy)
-    if mm_per_px is not None:
-        px_per_mm = 1.0 / mm_per_px
-        z, n = None, 0
-    else:
-        if initial_z is None or depth_mm is None:
-            return None
-        z, n = sample_depth_in_mask(depth_mm, confidence, mask, arm, DEPTH.sample_half_spread_mm * f / initial_z)
-        if z is None:
-            return None
-        px_per_mm = f / z
-    wr = geometry.measure_width(mask.astype(float), arm.mid, arm.axis, arm.normal, DEFAULT.geometry.scan_half_spread_mm * px_per_mm)
-    if wr is None:
+    mask = mask.astype(float, copy=False)
+
+    def width(px_per_mm):
+        return geometry.measure_width(mask, arm.mid, arm.axis, arm.normal, DEFAULT.geometry.scan_half_spread_mm * px_per_mm)
+
+    if mm_per_px is None and (initial_z is None or depth_mm is None):
         return None
-    return KeyFrame(wr["width_px"], theta, z, f, n, mm_per_px)
+    initial_scale = 1.0 / mm_per_px if mm_per_px is not None else f / initial_z
+    initial = width(initial_scale)
+    if initial is None:
+        return None
+    if mm_per_px is not None:
+        ratio = card_depth_ratio(initial["width_px"], mm_per_px, f)
+        return KeyFrame(initial["width_px"], theta, focal_px=f, mm_per_px=mm_per_px, arm_to_marker_depth_ratio=ratio)
+    core = 0.5 * initial["width_px"] * DEPTH.core_width_fraction
+    z, n, dense = _depth_sample(depth_mm, confidence, mask, arm, DEPTH.sample_half_spread_mm * initial_scale, core, dense_mm)
+    if z is None:
+        return None
+    refined = width(f / z)
+    if refined is None:
+        return None
+    return KeyFrame(refined["width_px"], theta, z, f, n, quality_ok=n >= DEPTH.min_reliable_pixels, dense_depth=dense)

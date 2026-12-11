@@ -61,6 +61,7 @@ class Depth:
     min_confidence: int = 200
     min_reliable_pixels: int = 30
     sample_half_spread_mm: float = 20.0
+    core_width_fraction: float = 0.4
     min_valid_depth_mm: int = 100
     max_valid_depth_mm: int = 3000
 

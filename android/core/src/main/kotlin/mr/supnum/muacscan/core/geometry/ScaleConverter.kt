@@ -31,6 +31,11 @@ class ScaleConverter(private val config: MeasurementConfig.Geometry) {
         return 2 * r
     }
 
+    fun cardDepthRatio(widthPx: Double, mmPerPx: Double, focalPx: Double): Double {
+        if (widthPx <= 0 || mmPerPx <= 0 || focalPx <= 0) return 1.0
+        return depthWidthMm(widthPx, focalPx * mmPerPx, focalPx) / (widthPx * mmPerPx)
+    }
+
     /** Distance from the camera to the arm axis for a given surface depth and width. */
     fun axisDepthMm(zSurfaceMm: Double, widthMm: Double): Double = zSurfaceMm + widthMm / 2
 
