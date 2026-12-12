@@ -158,12 +158,16 @@ class GuidanceAudio(context: Context, private val language: () -> AudioLanguage)
             .filter { it.locale.language == locale.language }
             .filterNot { TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED in it.features }
         val offline = voices.filterNot { it.isNetworkConnectionRequired }.maxByOrNull { it.quality }
-        if (offline != null) {
-            if (engine.voice?.name != offline.name) engine.voice = offline
-            return VoiceStatus.READY
-        }
-        val result = engine.setLanguage(locale)
-        return if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) VoiceStatus.MISSING else VoiceStatus.READY
+        if (offline == null) return VoiceStatus.MISSING
+        return runCatching {
+            if (engine.voice?.name != offline.name && engine.setVoice(offline) != TextToSpeech.SUCCESS) {
+                return VoiceStatus.MISSING
+            }
+            val selected = engine.voice
+            if (selected != null && selected.name == offline.name && !selected.isNetworkConnectionRequired &&
+                selected.locale.language == locale.language && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in selected.features
+            ) VoiceStatus.READY else VoiceStatus.MISSING
+        }.getOrDefault(VoiceStatus.MISSING)
     }
 
     private fun resourcesFor(tag: String): Resources = localized.getOrPut(tag) {

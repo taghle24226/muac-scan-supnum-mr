@@ -3,7 +3,10 @@ package mr.supnum.muacscan.research
 import android.content.Context
 import android.graphics.Bitmap
 import android.system.Os
-import android.util.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import mr.supnum.muacscan.data.ExportCache
+import java.io.IOException
 import androidx.core.content.edit
 import mr.supnum.muacscan.BuildConfig
 import mr.supnum.muacscan.capture.CapturedFrame
@@ -24,10 +27,10 @@ import java.util.zip.ZipOutputStream
  * session when the parent gave the SPECIFIC research consent. Each session is stored as one
  * ZIP (SessionArchive) encrypted with the Keystore key; export decrypts into a share-able ZIP.
  */
-class ResearchStore(private val context: Context, private val keys: KeyManager) {
+class ResearchStore(context: Context, private val keys: KeyManager, private val exports: ExportCache) {
     private val prefs = context.getSharedPreferences("muac_research", Context.MODE_PRIVATE)
     private val dir = File(context.filesDir, "research").apply { mkdirs() }
-    private val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+
 
     val hasPin: Boolean get() = prefs.getString(PIN, null) != null
     val enabled: Boolean get() = prefs.getBoolean(ENABLED, false) && hasPin
@@ -69,37 +72,24 @@ class ResearchStore(private val context: Context, private val keys: KeyManager) 
      * Decrypts the selected (or all) sessions into one ZIP of session ZIPs in the cache folder,
      * ready for the share sheet. Requires the PIN.
      */
-    @Synchronized
-    fun export(pin: String, only: String? = null): File? {
-        if (!checkPin(pin)) return null
-        return try {
-            if (!exportDir.isDirectory && !exportDir.mkdirs()) return null
-            val out = File(exportDir, if (only != null) "session_$only.zip" else "sessions_muac_${System.currentTimeMillis()}.zip")
-            exportDir.listFiles()?.filter { it != out }?.forEach { it.delete() }
-            if (!hasFreeSpace(exportDir, MIN_EXPORT_FREE_BYTES)) return null
-            val files = dir.listFiles { f -> f.name.endsWith(SUFFIX) && (only == null || f.name == only + SUFFIX) }?.sortedBy { it.name } ?: return null
-            if (files.isEmpty()) return null
-            writeAtomically(out) { tmp ->
-                ZipOutputStream(tmp.outputStream()).use { z ->
-                    for (f in files) {
-                        z.putNextEntry(ZipEntry(f.name.removeSuffix(SUFFIX) + ".zip"))
-                        z.write(keys.decrypt(f.readBytes()))
-                        z.closeEntry()
-                    }
+    suspend fun export(pin: String, only: String? = null): File? = withContext(Dispatchers.IO) {
+        if (!checkPin(pin)) return@withContext null
+        val files = dir.listFiles { f -> f.name.endsWith(SUFFIX) && (only == null || f.name == only + SUFFIX) }
+            ?.sortedBy { it.name }.orEmpty()
+        if (files.isEmpty()) throw IOException("No readable research sessions")
+        exports.publish(if (only == null) "sessions_muac" else "session_$only", ".zip") { tmp ->
+            if (!hasFreeSpace(tmp, MIN_EXPORT_FREE_BYTES)) throw IOException("Insufficient export space")
+            ZipOutputStream(tmp.outputStream().buffered()).use { z ->
+                for (f in files) {
+                    z.putNextEntry(ZipEntry(f.name.removeSuffix(SUFFIX) + ".zip"))
+                    f.inputStream().use { keys.decryptTo(it, z) }
+                    z.closeEntry()
                 }
             }
-            out
-        } catch (e: Exception) {
-            Log.w("MuacScan", "Research export failed", e)
-            null
         }
     }
 
-    /** Removes decrypted exports (called when the research screen opens and after sharing). */
-    @Synchronized
-    fun clearExports() {
-        exportDir.listFiles()?.forEach { it.delete() }
-    }
+    fun clearExports() = exports.clearStaging()
 
     private fun hasFreeSpace(targetDir: File, minBytes: Long) = targetDir.usableSpace >= minBytes
 

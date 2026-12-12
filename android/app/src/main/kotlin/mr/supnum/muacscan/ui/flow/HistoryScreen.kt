@@ -25,44 +25,36 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mr.supnum.muacscan.R
 import mr.supnum.muacscan.core.classification.NutritionClass
 import mr.supnum.muacscan.core.classification.ResultColor
 import mr.supnum.muacscan.core.data.CsvExporter
 import mr.supnum.muacscan.data.MeasurementEntity
-import mr.supnum.muacscan.ui.common.BigButton
 import mr.supnum.muacscan.ui.common.colorOf
 import mr.supnum.muacscan.ui.common.container
 import mr.supnum.muacscan.ui.common.onColorOf
-import mr.supnum.muacscan.ui.common.shareFile
 import mr.supnum.muacscan.ui.design.HeroHeader
 import mr.supnum.muacscan.ui.design.Notice
 import mr.supnum.muacscan.ui.theme.Brand
-import java.io.File
 import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 
 /** E8 — history: counters per colour (also the filter), measurement cards, CSV export (T5.5). */
 @Composable
 fun HistoryScreen(onBack: () -> Unit) {
     val c = container()
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+
     val all by c.measurements.observe().collectAsState(initial = emptyList())
     var filter by remember { mutableStateOf<ResultColor?>(null) }
     val shown = all.filter { filter == null || it.color == filter!!.name }
@@ -96,15 +88,12 @@ fun HistoryScreen(onBack: () -> Unit) {
             }
         }
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
-            BigButton(exportTitle, {
-                scope.launch {
-                    val file = withContext(Dispatchers.IO) {
-                        val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-                        File(dir, "mesures_muac.csv").apply { writeText(CsvExporter.toCsv(c.measurements.all())) }
-                    }
-                    shareFile(context, file, "text/csv", exportTitle)
+            ExportButton(exportTitle, "text/csv", all.isNotEmpty()) {
+                withContext(Dispatchers.IO) {
+                    val csv = CsvExporter.toCsv(c.measurements.all())
+                    c.exports.publish("mesures_muac", ".csv") { it.writeText(csv) }
                 }
-            }, enabled = all.isNotEmpty())
+            }
         }
     }
 }
@@ -138,8 +127,8 @@ private fun HistoryCard(m: MeasurementEntity, fmt: DateFormat) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(Modifier.size(78.dp).clip(RoundedCornerShape(18.dp)).background(colorOf(color)), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(String.format(Locale.ROOT, "%.0f", m.correctedMuacMm), color = onColorOf(color), fontSize = 28.sp, fontWeight = FontWeight.Black)
-                    Text("mm", color = onColorOf(color), style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.muac_number, m.correctedMuacMm), color = onColorOf(color), fontSize = 24.sp, fontWeight = FontWeight.Black)
+                    Text(stringResource(R.string.muac_unit), color = onColorOf(color), style = MaterialTheme.typography.labelMedium)
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

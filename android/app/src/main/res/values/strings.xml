@@ -263,4 +263,8 @@
     <string name="save_retry_help">Vérifiez l’espace disponible puis réessayez. La capture est conservée à l’écran.</string>
     <string name="save_retry">Réessayer</string>
     <string name="rejected_inference">Le modèle n’a pas pu traiter la capture.</string>
+    <string name="export_failed">Échec de l’export. Vérifiez l’espace disponible et réessayez.</string>
+    <string name="muac_mm_value">%1$.1f mm</string>
+    <string name="muac_unit">mm</string>
+    <string name="muac_number" translatable="false">%1$.1f</string>
 </resources>

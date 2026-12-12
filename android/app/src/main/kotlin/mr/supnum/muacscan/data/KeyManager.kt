@@ -5,6 +5,9 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.io.IOException
+import java.io.DataInputStream
+import java.io.InputStream
+import java.io.OutputStream
 import java.security.KeyStore
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -45,6 +48,21 @@ class KeyManager(private val context: Context) {
         val c = Cipher.getInstance(TRANSFORMATION)
         c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, blob, 0, IV_BYTES))
         return c.doFinal(blob, IV_BYTES, blob.size - IV_BYTES)
+    }
+
+    /** Authenticate each session before its enclosing share is published. */
+    fun decryptTo(input: InputStream, output: OutputStream) {
+        val iv = ByteArray(IV_BYTES)
+        DataInputStream(input).readFully(iv)
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            cipher.update(buffer, 0, count)?.let(output::write)
+        }
+        output.write(cipher.doFinal())
     }
 
     fun databasePassphrase(): ByteArray = synchronized(keyLock) {

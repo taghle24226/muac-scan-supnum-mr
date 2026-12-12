@@ -1,6 +1,8 @@
 package mr.supnum.muacscan.ui.flow
 
-import android.content.Context
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -209,7 +211,7 @@ fun ResultScreen(record: MeasurementRecord, classification: Classification, onSa
         ) {
             StepDots(5, FLOW_STEPS, onDark = classification.color != ResultColor.YELLOW)
             Text(stringResource(R.string.result_title), style = MaterialTheme.typography.titleMedium, color = fg.copy(alpha = 0.85f))
-            Text(String.format(Locale.ROOT, "%.0f mm", record.correctedMuacMm), fontSize = 76.sp, fontWeight = FontWeight.Black, color = fg)
+            Text(stringResource(R.string.muac_mm_value, record.correctedMuacMm), fontSize = 76.sp, fontWeight = FontWeight.Black, color = fg)
             Text(stringResource(titleRes), style = MaterialTheme.typography.headlineSmall, color = fg, textAlign = TextAlign.Center)
             Text(stringResource(adviceRes), style = MaterialTheme.typography.bodyLarge, color = fg, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
             ListenButton(stringResource(R.string.listen_again), fg.copy(alpha = 0.16f), fg, Modifier.padding(top = 6.dp)) { audio.play(audioKey, titleRes, adviceRes) }
@@ -250,9 +252,9 @@ fun ResultScreen(record: MeasurementRecord, classification: Classification, onSa
 
 /** Measurement impossible: never show a number (§0 rule 7). Plan B export in research mode (T5.7). */
 @Composable
-fun RejectedScreen(result: MeasurementResult.Rejected, canExport: Boolean, onExport: (String) -> Boolean, onRetry: () -> Unit, onExit: () -> Unit) {
+fun RejectedScreen(result: MeasurementResult.Rejected, canExport: Boolean, onExport: suspend (String) -> File?, onRetry: () -> Unit, onExit: () -> Unit) {
     var pin by remember { mutableStateOf("") }
-    var exportFailed by remember { mutableStateOf(false) }
+
     val reason = when (result.reason) {
         RejectionReason.NOT_ENOUGH_KEYFRAMES -> R.string.rejected_keyframes
         RejectionReason.NOT_ENOUGH_DEPTH -> R.string.rejected_depth
@@ -284,12 +286,37 @@ fun RejectedScreen(result: MeasurementResult.Rejected, canExport: Boolean, onExp
                     visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth(),
                 )
-                BigOutlinedButton(stringResource(R.string.export_session), { exportFailed = !onExport(pin) }, enabled = PinHasher.isValidPin(pin))
-                if (exportFailed) Text(stringResource(R.string.research_wrong_pin), color = MaterialTheme.colorScheme.error)
+                ExportButton(stringResource(R.string.export_session), "application/zip", PinHasher.isValidPin(pin)) { onExport(pin) }
             }
         }
     }
 }
 
-fun shareResearch(context: Context, file: File) =
-    shareFile(context, file, "application/zip", context.getString(R.string.export_session))
+/** A null result means invalid PIN. All other export and share failures are retryable. */
+@Composable
+internal fun ExportButton(title: String, mime: String, enabled: Boolean, export: suspend () -> File?) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Int?>(null) }
+    BigButton(title, {
+        if (!busy) {
+            busy = true
+            error = null
+            scope.launch {
+                try {
+                    val file = export()
+                    if (file == null) error = R.string.research_wrong_pin
+                    else shareFile(context, file, mime, title)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    error = R.string.export_failed
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }, enabled = enabled && !busy)
+    error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+}

@@ -205,7 +205,7 @@ fun MeasurementFlow(
         Step.Rejected -> RejectedScreen(
             result = outcome!!.result as MeasurementResult.Rejected,
             canExport = archived && researchOn(),
-            onExport = { pin -> c.research.export(pin, sessionId.value)?.also { shareResearch(context, it) } != null },
+            onExport = { pin -> c.research.export(pin, sessionId.value) },
             onRetry = { frames = emptyList(); outcome = null; sessionId.value = UUID.randomUUID().toString(); step = Step.Capture },
             onExit = { frames = emptyList(); onExit() },
         )

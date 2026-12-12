@@ -235,4 +235,7 @@
     <string name="save_retry_help">تحقق من المساحة المتاحة ثم أعد المحاولة. تبقى اللقطات متاحة في هذه الشاشة.</string>
     <string name="save_retry">إعادة المحاولة</string>
     <string name="rejected_inference">تعذر على النموذج معالجة اللقطات.</string>
+    <string name="export_failed">تعذر التصدير. تحقق من المساحة المتاحة وأعد المحاولة.</string>
+    <string name="muac_mm_value">%1$.1f مم</string>
+    <string name="muac_unit">مم</string>
 </resources>

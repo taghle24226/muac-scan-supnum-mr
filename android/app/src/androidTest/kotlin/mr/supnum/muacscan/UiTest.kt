@@ -78,10 +78,11 @@ class UiTest {
 
     @Test
     fun severeResultWithTapeCheck() {
-        val (r, cls) = record(113.0, Oedema.NO)
+        val (r, cls) = record(114.8, Oedema.NO)
         assertEquals(NutritionClass.SAM, cls.nutritionClass)
         compose.setContent { MuacScanTheme { ResultScreen(r, cls, {}, {}) } }
-        compose.onNodeWithText("113 mm").assertIsDisplayed()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        compose.onNodeWithText(context.getString(R.string.muac_mm_value, 114.8)).assertIsDisplayed()
         compose.onNodeWithText("Malnutrition aiguë sévère (MAS)").assertIsDisplayed()
         compose.onNodeWithText("Référer immédiatement au centre de santé").assertIsDisplayed()
         compose.onNodeWithText("📏 Vérifier au ruban").assertIsDisplayed()
@@ -109,7 +110,8 @@ class UiTest {
     fun outOfRangeResultShowsMeasurementWithoutPediatricClass() {
         val (r, cls) = record(140.0, Oedema.NO, age = 60)
         compose.setContent { MuacScanTheme { ResultScreen(r, cls, {}, {}) } }
-        compose.onNodeWithText("140 mm").assertIsDisplayed()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        compose.onNodeWithText(context.getString(R.string.muac_mm_value, 140.0)).assertIsDisplayed()
         compose.onNodeWithText("Mesure hors tranche d’âge").assertIsDisplayed()
         compose.onNodeWithText("Normal").assertDoesNotExist()
     }
@@ -124,8 +126,8 @@ class UiTest {
     @Test
     fun tapeEntryIsSaved() {
         val (r, cls) = record(120.0, Oedema.NO)
-        var saved: Double? = null
-        compose.setContent { MuacScanTheme { ResultScreen(r, cls, { saved = it }, {}) } }
+        var saved by androidx.compose.runtime.mutableStateOf<Double?>(null)
+        compose.setContent { MuacScanTheme { ResultScreen(r.copy(tapeMuacMm = saved), cls, { saved = it }, {}) } }
         compose.onNodeWithText("MUAC mesuré au ruban (mm)").performScrollTo().performTextInput("118,5")
         compose.onNodeWithText("Enregistrer la mesure au ruban").performScrollTo().performClick()
         assertEquals(118.5, saved!!, 1e-9)
