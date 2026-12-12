@@ -78,10 +78,11 @@ fun CaptureScreen(
     forceCardMode: Boolean = false,
     /** Measurement flow: called once with the keyframes; null = stand-alone phase 4 screen. */
     onCaptured: ((List<CapturedFrame>, MeasurementMode) -> Unit)? = null,
+    /** Child defaults; the adult test mode passes [MeasurementConfig.ADULT_TEST]. */
+    config: MeasurementConfig = MeasurementConfig.DEFAULT,
 ) {
     val activity = LocalActivity.current ?: error("needs an Activity")
     val context = LocalContext.current
-    val config = MeasurementConfig.DEFAULT
     val arController = remember { ArSessionController(config.capture.minCpuImageWidthPx) }
     val renderer = remember { ArRenderer(arController, { displayRotation(activity) }, config, phase1Tools = false) }
     val status by arController.status.collectAsState()
@@ -114,7 +115,7 @@ fun CaptureScreen(
                 if (onCaptured != null && ui.state is CaptureState.Processing && ui.captured.isNotEmpty()) {
                     androidx.compose.runtime.LaunchedEffect(ui.captured) { onCaptured(ui.captured, mode) }
                 }
-                CaptureOverlay(ui, onRestart = controller::restart, onBack = onBack)
+                CaptureOverlay(ui, config, onRestart = controller::restart, onBack = onBack)
             }
             else -> StatusPanel(s, onBack)
         }
@@ -145,12 +146,12 @@ private fun frameColor(state: CaptureState): Color = when (state) {
 }
 
 @Composable
-private fun CaptureOverlay(ui: CaptureUi, onRestart: () -> Unit, onBack: () -> Unit) {
+private fun CaptureOverlay(ui: CaptureUi, config: MeasurementConfig, onRestart: () -> Unit, onBack: () -> Unit) {
     val color = frameColor(ui.state)
     Box(Modifier.fillMaxSize().border(10.dp, color)) {
         val searching = ui.state is CaptureState.NotTracking || ui.state is CaptureState.Searching ||
             ui.state is CaptureState.Adjusting || ui.state is CaptureState.Ready
-        if (searching) ui.target?.let { ArmTarget(it, ui.overlay, ui.mode) }
+        if (searching) ui.target?.let { ArmTarget(it, ui.overlay, ui.mode, config) }
         ui.overlay?.let { ArmLines(it, color) }
         Column(Modifier.fillMaxWidth().safeDrawingPadding().padding(12.dp)) {
             if (ui.mode == MeasurementMode.CARD) {
@@ -288,8 +289,7 @@ internal fun DiagnosticPanel(ui: CaptureUi) {
  * line leads from the detected mid-arm to the zone. Card mode: a square shows where the card goes.
  */
 @Composable
-internal fun ArmTarget(zone: TargetZone, overlay: ArmOverlay?, mode: MeasurementMode) {
-    val config = remember { MeasurementConfig() }
+internal fun ArmTarget(zone: TargetZone, overlay: ArmOverlay?, mode: MeasurementMode, config: MeasurementConfig = MeasurementConfig.DEFAULT) {
     val placement = ArmTargetGuide.placement(zone, overlay?.shoulder, overlay?.elbow, config)
     val label = stringResource(
         when (placement) {

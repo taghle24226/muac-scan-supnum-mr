@@ -270,7 +270,27 @@ data class MeasurementConfig(
         val backoffSeconds: Long = 60,
     )
 
+    /** Adult test mode (jury demonstrations, phase 1 volunteers): what differs from the child defaults. */
+    data class Adult(
+        /** Adult upper-arm length (acromion–olecranon, order of magnitude) sizing the on-screen guide. UI only. */
+        val upperArmMm: Double = 300.0,
+        /** Largest semi-axis of the arm cross-section: adult MUAC up to ≈ 500 mm. */
+        val armMaxSemiAxisMm: Double = 90.0,
+    )
+
     companion object {
         val DEFAULT = MeasurementConfig()
+
+        /**
+         * Adult test mode: the child configuration with only the arm size changed (guide zone, sleeve
+         * band before any scale is known, ellipse bounds). Same checks, distances, depth and formulas.
+         * WHO classification is not used for adults.
+         */
+        fun adultTest(adult: Adult = Adult(), base: MeasurementConfig = DEFAULT) = base.copy(
+            fit = base.fit.copy(maxSemiAxisMm = adult.armMaxSemiAxisMm),
+            guidance = base.guidance.copy(guideUpperArmMm = adult.upperArmMm, assumedUpperArmMm = adult.upperArmMm),
+        )
+
+        val ADULT_TEST = adultTest()
     }
 }

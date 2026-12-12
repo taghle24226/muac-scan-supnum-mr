@@ -27,4 +27,7 @@ class AppContainer(context: Context) {
     fun segmenter(): ArmSegmenter = segmenter ?: ArmSegmenter(app, config).also { segmenter = it }
 
     val orchestrator: MeasurementOrchestrator by lazy { MeasurementOrchestrator(::segmenter, config) }
+
+    /** Adult test mode: same segmenter and pipeline, adult arm size ([MeasurementConfig.ADULT_TEST]). */
+    val adultOrchestrator: MeasurementOrchestrator by lazy { MeasurementOrchestrator(::segmenter, MeasurementConfig.ADULT_TEST) }
 }

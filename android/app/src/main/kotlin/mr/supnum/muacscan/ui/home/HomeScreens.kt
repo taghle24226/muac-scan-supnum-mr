@@ -248,7 +248,7 @@ fun compatText(c: Compatibility) = when (c) {
 
 /** E1 — home: hero with status pills, three big action tiles. */
 @Composable
-fun HomeScreen(onMeasure: () -> Unit, onHistory: () -> Unit, onSettings: () -> Unit) {
+fun HomeScreen(onMeasure: () -> Unit, onHistory: () -> Unit, onSettings: () -> Unit, onAdultTest: () -> Unit = {}) {
     val c = container()
     val state by c.settings.state.collectAsState()
     val modeText = when {
@@ -269,6 +269,7 @@ fun HomeScreen(onMeasure: () -> Unit, onHistory: () -> Unit, onSettings: () -> U
         },
     ) {
         ActionTile(R.drawable.pict_arm_uncovered, stringResource(R.string.home_new_measurement), stringResource(R.string.home_new_measurement_sub), emphasized = true, onClick = onMeasure)
+        ActionTile(R.drawable.pict_show_arm, stringResource(R.string.adult_test), stringResource(R.string.adult_test_sub), onClick = onAdultTest)
         ActionTile(R.drawable.pict_ok, stringResource(R.string.home_history), stringResource(R.string.home_history_sub), onClick = onHistory)
         ActionTile(R.drawable.pict_tracking, stringResource(R.string.home_settings), stringResource(R.string.home_settings_sub), onClick = onSettings)
         Notice(stringResource(modeText), Brand.Green, if (modeText == R.string.home_mode_card) R.drawable.pict_card else R.drawable.pict_distance)

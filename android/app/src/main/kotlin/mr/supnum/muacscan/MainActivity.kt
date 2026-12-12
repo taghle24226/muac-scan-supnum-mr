@@ -31,6 +31,7 @@ import mr.supnum.muacscan.settings.AppSettings
 import mr.supnum.muacscan.ui.home.SimulationPicker
 import mr.supnum.muacscan.ui.capture.CaptureScreen
 import mr.supnum.muacscan.ui.common.container
+import mr.supnum.muacscan.ui.flow.AdultTestFlow
 import mr.supnum.muacscan.ui.flow.HistoryScreen
 import mr.supnum.muacscan.ui.flow.MeasurementFlow
 import mr.supnum.muacscan.ui.flow.ResearchScreen
@@ -64,6 +65,7 @@ object Routes {
     const val ONBOARDING = "e0"
     const val HOME = "e1"
     const val MEASURE = "measure"
+    const val ADULT_TEST = "adult_test"
     const val HISTORY = "e8"
     const val SETTINGS = "e9"
     const val RESEARCH = "research"
@@ -74,7 +76,7 @@ object Routes {
     const val CAPTURE = "tools/capture"
     const val CAPTURE_CARD = "tools/capture_card"
     const val SIMULATE = "tools/simulate"
-    val CAMERA = setOf(MEASURE, DISTANCE, OBJECT_TEST, CAPTURE, CAPTURE_CARD)
+    val CAMERA = setOf(MEASURE, ADULT_TEST, DISTANCE, OBJECT_TEST, CAPTURE, CAPTURE_CARD)
 }
 
 @Composable
@@ -104,9 +106,10 @@ fun MuacScanNav(nav: NavHostController = rememberNavController()) {
             OnboardingScreen(onDone = { nav.navigate(Routes.HOME) { popUpTo(Routes.ONBOARDING) { inclusive = true } } })
         }
         composable(Routes.HOME) {
-            HomeScreen(onMeasure = { go(Routes.MEASURE) }, onHistory = { go(Routes.HISTORY) }, onSettings = { go(Routes.SETTINGS) })
+            HomeScreen(onMeasure = { go(Routes.MEASURE) }, onHistory = { go(Routes.HISTORY) }, onSettings = { go(Routes.SETTINGS) }, onAdultTest = { go(Routes.ADULT_TEST) })
         }
         composable(Routes.MEASURE) { MeasurementFlow(onExit = back, forceCardMode = c.settings.forceCard()) }
+        composable(Routes.ADULT_TEST) { AdultTestFlow(onExit = back, forceCardMode = c.settings.forceCard()) }
         composable(Routes.HISTORY) { HistoryScreen(onBack = back) }
         composable(Routes.SETTINGS) {
             SettingsScreen(onResearch = { go(Routes.RESEARCH) }, onAbout = { go(Routes.ABOUT) }, onTools = { go(Routes.TOOLS) }, onBack = back)

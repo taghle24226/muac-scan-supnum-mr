@@ -36,8 +36,12 @@ object SimulatedCapture {
     private const val FRAMES = 10
     private const val STEP_DEG = 8.0
 
-    fun frames(case: Case, config: MeasurementConfig = MeasurementConfig.DEFAULT): List<CapturedFrame> {
-        val r = case.perimeterMm / (2 * PI)
+    fun frames(case: Case, config: MeasurementConfig = MeasurementConfig.DEFAULT): List<CapturedFrame> =
+        frames(case.perimeterMm, config)
+
+    /** Synthetic arm of any perimeter (mm), e.g. adult arms for the adult test mode checks. */
+    fun frames(perimeterMm: Double, config: MeasurementConfig = MeasurementConfig.DEFAULT): List<CapturedFrame> {
+        val r = perimeterMm / (2 * PI)
         val zSurface = AXIS_DISTANCE_MM - r
         val halfWidthPx = F * r / sqrt(AXIS_DISTANCE_MM * AXIS_DISTANCE_MM - r * r)
         val intr = Intrinsics(F, F, W / 2.0, H / 2.0, W, H)
