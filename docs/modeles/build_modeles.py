@@ -2,7 +2,7 @@
 
     research/.venv/bin/python docs/modeles/build_modeles.py
 
-Modifier ce script, pas le PDF. Chiffres relevés le 2026-12-01 (voir PROGRESS / DECISIONS).
+Modifier ce script, pas le PDF. Chiffres relevés le 2026-12-12 (voir PROGRESS / DECISIONS).
 """
 from pathlib import Path
 
@@ -99,7 +99,7 @@ s = []
 s += [
     p("MUAC-Scan", title),
     p("<b>Les modèles de l'application : rôle, entraînement, tests et raisons du choix</b>", ParagraphStyle("st", parent=body, fontSize=13, leading=17)),
-    p("Institut Supérieur du Numérique (SupNum), Nouakchott · cheffe de projet : Taghle Ely Abeily · état au 1<super>er</super> décembre 2026", small),
+    p("Institut Supérieur du Numérique (SupNum), Nouakchott · cheffe de projet : Taghle Ely Abeily · état au 12 décembre 2026", small),
     Spacer(1, 8),
     box(
         "MUAC-Scan utilise <b>quatre modèles fournis par Google et par des chercheurs</b> (ARCore, MediaPipe Pose, MediaPipe "
@@ -107,8 +107,8 @@ s += [
         "classification OMS). <b>Aucun modèle d'intelligence artificielle n'a été ré-entraîné par l'équipe</b> : ils sont "
         "utilisés tels que publiés, après vérification. Le seul modèle que l'équipe doit « entraîner » est la "
         "<b>correction linéaire α, β</b>, à partir de mesures au ruban qui n'existent pas encore.<br/><br/>"
-        "<b>Tests :</b> 182 tests unitaires du calcul (couverture 99,4 %), 1 test MobileSAM sur 10 images, 6 tests de "
-        "synchronisation, 19 tests Python, 23 tests sur téléphone virtuel, soit plus de 230 tests automatiques. "
+        "<b>Tests :</b> 188 tests unitaires du calcul (couverture 99,4 %), 1 test MobileSAM sur 10 images, 6 tests de "
+        "synchronisation, 25 tests Python, 23 tests sur téléphone virtuel, soit plus de 240 tests automatiques, tous réussis. "
         "<b>Aucune mesure réelle n'a encore été comparée au ruban</b> : la précision sur de vrais bras reste à démontrer.",
         heading="En bref"),
     Spacer(1, 6),
@@ -154,7 +154,7 @@ s += card("2.3 MediaPipe selfie multiclass — détection de la manche (Google)"
     ["Pourquoi", "Léger, hors ligne, et sait distinguer peau et vêtement ; trop grossier (256 × 256) pour mesurer la largeur du bras, d'où MobileSAM pour le découpage."],
 ])
 s += card("2.4 MobileSAM — découpage précis du bras (Zhang et al., 2023)", [
-    ["Rôle", "Dessine le contour exact du bras sur chaque image clé, guidé par trois points sur le segment épaule–coude, deux points « pas le bras » de part et d'autre et un cadre."],
+    ["Rôle", "Dessine le contour exact du bras sur chaque image clé, guidé par trois points sur le segment épaule–coude, un cadre et, pour les enfants seulement, deux points « pas le bras » de part et d'autre (retirés pour les adultes le 12/12, voir 4.2)."],
     ["Taille, licence", "Encodeur 16,6 Mo + décodeur 8,4 Mo, en ONNX, poids réduits en float16 (44,5 → 25 Mo) sans perte mesurable. Apache 2.0. Exécuté par ONNX Runtime (MIT) avec XNNPACK."],
     ["Entraînement", "Fait par les auteurs. MobileSAM est une version allégée de <i>Segment Anything</i> (SAM, Meta, entraîné sur 11 millions d'images et 1,1 milliard de masques). Les auteurs ont « distillé » le gros encodeur de SAM dans un petit encodeur TinyViT, sur environ 1 % de ces images, en gardant le décodeur de SAM. Non ré-entraîné par l'équipe."],
     ["Ce que nous avons fait", "Export vers ONNX (script <font name='Arial-Italic'>export_mobilesam_onnx.py</font>), réduction des poids en float16, vérification contre l'original PyTorch, nettoyage du masque (ouverture, fermeture, plus grande zone contenant le mi-bras)."],
@@ -205,15 +205,15 @@ s += [
 # ---------------------------------------------------------------- 4. Tests
 s += [
     PageBreak(), p("4. Tests réalisés", h1),
-    p("4.1 Tests automatiques (relancés le 30 novembre et le 1<super>er</super> décembre 2026)", h2),
+    p("4.1 Tests automatiques (relancés le 12 décembre 2026)", h2),
     table([
         ["Groupe de tests", "Nombre", "Ce qui est vérifié", "Résultat"],
-        ["Calcul (module <i>core</i>)", "182", "Géométrie, largeur, profondeur, ellipse, contrôles qualité, capture, correction, classification, réglages adulte", "182 réussis ; 99,4 % du code testé (minimum exigé 80 %)"],
+        ["Calcul (module <i>core</i>)", "188", "Géométrie, largeur, profondeur, ellipse, contrôles qualité, capture, correction, classification, réglages adulte", "188 réussis ; 99,4 % des lignes testées (minimum exigé 80 %)"],
         ["MobileSAM (ONNX ↔ PyTorch)", "1 test, 10 images", "Le modèle exporté donne le même masque que l'original", "Recouvrement (IoU) ≥ 0,9989"],
         ["Synchronisation", "6", "Envoi sécurisé HTTPS vers un serveur local", "6 réussis"],
-        ["Recherche (Python)", "19", "Même algorithme en Python, calibration, évaluation", "19 réussis ; écart Python ↔ Kotlin 0,0000005 mm sur 30 cas"],
-        ["Téléphone virtuel (Android)", "23", "Écrans, consentement, résultats, arabe de droite à gauche, voix, Test sur adulte, MediaPipe et MobileSAM sur Android, précision adulte", "22 réussis, 1 en échec (précision adulte, voir 4.2)"],
-        ["Seuils Kotlin = Python", "47 valeurs", "Les deux versions utilisent les mêmes seuils", "Identiques"],
+        ["Recherche (Python)", "25", "Même algorithme en Python, calibration, évaluation", "25 réussis ; écart Python ↔ Kotlin &lt; 0,0001 mm sur 30 cas"],
+        ["Téléphone virtuel (Android)", "23", "Écrans, consentement, résultats, arabe de droite à gauche, voix, Test sur adulte, MediaPipe et MobileSAM sur Android, précision adulte", "23 réussis"],
+        ["Seuils Kotlin = Python", "48 valeurs", "Les deux versions utilisent les mêmes seuils", "Identiques"],
         ["Qualité du code (lint)", "2 variantes", "Erreurs Android", "0 problème"],
     ], [0.22, 0.12, 0.4, 0.26]),
     p("Autres vérifications ponctuelles : flou, morphologie et ArUco réécrits sans OpenCV et comparés à OpenCV "
@@ -223,22 +223,24 @@ s += [
     p("Des bras de tour connu sont dessinés comme les verrait la caméra à 62 cm, puis passent par MobileSAM, la profondeur "
       "et l'ellipse. Cela teste les modèles, pas la caméra."),
     table([
-        ["Tour réel", "Mesuré", "Écart", "Remarque"],
-        ["110 mm (enfant)", "108,9 mm", "−1,1 mm", "Bon"],
-        ["120 mm (enfant)", "120,7 mm", "+0,7 mm", "Bon"],
-        ["138 mm (enfant)", "138,2 mm", "+0,2 mm", "Bon"],
-        ["220 mm (adulte)", "215,6 mm", "−4,4 mm", "Masque un peu étroit"],
-        ["260 mm (adulte)", "252,3 mm", "−7,7 mm", "Masque trop étroit"],
-        ["300 mm (adulte)", "298,9 mm", "−1,1 mm", "Bon"],
-        ["340 mm (adulte)", "181,0 mm", "−159 mm", "<b>Masque coupé en deux</b>"],
-        ["380 mm (adulte)", "376,0 mm", "−4,0 mm", "Masque un peu étroit"],
-    ], [0.22, 0.2, 0.18, 0.4]),
+        ["Tour réel", "Écart avant", "Mesuré maintenant", "Écart maintenant"],
+        ["110 mm (enfant)", "−1,9 mm", "108,1 mm", "−1,9 mm"],
+        ["120 mm (enfant)", "+0,6 mm", "120,6 mm", "+0,6 mm"],
+        ["138 mm (enfant)", "+0,2 mm", "138,2 mm", "+0,2 mm"],
+        ["220 mm (adulte)", "−4,3 mm", "218,4 mm", "<b>−1,6 mm</b>"],
+        ["260 mm (adulte)", "−6,2 mm", "258,3 mm", "<b>−1,7 mm</b>"],
+        ["300 mm (adulte)", "−2,6 mm", "298,6 mm", "<b>−1,4 mm</b>"],
+        ["340 mm (adulte)", "−168,3 mm", "337,8 mm", "<b>−2,2 mm</b>"],
+        ["380 mm (adulte)", "−5,0 mm", "377,8 mm", "<b>−2,2 mm</b>"],
+    ], [0.25, 0.25, 0.25, 0.25]),
     Spacer(1, 5),
-    box("La formule est juste : quand le bras est bien découpé, la largeur est exacte à 1 pixel près (environ ± 1 mm sur le tour). "
-        "Les erreurs viennent du découpage par MobileSAM : les deux points « pas le bras » placés à côté du bras, sur un fond à "
-        "motifs, lui font couper une partie du bras. Sans ces deux points, les 9 tailles testées tombent à 1 mm près. "
-        "Ce réglage n'a pas encore été changé (décision de l'équipe en attente), et il faut le confirmer sur de vrais bras.",
-        bg=WARN_BG, border=WARN, heading="Constat du 30 novembre"),
+    box("« Avant » : avec les deux points « pas le bras » donnés à MobileSAM, qui faisaient couper une partie des bras larges. "
+        "Ils sont maintenant retirés <b>pour les adultes seulement</b>.<br/>"
+        "Comparaison sur 90 images de synthèse (5 décors, 2 teintes de peau, 9 tailles) : chez l'adulte (220 à 380 mm), l'écart maximal passe "
+        "de 151 mm à 5,3 mm sans ces points. Chez l'enfant (110 à 138 mm), quand le corps touche le bras, les retirer augmenterait la "
+        "surestimation (+6,4 mm au lieu de +3,4 mm) et pourrait faire manquer une malnutrition : ils sont donc gardés.<br/>"
+        "Limites : à confirmer sur de vrais bras ; le calcul dure environ 8 s sur le téléphone virtuel (objectif : 3 s), à mesurer sur un vrai téléphone.",
+        bg=WARN_BG, border=WARN, heading="Correction du 12 décembre"),
 
     p("4.3 Essais sur de vrais téléphones", h2),
     table([
@@ -260,7 +262,7 @@ s += [
     table([
         ["#", "Étape", "Pour quoi"],
         ["1", "Essai sur le Galaxy S23 FE avec le Test sur adulte, 3 scans par personne, comparaison au ruban", "Vérifier la profondeur corrigée et la précision réelle"],
-        ["2", "Décider des points « pas le bras » de MobileSAM, puis le confirmer sur de vrais bras", "Supprimer les découpages trop étroits vus en 4.2"],
+        ["2", "Confirmer sur de vrais bras le retrait des points « pas le bras » (adultes) et mesurer le temps de calcul", "Valider la correction vue en 4.2 et l'objectif de 3 s"],
         ["3", "Mesures sur 10 objets de tour connu (protocole T1.3)", "Décision go / no-go : erreur moyenne ≤ 10 mm"],
         ["4", "Mesures sur adultes volontaires puis calibration α, β (notebook 04)", "Entraîner le seul modèle propre à l'équipe"],
         ["5", "Avis éthique, puis données d'enfants et ajustement de MobileSAM (notebook 06)", "Phase 2 : validation sur la population visée"],
