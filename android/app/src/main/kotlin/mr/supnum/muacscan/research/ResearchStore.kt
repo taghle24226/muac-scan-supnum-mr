@@ -129,6 +129,7 @@ class ResearchStore(private val context: Context, private val keys: KeyManager) 
             depthWidth = s.depth?.width ?: 0, depthHeight = s.depth?.height ?: 0,
             depthMm = s.depth?.depthMm, confidence = s.depth?.confidence,
             extra = linkedMapOf(
+                "depth_uv" to s.depth?.let { listOf(it.uvOriginX, it.uvOriginY, it.uvScaleX, it.uvScaleY) },
                 "z_surface_live_mm" to e.zSurfaceMm,
                 "obliquity_deg" to e.input.obliquityDeg,
                 "blur_variance" to e.input.blurVariance,

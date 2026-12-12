@@ -152,6 +152,7 @@ sealed interface MeasurementResult {
         val keyframesUsed: Int,
         val widthsMm: List<Double>,
         val mode: MeasurementMode,
+        val boundActive: Boolean = false,
     ) : MeasurementResult
 
     data class Rejected(val reason: RejectionReason, val detail: String = "") : MeasurementResult

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
     <string name="app_name" translatable="false">MUAC-Scan</string>
     <string name="offline_ok">Hors ligne OK</string>
     <string name="disclaimer">Outil de dépistage en cours de validation, ne remplace pas le jugement d\'un professionnel de santé.</string>
@@ -255,4 +255,8 @@
     <string name="diag_elbow_hidden" translatable="false">Coude gauche caché ou hors cadre (épaule %1$s, coude %2$s, minimum %3$s)</string>
     <string name="diag_shoulder_hidden" translatable="false">Épaule gauche cachée ou hors cadre (épaule %1$s, coude %2$s, minimum %3$s)</string>
     <string name="diag_blur_unknown" translatable="false">Netteté : mesurée quand le bras est trouvé</string>
+    <string name="result_incomplete">Évaluation incomplète</string>
+    <string name="advice_incomplete">Vérifier la présence d’un œdème prenant le godet aux deux pieds avant de conclure.</string>
+    <string name="result_out_of_range">Mesure hors tranche d’âge</string>
+    <string name="advice_out_of_range">Les seuils pédiatriques de ce dépistage s’appliquent de 6 à 59 mois.</string>
 </resources>

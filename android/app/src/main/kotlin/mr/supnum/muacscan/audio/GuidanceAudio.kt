@@ -214,7 +214,7 @@ class GuidanceAudio(context: Context, private val language: () -> AudioLanguage)
         /** Every message of docs/AUDIO_MESSAGES.md. */
         val MESSAGES: List<String> = GuidanceMessage.entries.map(::resourceName) + listOf(
             "instr_uncover", "instr_along_body", "instr_calm", "instr_shade",
-            "result_sam", "result_mam", "result_normal", "result_oedema",
+            "result_sam", "result_mam", "result_normal", "result_oedema", "result_incomplete", "result_out_of_range",
         )
     }
 }

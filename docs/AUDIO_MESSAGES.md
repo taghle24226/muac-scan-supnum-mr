@@ -10,7 +10,7 @@ Généré par `research/scripts/make_audio_placeholders.py` à partir de `res/va
 - Les fichiers présents sont **vides** : remplacer chacun par l'enregistrement correspondant (même nom). Un fichier vide est ignoré : l'application lit alors le texte avec la voix du téléphone (synthèse vocale hors ligne) — en **arabe** pour le hassaniya, en **français** pour le pulaar, le soninké et le wolof, en attendant les enregistrements. L'arabe n'a pas de fichiers : il utilise toujours la voix du téléphone.
 - **Paramètres → Langue des messages audio → Tester la voix** : vérifie la voix sur le téléphone ; si la voix française ou arabe n'est pas installée, le bouton « Installer la voix » ouvre l'installation (Internet nécessaire une seule fois).
 - Traduire le **sens** du texte français, avec des mots simples ; « gauche » = gauche de l'enfant.
-- Total : 23 messages × 5 langues = 115 fichiers.
+- Total : 25 messages × 5 langues = 125 fichiers.
 
 | Identifiant | Écran | Texte français | Fichiers |
 | --- | --- | --- | --- |
@@ -37,3 +37,5 @@ Généré par `research/scripts/make_audio_placeholders.py` à partir de `res/va
 | `result_mam` | Résultat (E7) | Malnutrition aiguë modérée (MAM). Référer pour prise en charge. | `fr_result_mam` `mey_result_mam` `fuc_result_mam` `snk_result_mam` `wo_result_mam` |
 | `result_normal` | Résultat (E7) | Normal. Pas de malnutrition aiguë détectée par le MUAC. | `fr_result_normal` `mey_result_normal` `fuc_result_normal` `snk_result_normal` `wo_result_normal` |
 | `result_oedema` | Résultat (E7) | Œdème bilatéral : malnutrition aiguë sévère (MAS). Référer immédiatement au centre de santé. | `fr_result_oedema` `mey_result_oedema` `fuc_result_oedema` `snk_result_oedema` `wo_result_oedema` |
+| `result_incomplete` | Résultat (E7) | Évaluation incomplète. Vérifier la présence d’un œdème prenant le godet aux deux pieds avant de conclure. | `fr_result_incomplete` `mey_result_incomplete` `fuc_result_incomplete` `snk_result_incomplete` `wo_result_incomplete` |
+| `result_out_of_range` | Résultat (E7) | Mesure hors tranche d’âge. Les seuils pédiatriques de ce dépistage s’appliquent de 6 à 59 mois. | `fr_result_out_of_range` `mey_result_out_of_range` `fuc_result_out_of_range` `snk_result_out_of_range` `wo_result_out_of_range` |

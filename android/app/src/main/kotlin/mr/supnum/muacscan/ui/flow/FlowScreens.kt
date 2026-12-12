@@ -179,6 +179,8 @@ private fun classTexts(c: Classification): Pair<Int, Int> = when {
     c.decidedByOedema -> R.string.result_oedema to R.string.advice_sam
     c.nutritionClass == NutritionClass.SAM -> R.string.result_sam to R.string.advice_sam
     c.nutritionClass == NutritionClass.MAM -> R.string.result_mam to R.string.advice_mam
+    c.nutritionClass == NutritionClass.INCOMPLETE -> R.string.result_incomplete to R.string.advice_incomplete
+    c.nutritionClass == NutritionClass.OUT_OF_RANGE -> R.string.result_out_of_range to R.string.advice_out_of_range
     else -> R.string.result_normal to R.string.advice_normal
 }
 
@@ -220,7 +222,9 @@ fun ResultScreen(record: MeasurementRecord, classification: Classification, onSa
                 Notice("📏 " + stringResource(R.string.tape_check), MaterialTheme.colorScheme.error)
             }
             SectionCard(title = stringResource(R.string.result_gauge_label)) {
-                MuacGauge(record.correctedMuacMm, record.uncertaintyMm, Modifier.fillMaxWidth())
+                if (classification.color != ResultColor.NEUTRAL) {
+                    MuacGauge(record.correctedMuacMm, record.uncertaintyMm, Modifier.fillMaxWidth())
+                }
                 Text(stringResource(R.string.result_details, record.uncertaintyMm, record.keyframesUsed, record.coverageDeg), style = MaterialTheme.typography.bodyMedium, color = Brand.InkSoft)
             }
             SectionCard(title = stringResource(R.string.tape_card_title), pict = R.drawable.pict_distance) {

@@ -36,7 +36,8 @@ class MeasurementPipeline(private val config: MeasurementConfig = MeasurementCon
         if (usable.isEmpty() && qualityOk.isNotEmpty()) {
             return MeasurementResult.Rejected(RejectionReason.NOT_ENOUGH_DEPTH, "${qualityOk.size} frames without reliable depth")
         }
-        if (usable.size < config.fit.minFramesForEllipse) {
+        val minimumViews = maxOf(config.capture.reducedKeyframes, config.fit.minFramesForEllipse)
+        if (usable.size < minimumViews) {
             return MeasurementResult.Rejected(RejectionReason.NOT_ENOUGH_KEYFRAMES, "${usable.size} usable keyframes")
         }
         val widthsMm = usable.map { scale.widthMm(it.widthPx, it.scale) }
@@ -45,6 +46,9 @@ class MeasurementPipeline(private val config: MeasurementConfig = MeasurementCon
             fitter.fit(obs)
         } catch (e: IllegalArgumentException) {
             return MeasurementResult.Rejected(RejectionReason.FIT_FAILED, e.message ?: "")
+        }
+        if (fit.effectiveFrames < minimumViews) {
+            return MeasurementResult.Rejected(RejectionReason.NOT_ENOUGH_KEYFRAMES, "${fit.effectiveFrames} supported views")
         }
         if (!fit.perimeterMm.isFinite()) return MeasurementResult.Rejected(RejectionReason.FIT_FAILED, "non-finite perimeter")
         if (!checker.fitConsistent(fit.rmsResidualMm)) {
@@ -70,6 +74,7 @@ class MeasurementPipeline(private val config: MeasurementConfig = MeasurementCon
             keyframesUsed = usable.size,
             widthsMm = widthsMm,
             mode = mode,
+            boundActive = fit.boundActive,
         )
     }
 }

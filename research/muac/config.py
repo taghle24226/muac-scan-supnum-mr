@@ -68,7 +68,7 @@ class Depth:
 
 @dataclass(frozen=True)
 class Fit:
-    min_semi_axis_mm: float = 15.0
+    min_semi_axis_mm: float = 11.0
     max_semi_axis_mm: float = 60.0
     min_frames_for_ellipse: int = 3
     max_iterations: int = 200

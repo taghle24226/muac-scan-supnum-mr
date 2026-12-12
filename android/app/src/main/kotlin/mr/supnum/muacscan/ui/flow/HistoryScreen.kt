@@ -2,6 +2,8 @@ package mr.supnum.muacscan.ui.flow
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +40,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mr.supnum.muacscan.R
+import mr.supnum.muacscan.core.classification.NutritionClass
 import mr.supnum.muacscan.core.classification.ResultColor
 import mr.supnum.muacscan.core.data.CsvExporter
 import mr.supnum.muacscan.data.MeasurementEntity
@@ -72,7 +75,7 @@ fun HistoryScreen(onBack: () -> Unit) {
             onBack = onBack, backLabel = stringResource(R.string.back),
         ) {
             // Counters by WHO colour; tapping one filters the list.
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp)) {
                 Counter(stringResource(R.string.history_all), all.size, Color.White, Brand.Green, filter == null) { filter = null }
                 ResultColor.entries.forEach { col ->
                     Counter(null, all.count { it.color == col.name }, colorOf(col), onColorOf(col), filter == col) { filter = if (filter == col) null else col }
@@ -141,6 +144,10 @@ private fun HistoryCard(m: MeasurementEntity, fmt: DateFormat) {
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(fmt.format(Date(m.timestampMs)), style = MaterialTheme.typography.titleSmall)
+                when (m.nutritionClass) {
+                    NutritionClass.INCOMPLETE.name -> Text(stringResource(R.string.result_incomplete))
+                    NutritionClass.OUT_OF_RANGE.name -> Text(stringResource(R.string.result_out_of_range))
+                }
                 Text(stringResource(R.string.history_row, "", m.ageMonths, if (m.sex == "F") "♀" else "♂").removePrefix(" · "), style = MaterialTheme.typography.bodyMedium, color = Brand.InkSoft)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (m.needsTapeCheck) Text("📏", fontSize = 20.sp)

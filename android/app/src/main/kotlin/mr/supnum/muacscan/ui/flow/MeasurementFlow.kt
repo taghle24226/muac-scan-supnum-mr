@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import mr.supnum.muacscan.BuildConfig
 import mr.supnum.muacscan.R
 import mr.supnum.muacscan.capture.CapturedFrame
+import mr.supnum.muacscan.core.classification.Classification
 import mr.supnum.muacscan.core.classification.Classifier
 import mr.supnum.muacscan.core.classification.Oedema
 import mr.supnum.muacscan.core.data.MeasurementRecord
@@ -64,6 +65,7 @@ fun MeasurementFlow(
     var mode by remember { mutableStateOf(MeasurementMode.ARCORE) }
     var outcome by remember { mutableStateOf<MeasurementOutcome?>(null) }
     var record by remember { mutableStateOf<MeasurementRecord?>(null) }
+    var classification by remember { mutableStateOf<Classification?>(null) }
     val sessionId = remember { mutableStateOf(UUID.randomUUID().toString()) }
     var archived by remember { mutableStateOf(false) }
 
@@ -75,7 +77,7 @@ fun MeasurementFlow(
             "result" to (r as? MeasurementResult.Success)?.let {
                 linkedMapOf("raw_perimeter_mm" to it.rawPerimeterMm, "corrected_muac_mm" to it.correctedMuacMm, "uncertainty_mm" to it.uncertaintyMm,
                     "model" to it.model.name, "a_mm" to it.semiAxisAMm, "b_mm" to it.semiAxisBMm, "coverage_deg" to it.coverageDeg,
-                    "fit_residual_mm" to it.fitResidualMm, "widths_mm" to it.widthsMm)
+                    "fit_residual_mm" to it.fitResidualMm, "widths_mm" to it.widthsMm, "bound_active" to it.boundActive)
             },
             "rejection" to (r as? MeasurementResult.Rejected)?.let { "${it.reason}: ${it.detail}" },
             "oedema" to oedema?.name,
@@ -135,7 +137,9 @@ fun MeasurementFlow(
         Step.Oedema -> OedemaScreen { oedema ->
             val ok = outcome!!.result as MeasurementResult.Success
             val ch = child!!
-            val cls = Classifier.classify(ok.correctedMuacMm, oedema, ok.uncertaintyMm, c.config)
+            val cls = Classifier.classify(ok.correctedMuacMm, oedema, ok.uncertaintyMm, c.config, ch.ageMonths,
+                limitedFit = ok.boundActive || ok.coverageDeg < c.config.capture.minCoverageDeg)
+            classification = cls
             val r = MeasurementRecord(
                 id = sessionId.value, timestampMs = System.currentTimeMillis(), ageMonths = ch.ageMonths, sex = ch.sex,
                 householdCode = ch.householdCode, rawMuacMm = ok.rawPerimeterMm, correctedMuacMm = ok.correctedMuacMm,
@@ -155,7 +159,7 @@ fun MeasurementFlow(
         }
         Step.Result -> ResultScreen(
             record = record!!,
-            classification = Classifier.classify(record!!.correctedMuacMm, record!!.oedema, record!!.uncertaintyMm, c.config),
+            classification = classification!!,
             onSaveTape = { tape ->
                 record = record!!.copy(tapeMuacMm = tape)
                 scope.launch {

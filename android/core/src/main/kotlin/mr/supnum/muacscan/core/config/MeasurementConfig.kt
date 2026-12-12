@@ -145,7 +145,7 @@ data class MeasurementConfig(
 
     /** Non-linear ellipse fit (§5.5). */
     data class Fit(
-        val minSemiAxisMm: Double = 15.0,
+        val minSemiAxisMm: Double = 11.0,
         val maxSemiAxisMm: Double = 60.0,
         /** Minimum number of keyframes to attempt an ellipse fit. */
         val minFramesForEllipse: Int = 3,

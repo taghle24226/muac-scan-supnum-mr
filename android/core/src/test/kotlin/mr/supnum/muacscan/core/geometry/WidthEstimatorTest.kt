@@ -84,9 +84,9 @@ class WidthEstimatorTest {
     @Test
     fun `returns null when the mask touches no edge (fills the image)`() {
         val mask = FloatMask.fromBooleans(50, 50) { _, _ -> true }
-        // Mask is 1 up to the border; outside the image it is 0, so an edge exists at the border.
-        val w = estimator.measure(mask, Point2(25.0, 25.0), vertical, horizontal, 5.0)!!
-        assertEquals(50.0, w.widthPx, 0.01)
+        assertNull(estimator.measure(mask, Point2(25.0, 25.0), vertical, horizontal, 5.0))
+        val clipped = FloatMask.fromBooleans(50, 50) { x, _ -> x in 1..35 }
+        assertNull(estimator.measure(clipped, Point2(20.0, 25.0), vertical, horizontal, 5.0))
     }
 
     @Test

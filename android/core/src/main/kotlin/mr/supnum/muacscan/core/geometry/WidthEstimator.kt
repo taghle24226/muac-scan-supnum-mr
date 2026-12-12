@@ -44,6 +44,8 @@ class WidthEstimator(private val config: MeasurementConfig.Geometry) {
         if (mask.sample(c.x, c.y) < thr) return null
         val plus = findEdge(mask, c, n, maxDist, thr) ?: return null
         val minus = findEdge(mask, c, n * -1.0, maxDist, thr) ?: return null
+        fun inside(p: Point2) = p.x in 2.0..(mask.width - 2.0) && p.y in 2.0..(mask.height - 2.0)
+        if (!inside(c + n * plus) || !inside(c - n * minus)) return null
         return plus + minus
     }
 

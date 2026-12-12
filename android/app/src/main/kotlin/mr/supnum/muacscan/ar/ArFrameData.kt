@@ -68,11 +68,24 @@ object ArFrameData {
         } catch (_: Exception) {
             null
         }
-        return when {
-            raw != null -> DepthMap(raw.w, raw.h, raw.z, raw.conf, dense?.resampled(raw.w, raw.h))
-            dense != null -> DepthMap(dense.w, dense.h, IntArray(dense.w * dense.h), IntArray(dense.w * dense.h), dense.z)
-            else -> null
-        }
+        val plane = raw ?: dense ?: return null
+        val corners = floatArrayOf(0f, 0f, 1f, 1f)
+        val registered = runCatching {
+            frame.transformCoordinates2d(Coordinates2d.TEXTURE_NORMALIZED, floatArrayOf(0f, 0f, 1f, 1f),
+                Coordinates2d.IMAGE_NORMALIZED, corners)
+        }.isSuccess
+        // ARCore returned depth -> image. Store its inverse for both live sampling and replay.
+        val spanX = (corners[2] - corners[0]).toDouble()
+        val spanY = (corners[3] - corners[1]).toDouble()
+        if (registered && (!corners.all { it.isFinite() } || spanX <= 0 || spanY <= 0)) return null
+        return DepthMap(
+            plane.w, plane.h, raw?.z ?: IntArray(plane.z.size), raw?.conf ?: IntArray(plane.z.size),
+            dense?.resampled(plane.w, plane.h),
+            uvOriginX = if (registered) -corners[0] / spanX else 0.0,
+            uvOriginY = if (registered) -corners[1] / spanY else 0.0,
+            uvScaleX = if (registered) 1.0 / spanX else 1.0,
+            uvScaleY = if (registered) 1.0 / spanY else 1.0,
+        )
     }
 
     private class Plane16(val w: Int, val h: Int, val z: IntArray, val conf: IntArray = IntArray(0)) {

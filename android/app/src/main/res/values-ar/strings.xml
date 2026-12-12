@@ -227,4 +227,8 @@
     <string name="guidance_wrong_arm">هذه هي الذراع اليمنى: أدر الطفل لإظهار ذراعه اليسرى.</string>
     <string name="guidance_show_elbow">أظهر الذراع حتى المرفق.</string>
     <string name="guidance_show_shoulder">أظهر كتف الطفل.</string>
+    <string name="result_incomplete">التقييم غير مكتمل</string>
+    <string name="advice_incomplete">تحقق من وجود وذمة انطباعية في كلتا القدمين قبل استكمال التقييم.</string>
+    <string name="result_out_of_range">القياس خارج الفئة العمرية</string>
+    <string name="advice_out_of_range">تنطبق حدود هذا الفحص على الأطفال من عمر 6 إلى 59 شهراً.</string>
 </resources>

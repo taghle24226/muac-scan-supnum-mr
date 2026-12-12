@@ -62,6 +62,7 @@ class AudioTest {
             R.string.instr_uncover, R.string.instr_along_body, R.string.instr_calm, R.string.instr_shade,
             R.string.result_sam, R.string.result_mam, R.string.result_normal, R.string.result_oedema,
             R.string.advice_sam, R.string.advice_mam, R.string.advice_normal,
+            R.string.result_incomplete, R.string.advice_incomplete, R.string.result_out_of_range, R.string.advice_out_of_range,
         )
         ids.forEach { id ->
             assertTrue(fr.getString(id).isNotBlank())

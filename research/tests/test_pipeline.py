@@ -3,6 +3,7 @@ import json
 import math
 import os
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +27,7 @@ def test_python_matches_kotlin_on_shared_cases():
         r = pipeline.run_pipeline(keyframes(c))
         k = kotlin[c["id"]]
         assert r["status"] == "success" and r["model"] == k["model"], c["id"]
+        assert r["bound_active"] == k["bound_active"]
         for field in ("raw_perimeter_mm", "uncertainty_mm", "a_mm", "b_mm", "fit_residual_mm", "coverage_deg"):
             assert abs(r[field] - k[field]) < 1e-4, (c["id"], field, r[field], k[field])
 
@@ -40,7 +42,7 @@ def test_scale_ramanujan_classify():
     assert abs(pipeline.ramanujan(20, 20) - 2 * math.pi * 20) < 1e-9
     assert abs(pipeline.focal_along((1, 0), 1000, 1200) - 1000) < 1e-9
     assert pipeline.classify(114)["class"] == "SAM" and pipeline.classify(114)["needs_tape_check"]
-    assert pipeline.classify(130) == {"class": "NORMAL", "needs_tape_check": False}
+    assert pipeline.classify(130) == {"class": "NORMAL", "needs_tape_check": False, "incomplete_assessment": False}
     assert pipeline.classify(140, "YES")["class"] == "SAM"
     assert pipeline.run_pipeline([])["reason"] == "NOT_ENOUGH_KEYFRAMES"
     bad = [pipeline.KeyFrame(400 if i % 2 else 300, math.radians(8 * i), mm_per_px=0.1) for i in range(10)]
@@ -94,8 +96,56 @@ def test_card_cylinder_perspective():
     k = 66 / 2000
     circumference = 2 * math.pi * 650 * k * (k + math.sqrt(1 + k * k))
     assert abs(circumference - math.pi * 66 * 0.65 - 4.5) < 0.1
-    result = pipeline.run_pipeline([key] * 3, mode="CARD")
+    frames = [replace(key, theta_rad=math.radians(i * 15)) for i in range(6)]
+    result = pipeline.run_pipeline(frames, mode="CARD")
     assert abs(result["raw_perimeter_mm"] - circumference) < 0.01
+
+
+def test_small_and_bound_active_phantoms():
+    scale = 92 / pipeline.ramanujan(17, 12)
+    for a, b, truth in [(14.324, 14.324, 90), (17 * scale, 12 * scale, 92), (11, 11, 22 * math.pi)]:
+        obs = [(t, 2 * math.hypot(a * math.cos(t - 0.3), b * math.sin(t - 0.3)))
+               for t in np.linspace(-math.pi / 3, math.pi / 2, 12)]
+        fit = pipeline.fit_ellipse(obs)
+        assert abs(fit.perimeter_mm - truth) < 0.05
+        assert fit.bound_active == (a == 11)
+        if fit.bound_active:
+            assert fit.perimeter_sigma_mm >= pipeline.UNC.circular_model_penalty_mm
+
+
+def test_age_oedema_and_limited_fit():
+    for age in (5, 60):
+        assert pipeline.classify(105, "UNKNOWN", age_months=age)["class"] == "OUT_OF_RANGE"
+        result = pipeline.classify(140, "YES", age_months=age)
+        assert result == {"class": "SAM", "needs_tape_check": True, "incomplete_assessment": False}
+    for age in (6, 59):
+        assert pipeline.classify(115, "UNKNOWN", age_months=age) == {
+            "class": "INCOMPLETE", "needs_tape_check": True, "incomplete_assessment": True}
+        assert pipeline.classify(114.9, "UNKNOWN", age_months=age)["class"] == "SAM"
+    assert pipeline.classify(145, limited_fit=True)["needs_tape_check"]
+
+
+def test_crop_registration_and_invalid_depth_scale():
+    raw = np.tile(np.array([600, 900, 900, 900]), (4, 1))
+    conf = np.full_like(raw, 255)
+    arm = geometry.arm_frame((31, 0), 1, (31, 20), 1, 20)
+    mask = np.zeros((20, 100))
+    mask[:, 30:33] = 1
+    def sample(uv):
+        return pipeline.sample_depth_in_mask(raw, conf, mask, arm, 20, depth_uv=uv)
+    assert sample((-0.5, 0, 2, 1)) == (600, 4)
+    assert sample((0, 0, 0, 1)) == (None, 0)
+    mask[:] = 0
+    mask[:, 11:14] = 1
+    assert sample((-0.5, 0, 2, 1)) == (None, 0)
+
+
+def test_post_filter_count_and_relative_pivots():
+    frames = [pipeline.KeyFrame(300, math.radians(8 * i), mm_per_px=0.1, quality_ok=i < 5) for i in range(10)]
+    assert pipeline.run_pipeline(frames)["reason"] == "NOT_ENOUGH_KEYFRAMES"
+    for scale in (1e-18, 1e18):
+        assert pipeline._solve3(np.diag([scale, scale, scale * 1e-13]), np.ones(3)) is None
+        assert np.allclose(pipeline._solve3(np.eye(3) * scale, np.ones(3) * scale), 1)
 
 
 def test_huber_single_corrupted_width():

@@ -68,10 +68,10 @@ class UiTest {
         compose.onNodeWithText("⚠️ Les seuils MUAC de l'OMS ne sont valables que de 6 à 59 mois.").assertIsDisplayed()
     }
 
-    private fun record(muac: Double, oedema: Oedema, uncertainty: Double = 1.0): Pair<MeasurementRecord, mr.supnum.muacscan.core.classification.Classification> {
-        val cls = Classifier.classify(muac, oedema, uncertainty, MeasurementConfig.DEFAULT)
+    private fun record(muac: Double, oedema: Oedema, uncertainty: Double = 1.0, age: Int = 24): Pair<MeasurementRecord, mr.supnum.muacscan.core.classification.Classification> {
+        val cls = Classifier.classify(muac, oedema, uncertainty, MeasurementConfig.DEFAULT, age)
         return MeasurementRecord(
-            "id", 0, 24, Sex.M, null, muac, muac, uncertainty, cls.nutritionClass, cls.color, cls.needsTapeCheck, oedema,
+            "id", 0, age, Sex.M, null, muac, muac, uncertainty, cls.nutritionClass, cls.color, cls.needsTapeCheck, oedema,
             MeasurementMode.ARCORE, PerimeterModel.ELLIPSE, 10, 70.0, 0.8, 2000, "test",
         ) to cls
     }
@@ -95,6 +95,23 @@ class UiTest {
         compose.onNodeWithText("Normal").assertIsDisplayed()
         compose.onNodeWithText("Pas de malnutrition aiguë détectée par le MUAC").assertIsDisplayed()
         assertEquals(0, compose.onAllNodesWithTextCount("📏 Vérifier au ruban"))
+    }
+
+    @Test
+    fun incompleteAssessmentExplainsTheMissingCheck() {
+        val (r, cls) = record(140.0, Oedema.UNKNOWN)
+        compose.setContent { MuacScanTheme { ResultScreen(r, cls, {}, {}) } }
+        compose.onNodeWithText("Évaluation incomplète").assertIsDisplayed()
+        compose.onNodeWithText("Normal").assertDoesNotExist()
+    }
+
+    @Test
+    fun outOfRangeResultShowsMeasurementWithoutPediatricClass() {
+        val (r, cls) = record(140.0, Oedema.NO, age = 60)
+        compose.setContent { MuacScanTheme { ResultScreen(r, cls, {}, {}) } }
+        compose.onNodeWithText("140 mm").assertIsDisplayed()
+        compose.onNodeWithText("Mesure hors tranche d’âge").assertIsDisplayed()
+        compose.onNodeWithText("Normal").assertDoesNotExist()
     }
 
     @Test

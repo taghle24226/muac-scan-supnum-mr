@@ -48,6 +48,7 @@ fun colorOf(c: ResultColor): Color = when (c) {
     ResultColor.RED -> Color(0xFFC62828)
     ResultColor.YELLOW -> Color(0xFFF9A825)
     ResultColor.GREEN -> Color(0xFF2E7D32)
+    ResultColor.NEUTRAL -> Color(0xFF455A64)
 }
 
 /** Text colour readable on [colorOf] backgrounds. */

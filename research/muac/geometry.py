@@ -92,7 +92,11 @@ def line_width(mask, c, n, cfg: Geometry = DEFAULT.geometry):
     minus = _find_edge(mask, c, -n, max_dist, cfg)
     if plus is None or minus is None:
         return None
-    return plus + minus, c - n * minus, c + n * plus
+    left, right = c - n * minus, c + n * plus
+    h, w = mask.shape
+    if any(x < 2 or x > w - 2 or y < 2 or y > h - 2 for x, y in (left, right)):
+        return None
+    return plus + minus, left, right
 
 
 def measure_width(mask, mid, axis, normal, half_spread_px, cfg: Geometry = DEFAULT.geometry):
