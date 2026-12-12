@@ -133,6 +133,7 @@
     <string name="research_pin">Code PIN</string>
     <string name="research_unlock">Déverrouiller</string>
     <string name="research_wrong_pin">Code PIN incorrect.</string>
+    <string name="research_write_failed">Impossible d’enregistrer les données de recherche. Vérifiez l’espace disponible.</string>
     <string name="research_on">Mode recherche activé</string>
     <string name="research_off">Mode recherche désactivé</string>
     <string name="research_count">Sessions enregistrées : %1$d</string>

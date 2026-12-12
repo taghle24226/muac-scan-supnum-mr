@@ -2,6 +2,8 @@ package mr.supnum.muacscan.research
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.system.Os
+import android.util.Log
 import androidx.core.content.edit
 import mr.supnum.muacscan.BuildConfig
 import mr.supnum.muacscan.capture.CapturedFrame
@@ -13,6 +15,7 @@ import mr.supnum.muacscan.data.KeyManager
 import mr.supnum.muacscan.vision.CameraImages
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.RandomAccessFile
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -42,7 +45,9 @@ class ResearchStore(private val context: Context, private val keys: KeyManager) 
     fun sessionCount(): Int = dir.listFiles { f -> f.name.endsWith(SUFFIX) }?.size ?: 0
 
     /** Builds and stores one encrypted session. Returns its id. */
+    @Synchronized
     fun save(sessionId: String, frames: List<CapturedFrame>, mode: MeasurementMode, metadata: Map<String, Any?>): String {
+        require(hasFreeSpace(dir, MIN_SAVE_FREE_BYTES)) { "Insufficient storage space to save research session" }
         val archiveFrames = frames.mapIndexed { i, f -> toArchiveFrame(i, f) }
         val meta = linkedMapOf<String, Any?>(
             "session_id" to sessionId,
@@ -51,7 +56,7 @@ class ResearchStore(private val context: Context, private val keys: KeyManager) 
         )
         meta.putAll(metadata)
         val zip = ByteArrayOutputStream().also { SessionArchive.write(it, meta, archiveFrames) }.toByteArray()
-        File(dir, sessionId + SUFFIX).writeBytes(keys.encrypt(zip))
+        writeAtomically(File(dir, sessionId + SUFFIX)) { it.writeBytes(keys.encrypt(zip)) }
         return sessionId
     }
 
@@ -62,27 +67,52 @@ class ResearchStore(private val context: Context, private val keys: KeyManager) 
 
     /**
      * Decrypts the selected (or all) sessions into one ZIP of session ZIPs in the cache folder,
-     * ready for the share sheet. Requires the PIN. Previous exports are deleted first.
+     * ready for the share sheet. Requires the PIN.
      */
+    @Synchronized
     fun export(pin: String, only: String? = null): File? {
         if (!checkPin(pin)) return null
-        exportDir.listFiles()?.forEach { it.delete() }
-        val files = dir.listFiles { f -> f.name.endsWith(SUFFIX) && (only == null || f.name == only + SUFFIX) }?.sortedBy { it.name } ?: return null
-        if (files.isEmpty()) return null
-        val out = File(exportDir, if (only != null) "session_$only.zip" else "sessions_muac_${System.currentTimeMillis()}.zip")
-        ZipOutputStream(out.outputStream()).use { z ->
-            for (f in files) {
-                z.putNextEntry(ZipEntry(f.name.removeSuffix(SUFFIX) + ".zip"))
-                z.write(keys.decrypt(f.readBytes()))
-                z.closeEntry()
+        return try {
+            if (!exportDir.isDirectory && !exportDir.mkdirs()) return null
+            val out = File(exportDir, if (only != null) "session_$only.zip" else "sessions_muac_${System.currentTimeMillis()}.zip")
+            exportDir.listFiles()?.filter { it != out }?.forEach { it.delete() }
+            if (!hasFreeSpace(exportDir, MIN_EXPORT_FREE_BYTES)) return null
+            val files = dir.listFiles { f -> f.name.endsWith(SUFFIX) && (only == null || f.name == only + SUFFIX) }?.sortedBy { it.name } ?: return null
+            if (files.isEmpty()) return null
+            writeAtomically(out) { tmp ->
+                ZipOutputStream(tmp.outputStream()).use { z ->
+                    for (f in files) {
+                        z.putNextEntry(ZipEntry(f.name.removeSuffix(SUFFIX) + ".zip"))
+                        z.write(keys.decrypt(f.readBytes()))
+                        z.closeEntry()
+                    }
+                }
             }
+            out
+        } catch (e: Exception) {
+            Log.w("MuacScan", "Research export failed", e)
+            null
         }
-        return out
     }
 
     /** Removes decrypted exports (called when the research screen opens and after sharing). */
+    @Synchronized
     fun clearExports() {
         exportDir.listFiles()?.forEach { it.delete() }
+    }
+
+    private fun hasFreeSpace(targetDir: File, minBytes: Long) = targetDir.usableSpace >= minBytes
+
+    private fun writeAtomically(out: File, write: (File) -> Unit) {
+        val tmp = File(out.parentFile, "${out.name}.tmp")
+        try {
+            write(tmp)
+            RandomAccessFile(tmp, "rw").use { it.fd.sync() }
+            // Android's same-directory POSIX rename atomically replaces an existing file.
+            Os.rename(tmp.path, out.path)
+        } finally {
+            tmp.delete()
+        }
     }
 
     private fun toArchiveFrame(i: Int, f: CapturedFrame): SessionArchive.Frame {
@@ -113,5 +143,7 @@ class ResearchStore(private val context: Context, private val keys: KeyManager) 
         const val ENABLED = "enabled"
         const val SUFFIX = ".zip.enc"
         const val JPEG_QUALITY = 92
+        const val MIN_SAVE_FREE_BYTES = 20L * 1024 * 1024
+        const val MIN_EXPORT_FREE_BYTES = 50L * 1024 * 1024
     }
 }

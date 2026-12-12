@@ -1,5 +1,7 @@
 package mr.supnum.muacscan.ui.flow
 
+import android.util.Log
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -9,9 +11,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mr.supnum.muacscan.BuildConfig
+import mr.supnum.muacscan.R
 import mr.supnum.muacscan.capture.CapturedFrame
 import mr.supnum.muacscan.core.classification.Classifier
 import mr.supnum.muacscan.core.classification.Oedema
@@ -61,6 +65,7 @@ fun MeasurementFlow(
     var outcome by remember { mutableStateOf<MeasurementOutcome?>(null) }
     var record by remember { mutableStateOf<MeasurementRecord?>(null) }
     val sessionId = remember { mutableStateOf(UUID.randomUUID().toString()) }
+    var archived by remember { mutableStateOf(false) }
 
     fun researchMeta(tape: Double? = null, oedema: Oedema? = null): Map<String, Any?> {
         val ch = child!!
@@ -81,6 +86,17 @@ fun MeasurementFlow(
     }
 
     fun researchOn() = c.research.enabled && child?.researchConsent == true
+
+    suspend fun saveResearch(metadata: Map<String, Any?>): Boolean = try {
+        withContext(Dispatchers.IO) { c.research.save(sessionId.value, frames, mode, metadata) }
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("MuacScan", "Research archive write failed", e)
+        Toast.makeText(context, R.string.research_write_failed, Toast.LENGTH_LONG).show()
+        false
+    }
 
     when (step) {
         Step.Form -> ChildFormScreen(
@@ -112,7 +128,7 @@ fun MeasurementFlow(
             LaunchedEffect(frames) {
                 val out = c.orchestrator.measure(frames, mode)
                 outcome = out
-                if (researchOn()) withContext(Dispatchers.IO) { c.research.save(sessionId.value, frames, mode, researchMeta()) }
+                archived = researchOn() && saveResearch(researchMeta())
                 step = if (out.result is MeasurementResult.Success) Step.Oedema else Step.Rejected
             }
         }
@@ -127,13 +143,13 @@ fun MeasurementFlow(
                 needsTapeCheck = cls.needsTapeCheck, oedema = oedema, mode = ok.mode, model = ok.model,
                 keyframesUsed = ok.keyframesUsed, coverageDeg = ok.coverageDeg, fitResidualMm = ok.fitResidualMm,
                 computeMs = outcome!!.timings.totalMs, appVersion = BuildConfig.VERSION_NAME,
-                researchSessionId = if (researchOn()) sessionId.value else null,
+                researchSessionId = if (archived && researchOn()) sessionId.value else null,
             )
             record = r
             scope.launch {
                 c.measurements.save(r)
                 SyncScheduler.requestNow(context)
-                if (researchOn()) withContext(Dispatchers.IO) { c.research.updateMetadata(sessionId.value, frames, mode, researchMeta(oedema = oedema)) }
+                if (archived && researchOn()) saveResearch(researchMeta(oedema = oedema))
             }
             step = Step.Result
         }
@@ -145,14 +161,14 @@ fun MeasurementFlow(
                 scope.launch {
                     c.measurements.setTape(record!!.id, tape)
                     SyncScheduler.requestNow(context)
-                    if (researchOn()) withContext(Dispatchers.IO) { c.research.updateMetadata(sessionId.value, frames, mode, researchMeta(tape, record!!.oedema)) }
+                    if (archived && researchOn()) saveResearch(researchMeta(tape, record!!.oedema))
                 }
             },
             onFinish = { frames = emptyList(); onExit() },
         )
         Step.Rejected -> RejectedScreen(
             result = outcome!!.result as MeasurementResult.Rejected,
-            canExport = researchOn(),
+            canExport = archived && researchOn(),
             onExport = { pin -> c.research.export(pin, sessionId.value)?.also { shareResearch(context, it) } != null },
             onRetry = { frames = emptyList(); outcome = null; sessionId.value = UUID.randomUUID().toString(); step = Step.Capture },
             onExit = { frames = emptyList(); onExit() },

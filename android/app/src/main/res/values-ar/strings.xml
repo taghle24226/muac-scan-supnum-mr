@@ -127,6 +127,7 @@
     <string name="research_pin">رمز PIN</string>
     <string name="research_unlock">فتح</string>
     <string name="research_wrong_pin">رمز PIN غير صحيح.</string>
+    <string name="research_write_failed">تعذّر حفظ بيانات البحث. تحقّق من مساحة التخزين المتاحة.</string>
     <string name="research_on">وضع البحث مفعّل</string>
     <string name="research_off">وضع البحث معطّل</string>
     <string name="research_count">الجلسات المحفوظة: %1$d</string>

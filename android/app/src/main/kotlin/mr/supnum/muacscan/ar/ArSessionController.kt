@@ -99,12 +99,10 @@ class ArSessionController(private val minCpuImageWidth: Int) {
 
     private fun createSession(activity: Activity): Session {
         val s = Session(activity)
-        // T4.1: CPU image at least minCpuImageWidth wide if available (smallest such), else the largest.
         val filter = CameraConfigFilter(s).setFacingDirection(CameraConfig.FacingDirection.BACK)
         val configs = s.getSupportedCameraConfigs(filter)
-        val chosen = configs.filter { it.imageSize.width >= minCpuImageWidth }.minByOrNull { it.imageSize.width }
-            ?: configs.maxByOrNull { it.imageSize.width }
-        if (chosen != null) s.cameraConfig = chosen
+        val index = chooseCameraConfigIndex(configs.map { it.imageSize.width to it.imageSize.height }, minCpuImageWidth)
+        if (index >= 0) s.cameraConfig = configs[index]
 
         val depthSupported = s.isDepthModeSupported(Config.DepthMode.RAW_DEPTH_ONLY)
         // AUTOMATIC gives both the raw depth (+ confidence) and the smoothed full depth: the raw depth
@@ -126,7 +124,16 @@ class ArSessionController(private val minCpuImageWidth: Int) {
         return s
     }
 
-    private companion object {
-        const val TAG = "MuacScan"
+    companion object {
+        private const val TAG = "MuacScan"
+
+        /** Prefer a depth-compatible 4:3 size meeting [minWidth], then any eligible size, then the widest. */
+        internal fun chooseCameraConfigIndex(sizes: List<Pair<Int, Int>>, minWidth: Int): Int {
+            val eligible = sizes.withIndex().filter { it.value.first >= minWidth }
+            val fourThree = eligible.filter { (_, size) -> kotlin.math.abs(size.first * 3 - size.second * 4) <= 16 }
+            return fourThree.minByOrNull { it.value.first }?.index
+                ?: eligible.minByOrNull { it.value.first }?.index
+                ?: sizes.indices.maxByOrNull { sizes[it].first } ?: -1
+        }
     }
 }
