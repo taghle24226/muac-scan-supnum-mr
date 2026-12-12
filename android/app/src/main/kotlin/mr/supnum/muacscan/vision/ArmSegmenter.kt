@@ -37,8 +37,11 @@ class ArmSegmenter(context: Context, private val config: MeasurementConfig = Mea
         }
     }
 
-    /** @param image full-resolution CPU image (sensor orientation); [arm] in the same pixels. */
-    fun segment(image: Image, arm: ArmFrame): SamResult {
+    /**
+     * @param image full-resolution CPU image (sensor orientation); [arm] in the same pixels.
+     * @param landmarks prompt settings of the current mode: the model is shared by child and adult modes.
+     */
+    fun segment(image: Image, arm: ArmFrame, landmarks: MeasurementConfig.Landmarks = config.landmarks): SamResult {
         val (rw, rh) = SamTransforms.resizedSize(image.width, image.height, config.segmentation.samInputSize)
         val src = CameraImages.toBitmap(image)
         val scaled = src.scale(rw, rh, filter = true)
@@ -46,7 +49,7 @@ class ArmSegmenter(context: Context, private val config: MeasurementConfig = Mea
         scaled.getPixels(px, 0, rw, 0, 0, rw, rh)
         if (scaled !== src) scaled.recycle()
         src.recycle()
-        val r = sam.segment(px, image.width, image.height, arm)
+        val r = sam.segment(px, image.width, image.height, arm, SamTransforms.armPrompts(arm, landmarks))
         Log.i("MuacScan", "SAM %dx%d: encoder %d ms, decoder %d ms, post %d ms, score %.3f".format(image.width, image.height, r.encoderMs, r.decoderMs, r.postMs, r.score))
         return r
     }

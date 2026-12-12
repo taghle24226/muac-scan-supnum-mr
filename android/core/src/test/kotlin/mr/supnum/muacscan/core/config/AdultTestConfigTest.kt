@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Adult test mode: only the arm size differs from the child configuration. */
+/** Adult test mode: only the arm size and the MobileSAM prompts differ from the child configuration. */
 class AdultTestConfigTest {
     private val child = MeasurementConfig.DEFAULT
     private val adult = MeasurementConfig.ADULT_TEST
@@ -22,12 +22,14 @@ class AdultTestConfigTest {
     }
 
     @Test
-    fun `adult mode keeps every check and formula, changes only the arm size`() {
+    fun `adult mode keeps every check and formula, changes only the arm size and prompts`() {
         val sizeOnly = adult.copy(
+            landmarks = adult.landmarks.copy(useNegativePrompts = true),
             fit = adult.fit.copy(maxSemiAxisMm = child.fit.maxSemiAxisMm),
             guidance = adult.guidance.copy(guideUpperArmMm = child.guidance.guideUpperArmMm, assumedUpperArmMm = child.guidance.assumedUpperArmMm),
         )
         assertEquals(child, sizeOnly)
+        assertTrue(child.landmarks.useNegativePrompts)
         assertEquals(90.0, adult.fit.maxSemiAxisMm)
         assertEquals(300.0, adult.guidance.guideUpperArmMm)
     }

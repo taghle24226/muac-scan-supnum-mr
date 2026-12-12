@@ -40,6 +40,14 @@ class SamTransformsTest {
     }
 
     @Test
+    fun `adult mode sends no negative prompt`() {
+        val arm = ArmFrame(Point2(100.0, 100.0), Point2(100.0, 500.0), Point2(100.0, 300.0), Point2(0.0, 1.0), Point2(-1.0, 0.0), 400.0)
+        val p = SamTransforms.armPrompts(arm, MeasurementConfig.ADULT_TEST.landmarks)
+        assertEquals(listOf(1f, 1f, 1f), p.labels)
+        assertEquals(3, p.points.size)
+    }
+
+    @Test
     fun `best multimask and binarisation`() {
         assertEquals(2, SamTransforms.bestMaskIndex(floatArrayOf(0.99f, 0.5f, 0.9f, 0.7f)))
         val logits = floatArrayOf(0f, 0f, 0f, 0f, /* mask 1 */ -1f, 2f, 0.5f, -0.1f)

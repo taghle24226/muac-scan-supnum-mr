@@ -238,4 +238,19 @@ Retour terrain : sur le bras d'un enfant, la capture automatique ne démarrait j
 
 ## Mode « Test sur adulte » (2026-11-30)
 
-Pour la démonstration au jury et les essais de phase 1 sur volontaires, sans enfant. Ajout sans modification du parcours enfant : `MeasurementConfig.ADULT_TEST` dérive de `DEFAULT` et ne change que la taille du bras (guide 300 mm au lieu de 150 mm, demi-axe maximal de l'ellipse 90 mm au lieu de 60 mm — un bras adulte de 380 mm serait sinon tronqué, voir `AdultTestConfigTest`). Contrôles qualité, distances, profondeur, formules et correction α, β identiques. Pas de classification OMS (valable seulement de 6 à 59 mois). Résultats dans `adultes_test.csv` (code volontaire seulement), jamais dans l'historique chiffré des enfants. Les messages vocaux restent ceux de l'enfant (« bras gauche de l'enfant »).
+Pour la démonstration au jury et les essais de phase 1 sur volontaires, sans enfant. Ajout sans modification du parcours enfant : `MeasurementConfig.ADULT_TEST` dérive de `DEFAULT` et ne change que la taille du bras et, depuis le 2026-12-12, les points MobileSAM (voir la section suivante) (guide 300 mm au lieu de 150 mm, demi-axe maximal de l'ellipse 90 mm au lieu de 60 mm — un bras adulte de 380 mm serait sinon tronqué, voir `AdultTestConfigTest`). Contrôles qualité, distances, profondeur, formules et correction α, β identiques. Pas de classification OMS (valable seulement de 6 à 59 mois). Résultats dans `adultes_test.csv` (code volontaire seulement), jamais dans l'historique chiffré des enfants. Les messages vocaux restent ceux de l'enfant (« bras gauche de l'enfant »).
+
+## Points « pas le bras » de MobileSAM retirés pour les adultes seulement (2026-12-12)
+
+Constat : `AdultAccuracyTest` échouait (bras de synthèse de 340 mm mesuré à 171,7 mm, incertitude affichée ± 1,6 mm). Les deux points négatifs placés à côté du bras font couper une partie des bras larges.
+
+Comparaison avec et sans ces points sur 90 images de synthèse (5 décors, dont un corps collé au bras ; 2 teintes de peau ; 9 tours de 110 à 380 mm), écart de largeur ramené au tour du bras :
+
+- **Adultes (220 à 380 mm)** : écart maximal 5,3 mm sans les points, 151 mm avec.
+- **Enfants (110 à 138 mm)**, corps collé au bras : surestimation jusqu'à +6,4 mm sans les points, +3,4 mm avec. Surestimer peut faire manquer une malnutrition.
+
+Décision : `Landmarks.useNegativePrompts` vaut `true` par défaut (enfant, inchangé) et `false` dans `MeasurementConfig.ADULT_TEST`. Le modèle MobileSAM étant partagé, `MeasurementOrchestrator` transmet le réglage du mode en cours à `ArmSegmenter.segment`.
+
+Résultat sur l'émulateur (chaîne complète) : 220 → 218,4 ; 260 → 258,3 ; 300 → 298,6 ; 340 → 337,8 ; 380 → 377,8 mm. Mode enfant identique. Tous les tests passent.
+
+Limites : images de synthèse seulement, à confirmer au ruban sur de vrais bras (TP-Adulte). Consigne utile : écarter légèrement le bras du corps.

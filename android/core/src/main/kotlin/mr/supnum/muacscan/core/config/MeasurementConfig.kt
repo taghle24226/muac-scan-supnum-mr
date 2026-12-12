@@ -36,6 +36,11 @@ data class MeasurementConfig(
         val midArmFraction: Double = 0.5,
         /** Positive prompt positions for MobileSAM along S→E (§5.2). */
         val positivePromptFractions: List<Double> = listOf(0.3, 0.5, 0.7),
+        /**
+         * "Not the arm" prompts on both sides of M. Kept for children: without them the mask spreads
+         * onto a torso touching the arm (MUAC overestimated). Off for adults: they cut wide arms.
+         */
+        val useNegativePrompts: Boolean = true,
         /** Negative prompts are placed at ± this many estimated widths along n (§5.2). */
         val negativePromptWidthFactor: Double = 1.5,
         /** Bounding box margin around S–E, as a fraction of |E - S|. */
@@ -284,10 +289,11 @@ data class MeasurementConfig(
 
         /**
          * Adult test mode: the child configuration with only the arm size changed (guide zone, sleeve
-         * band before any scale is known, ellipse bounds). Same checks, distances, depth and formulas.
+         * band before any scale is known, ellipse bounds) and no negative MobileSAM prompts. Same checks, distances, depth and formulas.
          * WHO classification is not used for adults.
          */
         fun adultTest(adult: Adult = Adult(), base: MeasurementConfig = DEFAULT) = base.copy(
+            landmarks = base.landmarks.copy(useNegativePrompts = false),
             fit = base.fit.copy(maxSemiAxisMm = adult.armMaxSemiAxisMm),
             guidance = base.guidance.copy(guideUpperArmMm = adult.upperArmMm, assumedUpperArmMm = adult.upperArmMm),
         )

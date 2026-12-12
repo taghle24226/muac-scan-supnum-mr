@@ -48,7 +48,7 @@ object SamTransforms {
     fun armPrompts(arm: ArmFrame, config: MeasurementConfig.Landmarks, estimatedWidthPx: Double? = null): Prompts {
         val w = estimatedWidthPx ?: (config.initialWidthFractionOfArmLength * arm.lengthPx)
         val pos = arm.pointsAlong(config.positivePromptFractions)
-        val neg = arm.negativePrompts(w, config.negativePromptWidthFactor)
+        val neg = if (config.useNegativePrompts) arm.negativePrompts(w, config.negativePromptWidthFactor) else emptyList()
         return Prompts(pos + neg, List(pos.size) { LABEL_POSITIVE } + List(neg.size) { LABEL_NEGATIVE }, arm.boundingBox(config.boxMarginFraction))
     }
 
