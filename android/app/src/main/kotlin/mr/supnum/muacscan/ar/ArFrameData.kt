@@ -60,16 +60,12 @@ object ArFrameData {
     fun depthMap(frame: com.google.ar.core.Frame): DepthMap? {
         val raw = try {
             frame.acquireRawDepthImage16Bits().use { d -> frame.acquireRawDepthConfidenceImage().use { c -> readRaw(d, c) } }
-        } catch (_: com.google.ar.core.exceptions.NotYetAvailableException) {
-            null
-        } catch (_: IllegalStateException) {
+        } catch (_: Exception) {
             null
         }
         val dense = try {
             frame.acquireDepthImage16Bits().use { readDepth(it) }
-        } catch (_: com.google.ar.core.exceptions.NotYetAvailableException) {
-            null
-        } catch (_: IllegalStateException) {
+        } catch (_: Exception) {
             null
         }
         return when {

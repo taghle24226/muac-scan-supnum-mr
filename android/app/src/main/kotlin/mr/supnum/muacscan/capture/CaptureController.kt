@@ -35,6 +35,8 @@ import mr.supnum.muacscan.vision.PoseDetector
 import mr.supnum.muacscan.vision.SleeveDetector
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** One kept keyframe: the raw frame data, its evaluation, landmarks and view angle (input of phase 5). */
@@ -147,14 +149,18 @@ class CaptureController(
             Log.w(TAG, "snapshot failed", e)
             return
         }
-        executor.execute {
-            try {
-                analyse(snapshot)
-            } catch (e: Exception) {
-                Log.e(TAG, "analysis failed", e)
-            } finally {
-                busy.set(false)
+        try {
+            executor.execute {
+                try {
+                    analyse(snapshot)
+                } catch (e: Exception) {
+                    Log.e(TAG, "analysis failed", e)
+                } finally {
+                    busy.set(false)
+                }
             }
+        } catch (_: RejectedExecutionException) {
+            busy.set(false)
         }
     }
 
@@ -178,6 +184,7 @@ class CaptureController(
     }
 
     private fun analyse(snap: FrameSnapshot) {
+        if (closed.get()) return
         if (resetRequested) {
             resetRequested = false
             session.reset()
@@ -319,11 +326,30 @@ class CaptureController(
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
-        executor.execute {
-            pose?.close(); pose = null
-            sleeve?.close(); sleeve = null
-        }
+        runCatching {
+            executor.execute {
+                try {
+                    pose?.close()
+                } catch (e: Exception) {
+                    Log.w(TAG, "pose close failed", e)
+                } finally {
+                    pose = null
+                }
+                try {
+                    sleeve?.close()
+                } catch (e: Exception) {
+                    Log.w(TAG, "sleeve close failed", e)
+                } finally {
+                    sleeve = null
+                }
+            }
+        }.onFailure { Log.w(TAG, "could not enqueue detector cleanup", it) }
         executor.shutdown()
+        try {
+            executor.awaitTermination(500, TimeUnit.MILLISECONDS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
     }
 
     /** Failure reason for the UI. */

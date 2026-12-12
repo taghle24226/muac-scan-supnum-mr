@@ -6,7 +6,7 @@ import android.util.Log
 import com.google.ar.core.Frame
 import com.google.ar.core.TrackingFailureReason
 import com.google.ar.core.TrackingState
-import com.google.ar.core.exceptions.NotYetAvailableException
+import com.google.ar.core.Session
 import com.google.ar.core.exceptions.SessionPausedException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,7 +58,7 @@ class ArRenderer(
     private var viewWidth = 0
     private var viewHeight = 0
     private var geometryDirty = true
-    private var textureBound = false
+    private var boundSession: Session? = null
 
     private val _live = MutableStateFlow(LiveArInfo())
     val live: StateFlow<LiveArInfo> = _live
@@ -81,7 +81,7 @@ class ArRenderer(
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         GLES20.glClearColor(0f, 0f, 0f, 1f)
         background.createOnGlThread()
-        textureBound = false
+        boundSession = null
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
@@ -93,23 +93,26 @@ class ArRenderer(
 
     override fun onDrawFrame(gl: GL10?) {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
-        val session = controller.session ?: return
-        if (!textureBound) {
+        try {
+            controller.withSession { drawFrame(it) }
+        } catch (e: SessionPausedException) {
+            return
+        } catch (e: Exception) {
+            Log.w("MuacScan", "skipping unavailable AR frame", e)
+        }
+    }
+
+    private fun drawFrame(session: Session) {
+        if (boundSession !== session) {
             session.setCameraTextureName(background.textureId)
-            textureBound = true
+            boundSession = session
+            geometryDirty = true
         }
         if (geometryDirty) {
             session.setDisplayGeometry(displayRotation(), viewWidth, viewHeight)
             geometryDirty = false
         }
-        val frame = try {
-            session.update()
-        } catch (e: SessionPausedException) {
-            return
-        } catch (e: Exception) {
-            Log.w("MuacScan", "session.update failed", e)
-            return
-        }
+        val frame = session.update()
         background.draw(frame)
         frameListener?.invoke(frame, viewWidth, viewHeight)
         if (!phase1Tools) return

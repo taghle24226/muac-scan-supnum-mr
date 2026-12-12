@@ -31,13 +31,17 @@ class ArSessionController(private val minCpuImageWidth: Int) {
     private val _status = MutableStateFlow<ArStatus>(ArStatus.Idle)
     val status: StateFlow<ArStatus> = _status
 
-    @Volatile
-    var session: Session? = null
-        private set
+    private val sessionLock = Any()
+    private var session: Session? = null
+    private var resumed = false
+
+    fun <T> withSession(block: (Session) -> T): T? = synchronized(sessionLock) {
+        if (resumed) session?.let(block) else null
+    }
 
     private var installRequested = false
 
-    fun resume(activity: Activity) {
+    fun resume(activity: Activity): Unit = synchronized(sessionLock) {
         if (session == null) {
             try {
                 when (ArCoreApk.getInstance().requestInstall(activity, !installRequested)) {
@@ -61,20 +65,36 @@ class ArSessionController(private val minCpuImageWidth: Int) {
         }
         try {
             session?.resume()
+            resumed = true
         } catch (e: CameraNotAvailableException) {
             Log.e(TAG, "camera not available", e)
             _status.value = ArStatus.Error("CameraNotAvailable")
             close()
+        } catch (e: Exception) {
+            Log.w(TAG, "session resume failed", e)
+            _status.value = ArStatus.Error(e.javaClass.simpleName)
+            close()
         }
     }
 
-    fun pause() {
-        session?.pause()
+    fun pause(): Unit = synchronized(sessionLock) {
+        resumed = false
+        try {
+            session?.pause()
+        } catch (e: Exception) {
+            Log.w(TAG, "session pause failed", e)
+        }
     }
 
-    fun close() {
-        session?.close()
-        session = null
+    fun close(): Unit = synchronized(sessionLock) {
+        resumed = false
+        try {
+            session?.close()
+        } catch (e: Exception) {
+            Log.w(TAG, "session close failed", e)
+        } finally {
+            session = null
+        }
     }
 
     private fun createSession(activity: Activity): Session {
