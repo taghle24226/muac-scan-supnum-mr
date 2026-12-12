@@ -2,6 +2,7 @@ package mr.supnum.muacscan.core.segmentation
 
 import mr.supnum.muacscan.core.geometry.FloatMask
 import mr.supnum.muacscan.core.model.Point2
+import kotlin.math.exp
 import kotlin.math.sqrt
 
 /**
@@ -96,4 +97,23 @@ object MaskOps {
 
     fun toFloatMask(m: BooleanArray, w: Int, h: Int): FloatMask =
         FloatMask(w, h, FloatArray(m.size) { if (m[it]) 1f else 0f })
+
+    /**
+     * Preserves sigmoid probabilities along the cleaned contour and its one-pixel outer ring.
+     * The interior floor keeps closed pinholes from stopping the width scan.
+     */
+    fun softMaskFromLogits(
+        logits: FloatArray, cleanMask: BooleanArray, width: Int, height: Int,
+        logitThreshold: Double = 0.0, edgeThreshold: Double = 0.5,
+    ): FloatMask {
+        require(logits.size == width * height && cleanMask.size == width * height)
+        val support = dilate(cleanMask, width, height, ellipseKernel(3))
+        val minInside = (edgeThreshold + 1e-3).toFloat()
+        return FloatMask(width, height, FloatArray(logits.size) { i ->
+            if (!support[i]) return@FloatArray 0f
+            val z = (logits[i].toDouble() - logitThreshold).coerceIn(-30.0, 30.0)
+            val p = (1.0 / (1.0 + exp(-z))).toFloat()
+            if (cleanMask[i]) maxOf(p, minInside) else p
+        })
+    }
 }

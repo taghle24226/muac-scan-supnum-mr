@@ -17,7 +17,6 @@ import mr.supnum.muacscan.core.pipeline.KeyframeDiagnostics
 import mr.supnum.muacscan.core.pipeline.KeyframeMeasurer
 import mr.supnum.muacscan.core.pipeline.KeyframeSubset
 import mr.supnum.muacscan.core.pipeline.MeasurementPipeline
-import mr.supnum.muacscan.core.segmentation.MaskOps
 import mr.supnum.muacscan.vision.ArmSegmenter
 import kotlin.coroutines.coroutineContext
 
@@ -79,7 +78,7 @@ class MeasurementOrchestrator(
             val seg = sam.segment(image, arm)
             timings.segmentationMs += (System.nanoTime() - t) / 1_000_000
             t = System.nanoTime()
-            val mask = MaskOps.toFloatMask(seg.mask, seg.width, seg.height)
+            val mask = seg.softMask
             val (kf, diag) = measurer.measure(
                 mask, arm, snap.intrinsics, f.thetaRad, QualityFlags(), snap.depth, f.evaluation.zSurfaceMm,
                 cardMmPerPx,

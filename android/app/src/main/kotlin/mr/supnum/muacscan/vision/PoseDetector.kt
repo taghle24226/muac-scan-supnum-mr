@@ -13,6 +13,10 @@ import mr.supnum.muacscan.core.config.MeasurementConfig
 import mr.supnum.muacscan.core.model.Landmark
 import mr.supnum.muacscan.core.model.Point2
 
+// Closing a bitmap-backed MPImage recycles its bitmap. Capture retains the original frame.
+internal fun Bitmap.toOwnedMPImage() =
+    BitmapImageBuilder(checkNotNull(copy(Bitmap.Config.ARGB_8888, false))).build()
+
 /** Left shoulder, elbow and wrist of the child (MediaPipe indices 11, 13, 15), in pixels of the analysed bitmap. */
 data class ArmLandmarks(
     val shoulder: Landmark,
@@ -35,13 +39,15 @@ class PoseDetector private constructor(
     /** LIVE_STREAM only: timestamps must increase. */
     fun detectAsync(bitmap: Bitmap, timestampMs: Long) {
         check(mode == RunningMode.LIVE_STREAM)
-        landmarker.detectAsync(BitmapImageBuilder(bitmap).build(), timestampMs)
+        bitmap.toOwnedMPImage().use { landmarker.detectAsync(it, timestampMs) }
     }
 
     /** IMAGE only. */
     fun detect(bitmap: Bitmap): ArmLandmarks? {
         check(mode == RunningMode.IMAGE)
-        return extract(landmarker.detect(BitmapImageBuilder(bitmap).build()), bitmap.width, bitmap.height)
+        return bitmap.toOwnedMPImage().use { mpImage ->
+            extract(landmarker.detect(mpImage), bitmap.width, bitmap.height)
+        }
     }
 
     override fun close() = landmarker.close()

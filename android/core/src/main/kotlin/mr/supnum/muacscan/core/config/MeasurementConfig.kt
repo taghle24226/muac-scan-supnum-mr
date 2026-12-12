@@ -87,6 +87,7 @@ data class MeasurementConfig(
         val maxValidDepthMm: Int = 3000,
         /** T1.2: distance overlay uses a square window of ± this many image pixels around the centre. */
         val centerWindowHalfPx: Double = 40.0,
+        val coreWidthFraction: Double = 0.4,
     )
 
     /** Live and per-keyframe quality checks (§5.6). */

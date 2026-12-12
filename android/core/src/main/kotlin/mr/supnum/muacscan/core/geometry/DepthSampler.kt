@@ -35,22 +35,39 @@ data class DepthSample(val medianMm: Double, val reliablePixels: Int, val robust
  */
 class DepthSampler(private val config: MeasurementConfig.Depth, private val edgeThreshold: Double) {
 
-    fun sample(depth: DepthMap, mask: FloatMask, arm: ArmFrame, halfSpreadPx: Double): DepthSample? =
-        sampleRegion(depth, mask.width, mask.height) { ix, iy ->
+    fun sample(depth: DepthMap, mask: FloatMask, arm: ArmFrame, halfSpreadPx: Double, coreHalfWidthPx: Double? = null): DepthSample? {
+        val inCore: ((Double, Double) -> Boolean)? = if (coreHalfWidthPx != null && coreHalfWidthPx > 0) {
+            { x, y -> abs((Point2(x, y) - arm.mid) dot arm.normal) <= coreHalfWidthPx }
+        } else null
+        return sampleRegions(depth, mask.width, mask.height, inCore) { ix, iy ->
             val rel = Point2(ix - arm.mid.x, iy - arm.mid.y)
             abs(rel dot arm.axis) <= halfSpreadPx && mask.sample(ix, iy) >= edgeThreshold
         }
+    }
 
     /**
      * Median of confident, valid depth pixels whose centre, mapped to camera-image coordinates
      * (imageWidth × imageHeight), satisfies [inRegion].
      */
-    fun sampleRegion(depth: DepthMap, imageWidth: Int, imageHeight: Int, inRegion: (Double, Double) -> Boolean): DepthSample? {
-        val raw = collect(depth, imageWidth, imageHeight, inRegion, dense = false)
+    fun sampleRegion(depth: DepthMap, imageWidth: Int, imageHeight: Int, inRegion: (Double, Double) -> Boolean): DepthSample? =
+        sampleRegions(depth, imageWidth, imageHeight, null, inRegion)
+
+    private fun sampleRegions(
+        depth: DepthMap, imageWidth: Int, imageHeight: Int,
+        inCore: ((Double, Double) -> Boolean)?, inRegion: (Double, Double) -> Boolean,
+    ): DepthSample? {
+        fun values(dense: Boolean): List<Double> {
+            if (inCore != null) {
+                val core = collect(depth, imageWidth, imageHeight, { x, y -> inCore(x, y) && inRegion(x, y) }, dense)
+                if (core.size >= config.minReliablePixels) return core
+            }
+            return collect(depth, imageWidth, imageHeight, inRegion, dense)
+        }
+        val raw = values(dense = false)
         // Raw depth is sparse: it only has confident pixels where the phone has moved. When the
         // agent holds still on a thin child arm, fall back to ARCore's smoothed full depth.
         if (raw.size < config.minReliablePixels && depth.denseMm != null) {
-            val dense = collect(depth, imageWidth, imageHeight, inRegion, dense = true)
+            val dense = values(dense = true)
             if (dense.size > raw.size) return DepthSample(Stats.median(dense), dense.size, Stats.robustSigma(dense), dense = true)
         }
         if (raw.isEmpty()) return null

@@ -46,6 +46,17 @@ class EllipseFitterTest {
         assertEquals(90.0, fit.coverageDeg, 1e-9)
     }
 
+    @Test
+    fun `Huber fit limits the influence of a single corrupted width`() {
+        val obs = observations(24.0, 17.0, 0.3, 0.0, 150.0, 12).toMutableList()
+        val expected = Perimeter.ramanujan(24.0, 17.0)
+        assertEquals(expected, fitter.fit(obs).perimeterMm, 1e-4)
+        obs[5] = obs[5].copy(widthMm = obs[5].widthMm + 10)
+        val fit = fitter.fit(obs)
+        assertEquals(expected, fit.perimeterMm, 0.3)
+        assertTrue(fit.rmsResidualMm < 1.0)
+    }
+
     private fun meanAbsError(coverageDeg: Double, sigma: Double, seed: Long): Pair<Double, Double> {
         val noise = Synthetic.Noise(seed)
         val errors = ArrayList<Double>()

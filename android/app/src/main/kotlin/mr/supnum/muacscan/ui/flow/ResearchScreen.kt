@@ -48,7 +48,9 @@ fun ResearchScreen(onBack: () -> Unit) {
     @Composable
     fun pinField(value: String, label: Int, onChange: (String) -> Unit) = OutlinedTextField(
         value, { onChange(it.filter { c -> c.isDigit() }.take(12)) }, label = { Text(stringResource(label)) },
-        singleLine = true, visualTransformation = PasswordVisualTransformation(), shape = MaterialTheme.shapes.medium,
+        singleLine = true, shape = MaterialTheme.shapes.medium,
+        // Keep PIN masking with the existing string-based digit filter.
+        visualTransformation = @Suppress("DEPRECATION") PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth(),
     )
 

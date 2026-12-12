@@ -29,6 +29,7 @@ data class KeyframeDiagnostics(
  * the live, unmasked estimate [initialZMm] is only used to convert mm spreads into pixels.
  */
 class KeyframeMeasurer(private val config: MeasurementConfig = MeasurementConfig.DEFAULT) {
+    private val scaleConverter = ScaleConverter(config.geometry)
     private val widths = WidthEstimator(config.geometry)
     private val sampler = DepthSampler(config.depth, config.geometry.edgeThreshold)
 
@@ -43,26 +44,29 @@ class KeyframeMeasurer(private val config: MeasurementConfig = MeasurementConfig
         cardMmPerPx: Double?,
     ): Pair<KeyFrame?, KeyframeDiagnostics> {
         val f = ScaleConverter.focalAlong(arm.normal, intrinsics)
-        val scale: ScaleSource
-        val pxPerMm: Double
-        var z: Double? = null
-        var reliable = 0
+        fun width(pxPerMm: Double) =
+            widths.measure(mask, arm.mid, arm.axis, arm.normal, config.geometry.scanHalfSpreadMm * pxPerMm)
+
+        val missing = KeyframeDiagnostics(null, 0, null, 0, cardMmPerPx)
+        val initialScale = cardMmPerPx?.let { 1.0 / it } ?: initialZMm?.let { f / it } ?: return null to missing
+        val initialWidth = width(initialScale) ?: return null to missing
         if (cardMmPerPx != null) {
-            scale = ScaleSource.Card(cardMmPerPx)
-            pxPerMm = 1.0 / cardMmPerPx
-        } else {
-            val z0 = initialZMm ?: return null to KeyframeDiagnostics(null, 0, null, 0, null)
-            val sample = depth?.let { sampler.sample(it, mask, arm, config.depth.sampleHalfSpreadMm * f / z0) }
-            z = sample?.medianMm
-            reliable = sample?.reliablePixels ?: 0
-            if (z == null) return null to KeyframeDiagnostics(null, 0, null, 0, null)
-            scale = ScaleSource.Depth(z, f, reliable, sample.dense)
-            pxPerMm = f / z
+            val ratio = scaleConverter.cardDepthRatio(initialWidth.widthPx, cardMmPerPx, f)
+            val frame = KeyFrame(initialWidth.widthPx, ScaleSource.Card(cardMmPerPx, ratio), thetaRad, quality.copy(depthOk = true))
+            return frame to missing.copy(widthPx = initialWidth.widthPx, validScanLines = initialWidth.validLines)
         }
-        val w = widths.measure(mask, arm.mid, arm.axis, arm.normal, config.geometry.scanHalfSpreadMm * pxPerMm)
+
+        val sample = depth?.let {
+            sampler.sample(it, mask, arm, config.depth.sampleHalfSpreadMm * initialScale,
+                0.5 * initialWidth.widthPx * config.depth.coreWidthFraction)
+        } ?: return null to missing
+        val z = sample.medianMm
+        val reliable = sample.reliablePixels
+        val scale = ScaleSource.Depth(z, f, reliable, sample.dense)
+        val w = width(f / z)
         val diag = KeyframeDiagnostics(w?.widthPx, w?.validLines ?: 0, z, reliable, cardMmPerPx)
         if (w == null) return null to diag
-        val depthOk = scale !is ScaleSource.Depth || reliable >= config.depth.minReliablePixels
+        val depthOk = reliable >= config.depth.minReliablePixels
         return KeyFrame(w.widthPx, scale, thetaRad, quality.copy(depthOk = depthOk)) to diag
     }
 }

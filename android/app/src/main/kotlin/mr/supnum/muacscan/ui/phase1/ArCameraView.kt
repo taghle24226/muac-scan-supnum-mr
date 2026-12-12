@@ -28,6 +28,7 @@ fun ArCameraView(controller: ArSessionController, renderer: ArRenderer, modifier
     val lifecycleOwner = LocalLifecycleOwner.current
     val glView = remember {
         GLSurfaceView(context).apply {
+            keepScreenOn = true
             preserveEGLContextOnPause = true
             setEGLContextClientVersion(2)
             setEGLConfigChooser(8, 8, 8, 8, 16, 0)

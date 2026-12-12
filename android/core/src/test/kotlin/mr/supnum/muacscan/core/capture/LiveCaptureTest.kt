@@ -60,7 +60,7 @@ class LiveCaptureTest {
         val s = e.armStartWorld!!; val el = e.armEndWorld!!
         val expected = Angles.toDeg(atan(kotlin.math.abs(el.z - s.z) / kotlin.math.abs(el.y - s.y)))
         assertEquals(expected, e.input.obliquityDeg!!, 1e-6)
-        assertTrue(e.input.obliquityDeg!! > 20)
+        assertTrue(e.input.obliquityDeg > 20)
     }
 
     @Test

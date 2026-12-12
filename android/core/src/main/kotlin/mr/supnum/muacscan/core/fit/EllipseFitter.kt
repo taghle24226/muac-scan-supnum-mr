@@ -58,13 +58,27 @@ class EllipseFitter(
             val s = levenbergMarquardt(observations, doubleArrayOf(a0, b0, phi0))
             if (best == null || s.sse < best.sse) best = s
         }
-        val s = best!!
+        var s = best!!
+        var weights = huberWeights(observations, s.params)
+        var iterations = s.iterations
+        for (step in 0 until 8) {
+            if (weights.all { it == 1.0 }) break
+            val previous = s.params
+            s = levenbergMarquardt(observations, previous, weights)
+            iterations += s.iterations
+            weights = huberWeights(observations, s.params)
+            val stepSquared = previous.indices.sumOf { i ->
+                val d = s.params[i] - previous[i]
+                d * d
+            }
+            if (stepSquared < 1e-18) break
+        }
         val (a, b, phi) = s.params
-        val n = observations.size
-        val rms = sqrt(s.sse / n)
+        val weightedSse = sse(observations, s.params, weights)
+        val rms = sqrt(weightedSse / weights.sum())
         val perimeter = Perimeter.ramanujan(a, b)
-        val sigma = perimeterSigma(observations, s.params, s.sse)
-        return EllipseFit(PerimeterModel.ELLIPSE, a, b, normalizePhi(phi), perimeter, rms, sigma, coverageDeg, s.iterations)
+        val sigma = perimeterSigma(observations, s.params, weightedSse, weights)
+        return EllipseFit(PerimeterModel.ELLIPSE, a, b, normalizePhi(phi), perimeter, rms, sigma, coverageDeg, iterations)
     }
 
     private fun circle(observations: List<WidthObservation>, coverageDeg: Double): EllipseFit {
@@ -85,8 +99,17 @@ class EllipseFitter(
         return 2 * sqrt(p[0] * p[0] * c * c + p[1] * p[1] * s * s)
     }
 
-    private fun sse(obs: List<WidthObservation>, p: DoubleArray): Double =
-        obs.sumOf { val r = model(it.thetaRad, p) - it.widthMm; r * r }
+    private fun huberWeights(obs: List<WidthObservation>, p: DoubleArray): DoubleArray {
+        val errors = obs.map { abs(it.widthMm - model(it.thetaRad, p)) }
+        val delta = 1.345 * max(1.4826 * Stats.median(errors), uncertainty.minWidthNoiseMm)
+        return DoubleArray(obs.size) { i -> if (errors[i] <= delta) 1.0 else delta / errors[i] }
+    }
+
+    private fun sse(obs: List<WidthObservation>, p: DoubleArray, weights: DoubleArray): Double =
+        obs.indices.sumOf { i ->
+            val r = model(obs[i].thetaRad, p) - obs[i].widthMm
+            weights[i] * r * r
+        }
 
     /** Row of the Jacobian d width / d(a, b, φ). */
     private fun jacobianRow(theta: Double, p: DoubleArray): DoubleArray {
@@ -97,21 +120,23 @@ class EllipseFitter(
         return doubleArrayOf(2 * a * c * c / q, 2 * b * s * s / q, 2 * c * s * (a * a - b * b) / q)
     }
 
-    private fun levenbergMarquardt(obs: List<WidthObservation>, start: DoubleArray): Solution {
+    private fun levenbergMarquardt(
+        obs: List<WidthObservation>, start: DoubleArray, weights: DoubleArray = DoubleArray(obs.size) { 1.0 },
+    ): Solution {
         var p = project(start)
-        var cost = sse(obs, p)
+        var cost = sse(obs, p, weights)
         var lambda = fit.initialLambda
         var iter = 0
         while (iter < fit.maxIterations) {
             iter++
             val jtj = Array(3) { DoubleArray(3) }
             val jtr = DoubleArray(3)
-            for (o in obs) {
+            for ((i, o) in obs.withIndex()) {
                 val j = jacobianRow(o.thetaRad, p)
                 val r = o.widthMm - model(o.thetaRad, p)
                 for (k in 0 until 3) {
-                    jtr[k] += j[k] * r
-                    for (l in 0 until 3) jtj[k][l] += j[k] * j[l]
+                    jtr[k] += weights[i] * j[k] * r
+                    for (l in 0 until 3) jtj[k][l] += weights[i] * j[k] * j[l]
                 }
             }
             var improved = false
@@ -120,7 +145,7 @@ class EllipseFitter(
                 val delta = Linear.solve3(m, jtr)
                 if (delta == null) { lambda *= 10; continue }
                 val cand = project(doubleArrayOf(p[0] + delta[0], p[1] + delta[1], p[2] + delta[2]))
-                val c = sse(obs, cand)
+                val c = sse(obs, cand, weights)
                 if (c < cost) {
                     val rel = (cost - c) / max(cost, 1e-300)
                     p = cand
@@ -157,15 +182,15 @@ class EllipseFitter(
         return x
     }
 
-    /** σ_P from the Gauss–Newton covariance σ²(JᵀJ)⁻¹ and the gradient of Ramanujan's formula. */
-    private fun perimeterSigma(obs: List<WidthObservation>, p: DoubleArray, sse: Double): Double {
+    /** σ_P from the weighted covariance σ²(JᵀWJ)⁻¹ and the gradient of Ramanujan's formula. */
+    private fun perimeterSigma(obs: List<WidthObservation>, p: DoubleArray, sse: Double, weights: DoubleArray): Double {
         val n = obs.size
         val dof = max(n - 3, 1)
         val s2 = max(sse / dof, uncertainty.minWidthNoiseMm * uncertainty.minWidthNoiseMm)
         val jtj = Array(3) { DoubleArray(3) }
-        for (o in obs) {
+        for ((i, o) in obs.withIndex()) {
             val j = jacobianRow(o.thetaRad, p)
-            for (k in 0 until 3) for (l in 0 until 3) jtj[k][l] += j[k] * j[l]
+            for (k in 0 until 3) for (l in 0 until 3) jtj[k][l] += weights[i] * j[k] * j[l]
         }
         val h = 1e-6
         val g = doubleArrayOf(

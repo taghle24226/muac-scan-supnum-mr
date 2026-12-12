@@ -22,15 +22,12 @@ def keyframes(case):
 def test_python_matches_kotlin_on_shared_cases():
     cases = json.loads(CASES.read_text())["cases"]
     kotlin = json.loads(KOTLIN.read_text())
-    gaps = []
     for c in cases:
         r = pipeline.run_pipeline(keyframes(c))
         k = kotlin[c["id"]]
         assert r["status"] == "success" and r["model"] == k["model"], c["id"]
-        gaps.append(abs(r["raw_perimeter_mm"] - k["raw_perimeter_mm"]))
-        assert abs(r["uncertainty_mm"] - k["uncertainty_mm"]) < 0.05, c["id"]
-    assert max(gaps) < 0.5, max(gaps)
-    assert max(gaps) < 1e-3  # in practice the two implementations agree to the micrometre
+        for field in ("raw_perimeter_mm", "uncertainty_mm", "a_mm", "b_mm", "fit_residual_mm", "coverage_deg"):
+            assert abs(r[field] - k[field]) < 1e-4, (c["id"], field, r[field], k[field])
 
 
 def test_python_recovers_truth():
@@ -56,4 +53,58 @@ def test_measure_keyframe_from_mask_and_depth():
     depth = np.full((120, 160), 600, np.uint16); conf = np.full((120, 160), 255, np.uint16)
     kf = pipeline.measure_keyframe(mask, arm, 1000, 1000, 0.3, depth, conf, 610.0)
     assert abs(kf.width_px - 66) < 0.01 and kf.z_surface_mm == 600 and kf.reliable_pixels >= 30
-    assert pipeline.measure_keyframe(mask, arm, 1000, 1000, 0, mm_per_px=0.6).mm_per_px == 0.6
+
+
+def test_depth_prefers_core_then_full_raw_before_dense():
+    mask = np.zeros((480, 640))
+    mask[:, 287:353] = 1
+    arm = geometry.arm_frame((320, 100), 1, (320, 380), 1, 480)
+    depth = np.full((120, 160), 900, np.uint16)
+    conf = np.full_like(depth, 255)
+    depth[:, 77:83] = 600
+
+    def sample(raw, dense=None):
+        return pipeline.measure_keyframe(mask, arm, 1000, 1000, 0, raw, conf, 610.0, dense_mm=dense)
+
+    assert sample(depth).z_surface_mm == 600
+    edges = np.where(depth == 600, 0, depth)
+    assert sample(edges, depth).z_surface_mm == 900
+    empty = np.zeros_like(depth)
+    dense_core = sample(empty, depth)
+    assert dense_core.dense_depth and dense_core.z_surface_mm == 600
+    assert sample(empty, edges).z_surface_mm == 900
+
+
+def test_width_uses_refined_masked_depth():
+    mask = np.zeros((480, 640))
+    mask[:, 287:353] = 1
+    mask[234:247] = 0
+    mask[234:247, 297:343] = 1
+    arm = geometry.arm_frame((320, 100), 1, (320, 380), 1, 480)
+    depth = np.full((120, 160), 600, np.uint16)
+    key = pipeline.measure_keyframe(mask, arm, 1000, 1000, 0, depth, np.full_like(depth, 255), 1200.0)
+    assert abs(key.width_px - 66) < 0.01
+
+
+def test_card_cylinder_perspective():
+    mask = np.zeros((480, 640))
+    mask[:, 287:353] = 1
+    arm = geometry.arm_frame((320, 100), 1, (320, 380), 1, 480)
+    key = pipeline.measure_keyframe(mask, arm, 1000, 1000, 0, mm_per_px=0.65)
+    k = 66 / 2000
+    circumference = 2 * math.pi * 650 * k * (k + math.sqrt(1 + k * k))
+    assert abs(circumference - math.pi * 66 * 0.65 - 4.5) < 0.1
+    result = pipeline.run_pipeline([key] * 3, mode="CARD")
+    assert abs(result["raw_perimeter_mm"] - circumference) < 0.01
+
+
+def test_huber_single_corrupted_width():
+    obs = [(t, 2 * math.hypot(24 * math.cos(t - 0.3), 17 * math.sin(t - 0.3)))
+           for t in np.linspace(0, math.radians(150), 12)]
+    expected = pipeline.ramanujan(24, 17)
+    assert abs(pipeline.fit_ellipse(obs).perimeter_mm - expected) < 1e-4
+    t, w = obs[5]
+    obs[5] = t, w + 10
+    fit = pipeline.fit_ellipse(obs)
+    assert abs(fit.perimeter_mm - expected) < 0.3
+    assert fit.rms_residual_mm < 1.0
