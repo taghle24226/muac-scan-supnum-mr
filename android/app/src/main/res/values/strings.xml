@@ -259,4 +259,8 @@
     <string name="advice_incomplete">Vérifier la présence d’un œdème prenant le godet aux deux pieds avant de conclure.</string>
     <string name="result_out_of_range">Mesure hors tranche d’âge</string>
     <string name="advice_out_of_range">Les seuils pédiatriques de ce dépistage s’appliquent de 6 à 59 mois.</string>
+    <string name="save_failed">Échec de l’enregistrement</string>
+    <string name="save_retry_help">Vérifiez l’espace disponible puis réessayez. La capture est conservée à l’écran.</string>
+    <string name="save_retry">Réessayer</string>
+    <string name="rejected_inference">Le modèle n’a pas pu traiter la capture.</string>
 </resources>

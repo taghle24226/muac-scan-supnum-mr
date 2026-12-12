@@ -1,18 +1,20 @@
 package mr.supnum.muacscan.ui.flow
 
 import android.util.Log
-import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
+import mr.supnum.muacscan.ui.common.BigButton
+import mr.supnum.muacscan.ui.design.ScreenScaffold
 import kotlinx.coroutines.withContext
 import mr.supnum.muacscan.BuildConfig
 import mr.supnum.muacscan.R
@@ -39,6 +41,7 @@ private sealed interface Step {
     data object Instructions : Step
     data object Capture : Step
     data object Computing : Step
+    class Saving(val write: suspend () -> Unit, val onSaved: () -> Unit) : Step
     data object Oedema : Step
     data object Result : Step
     data object Rejected : Step
@@ -58,7 +61,7 @@ fun MeasurementFlow(
 ) {
     val c = container()
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+
     var step by remember { mutableStateOf<Step>(Step.Form) }
     var child by remember { mutableStateOf<ChildInfo?>(null) }
     var frames by remember { mutableStateOf<List<CapturedFrame>>(emptyList()) }
@@ -89,18 +92,37 @@ fun MeasurementFlow(
 
     fun researchOn() = c.research.enabled && child?.researchConsent == true
 
-    suspend fun saveResearch(metadata: Map<String, Any?>): Boolean = try {
-        withContext(Dispatchers.IO) { c.research.save(sessionId.value, frames, mode, metadata) }
-        true
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Log.w("MuacScan", "Research archive write failed", e)
-        Toast.makeText(context, R.string.research_write_failed, Toast.LENGTH_LONG).show()
-        false
+    fun archiveWrite(metadata: Map<String, Any?>): () -> Unit {
+        val id = sessionId.value
+        val capture = frames.toList()
+        val captureMode = mode
+        return { c.research.save(id, capture, captureMode, metadata) }
     }
 
-    when (step) {
+    when (val current = step) {
+        is Step.Saving -> {
+            var attempt by remember(current) { mutableStateOf(0) }
+            var failed by remember(current) { mutableStateOf(false) }
+            BackHandler { /* Retain the capture while its save is pending. */ }
+            LaunchedEffect(current, attempt) {
+                try {
+                    withContext(Dispatchers.IO) { current.write() }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("MuacScan", "Measurement save failed", e)
+                    failed = true
+                    return@LaunchedEffect
+                }
+                current.onSaved()
+            }
+            if (failed) {
+                ScreenScaffold(title = stringResource(R.string.save_failed)) {
+                    Text(stringResource(R.string.save_retry_help))
+                    BigButton(stringResource(R.string.save_retry), { failed = false; attempt++ })
+                }
+            } else ComputingScreen()
+        }
         Step.Form -> ChildFormScreen(
             researchEnabled = c.research.enabled,
             onCancel = onExit,
@@ -130,8 +152,12 @@ fun MeasurementFlow(
             LaunchedEffect(frames) {
                 val out = c.orchestrator.measure(frames, mode)
                 outcome = out
-                archived = researchOn() && saveResearch(researchMeta())
-                step = if (out.result is MeasurementResult.Success) Step.Oedema else Step.Rejected
+                val next = if (out.result is MeasurementResult.Success) Step.Oedema else Step.Rejected
+                archived = false
+                if (researchOn()) {
+                    val write = archiveWrite(researchMeta())
+                    step = Step.Saving({ write() }, { archived = true; step = next })
+                } else step = next
             }
         }
         Step.Oedema -> OedemaScreen { oedema ->
@@ -149,24 +175,30 @@ fun MeasurementFlow(
                 computeMs = outcome!!.timings.totalMs, appVersion = BuildConfig.VERSION_NAME,
                 researchSessionId = if (archived && researchOn()) sessionId.value else null,
             )
-            record = r
-            scope.launch {
+            val writeArchive = if (archived && researchOn()) archiveWrite(researchMeta(oedema = oedema)) else null
+            step = Step.Saving({
+                writeArchive?.invoke()
                 c.measurements.save(r)
-                SyncScheduler.requestNow(context)
-                if (archived && researchOn()) saveResearch(researchMeta(oedema = oedema))
-            }
-            step = Step.Result
+            }, {
+                record = r
+                step = Step.Result
+                runCatching { SyncScheduler.requestNow(context) }.onFailure { Log.w("MuacScan", "Sync scheduling failed", it) }
+            })
         }
         Step.Result -> ResultScreen(
             record = record!!,
             classification = classification!!,
             onSaveTape = { tape ->
-                record = record!!.copy(tapeMuacMm = tape)
-                scope.launch {
-                    c.measurements.setTape(record!!.id, tape)
-                    SyncScheduler.requestNow(context)
-                    if (archived && researchOn()) saveResearch(researchMeta(tape, record!!.oedema))
-                }
+                val updated = record!!.copy(tapeMuacMm = tape)
+                val writeArchive = if (archived && researchOn()) archiveWrite(researchMeta(tape, updated.oedema)) else null
+                step = Step.Saving({
+                    writeArchive?.invoke()
+                    c.measurements.setTape(updated.id, tape)
+                }, {
+                    record = updated
+                    step = Step.Result
+                    runCatching { SyncScheduler.requestNow(context) }.onFailure { Log.w("MuacScan", "Sync scheduling failed", it) }
+                })
             },
             onFinish = { frames = emptyList(); onExit() },
         )

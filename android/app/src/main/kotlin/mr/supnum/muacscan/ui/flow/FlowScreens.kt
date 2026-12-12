@@ -192,7 +192,7 @@ fun ResultScreen(record: MeasurementRecord, classification: Classification, onSa
     val bg = colorOf(classification.color)
     val fg = onColorOf(classification.color)
     var tape by rememberSaveable { mutableStateOf(record.tapeMuacMm?.toString() ?: "") }
-    var saved by remember { mutableStateOf(record.tapeMuacMm != null) }
+    val saved = record.tapeMuacMm != null && tape.toDoubleOrNull() == record.tapeMuacMm
     val settings = mr.supnum.muacscan.ui.common.container().settings
     val audio = remember { GuidanceAudio(context) { settings.state.value.audioLanguage } }
     val audioKey = if (classification.decidedByOedema) "result_oedema" else "result_" + classification.nutritionClass.name.lowercase(Locale.ROOT)
@@ -229,14 +229,14 @@ fun ResultScreen(record: MeasurementRecord, classification: Classification, onSa
             }
             SectionCard(title = stringResource(R.string.tape_card_title), pict = R.drawable.pict_distance) {
                 OutlinedTextField(
-                    tape, { v -> tape = v.replace(',', '.').filter { it.isDigit() || it == '.' }.take(6); saved = false },
+                    tape, { v -> tape = v.replace(',', '.').filter { it.isDigit() || it == '.' }.take(6) },
                     label = { Text(stringResource(R.string.tape_entry)) },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium, textStyle = MaterialTheme.typography.headlineSmall,
                 )
                 BigOutlinedButton(
                     if (saved) stringResource(R.string.tape_saved) else stringResource(R.string.tape_save),
-                    { onSaveTape(tape.toDoubleOrNull()); saved = true },
+                    { onSaveTape(tape.toDoubleOrNull()) },
                     enabled = !saved && tape.toDoubleOrNull() != null,
                 )
             }
@@ -258,6 +258,7 @@ fun RejectedScreen(result: MeasurementResult.Rejected, canExport: Boolean, onExp
         RejectionReason.NOT_ENOUGH_DEPTH -> R.string.rejected_depth
         RejectionReason.INCONSISTENT_WIDTHS -> R.string.rejected_inconsistent
         RejectionReason.FIT_FAILED -> R.string.rejected_fit
+        RejectionReason.INFERENCE_FAILED -> R.string.rejected_inference
     }
     ScreenScaffold(
         title = stringResource(R.string.rejected_title),

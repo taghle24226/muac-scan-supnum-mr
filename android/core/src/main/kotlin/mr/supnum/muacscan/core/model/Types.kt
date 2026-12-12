@@ -133,6 +133,7 @@ enum class RejectionReason {
     NOT_ENOUGH_DEPTH,
     INCONSISTENT_WIDTHS,
     FIT_FAILED,
+    INFERENCE_FAILED,
 }
 
 sealed interface MeasurementResult {

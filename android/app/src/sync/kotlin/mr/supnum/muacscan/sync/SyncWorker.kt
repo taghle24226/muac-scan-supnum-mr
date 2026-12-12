@@ -36,7 +36,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             val json = SyncPayload.toJson(batch.map { it.toRecord() }, deviceId, BuildConfig.VERSION_NAME)
             when (val r = uploader.post(s.syncUrl, json, s.syncToken)) {
                 HttpsUploader.Outcome.Ok -> {
-                    c.measurements.markSynced(batch.map { it.id }, System.currentTimeMillis())
+                    val acknowledgedAt = System.currentTimeMillis()
+                    for (row in batch) c.measurements.markSynced(row, acknowledgedAt)
                     sent += batch.size
                 }
                 is HttpsUploader.Outcome.Retry -> {

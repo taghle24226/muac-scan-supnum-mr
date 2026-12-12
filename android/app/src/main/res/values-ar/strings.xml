@@ -231,4 +231,8 @@
     <string name="advice_incomplete">تحقق من وجود وذمة انطباعية في كلتا القدمين قبل استكمال التقييم.</string>
     <string name="result_out_of_range">القياس خارج الفئة العمرية</string>
     <string name="advice_out_of_range">تنطبق حدود هذا الفحص على الأطفال من عمر 6 إلى 59 شهراً.</string>
+    <string name="save_failed">تعذر الحفظ</string>
+    <string name="save_retry_help">تحقق من المساحة المتاحة ثم أعد المحاولة. تبقى اللقطات متاحة في هذه الشاشة.</string>
+    <string name="save_retry">إعادة المحاولة</string>
+    <string name="rejected_inference">تعذر على النموذج معالجة اللقطات.</string>
 </resources>
