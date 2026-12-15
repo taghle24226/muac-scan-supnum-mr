@@ -7,6 +7,7 @@ import android.util.Log
 import mr.supnum.muacscan.core.config.MeasurementConfig
 import mr.supnum.muacscan.core.geometry.ArmFrame
 import mr.supnum.muacscan.core.image.Image
+import mr.supnum.muacscan.core.models.ModelCatalog
 import mr.supnum.muacscan.core.segmentation.SamTransforms
 import mr.supnum.muacscan.segmentation.SamOnnxSegmenter
 import mr.supnum.muacscan.segmentation.SamResult
@@ -20,7 +21,9 @@ fun interface FrameSegmenter {
  * [SamOnnxSegmenter] (unit-tested on the JVM against PyTorch). Heavy: create once per capture
  * session on a background thread and [close] it when the capture screen is left.
  */
-class ArmSegmenter(context: Context, private val config: MeasurementConfig = MeasurementConfig.DEFAULT) : FrameSegmenter, AutoCloseable {
+class MobileSamSegmenter(context: Context, private val config: MeasurementConfig = MeasurementConfig.DEFAULT) : ArmSegmenter {
+    override val descriptor = ModelCatalog.byId(ModelCatalog.MOBILE_SAM)!!
+
     private val sam = SamOnnxSegmenter(
         ModelAssets.readBytes(context, ModelAssets.SAM_ENCODER),
         ModelAssets.readBytes(context, ModelAssets.SAM_DECODER),

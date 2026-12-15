@@ -267,4 +267,26 @@
     <string name="muac_mm_value">%1$.1f mm</string>
     <string name="muac_unit">mm</string>
     <string name="muac_number" translatable="false">%1$.1f</string>
+    <string name="tools_models">Modèles d\'IA (diagnostic)</string>
+    <string name="tools_models_sub">Versions, licences et temps de calcul</string>
+    <string name="models_title">Modèles d\'IA</string>
+    <string name="models_explain">Réservé à l\'équipe. La mesure utilise toujours les modèles de référence ; le choix fait ici ne sert qu\'au test de vitesse. Aucun modèle n\'est validé chez l\'enfant. Les candidats restent désactivés tant que leur licence n\'est pas confirmée.</string>
+    <string name="models_role_pose">Épaule et coude</string>
+    <string name="models_role_segmentation">Contour du bras</string>
+    <string name="models_role_clothing">Manche (vêtements)</string>
+    <string name="models_status_reference">Référence</string>
+    <string name="models_status_pending">Candidat : licence à vérifier</string>
+    <string name="models_status_blocked">Candidat : licence non commerciale</string>
+    <string name="models_status_planned">À entraîner</string>
+    <string name="models_version">Version : %1$s</string>
+    <string name="models_licence">Licence : %1$s</string>
+    <string name="models_file_present">Fichiers présents (%1$s Mo)</string>
+    <string name="models_file_missing">Fichiers absents</string>
+    <string name="models_select">Choisir pour le test de vitesse</string>
+    <string name="models_benchmark">Mesurer les temps de calcul</string>
+    <string name="models_benchmark_running">Mesure en cours…</string>
+    <string name="models_benchmark_result">%1$s : médiane %2$d ms sur %3$d essais, mémoire +%4$d Mo</string>
+    <string name="models_benchmark_failed">%1$s : échec (%2$s)</string>
+    <string name="models_benchmark_note">Image synthétique sans personne : ce test mesure la vitesse et la mémoire, jamais la précision. Le détecteur de pose s\'y arrête plus tôt que sur une vraie photo : son temps est sous-estimé.</string>
+    <string name="models_share">Partager les résultats (CSV)</string>
 </resources>

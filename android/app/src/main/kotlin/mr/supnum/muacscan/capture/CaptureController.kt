@@ -31,8 +31,9 @@ import mr.supnum.muacscan.core.quality.QualityChecker
 import mr.supnum.muacscan.vision.ArmLandmarks
 import mr.supnum.muacscan.vision.CameraImages
 import mr.supnum.muacscan.vision.CardScaleDetector
-import mr.supnum.muacscan.vision.PoseDetector
-import mr.supnum.muacscan.vision.SleeveDetector
+import mr.supnum.muacscan.vision.ClothingDetector
+import mr.supnum.muacscan.vision.PoseEstimator
+import mr.supnum.muacscan.vision.VisionModels
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
@@ -96,8 +97,8 @@ class CaptureController(
     private val closed = AtomicBoolean(false)
 
     // Analysis-thread state.
-    private var pose: PoseDetector? = null
-    private var sleeve: SleeveDetector? = null
+    private var pose: PoseEstimator? = null
+    private var sleeve: ClothingDetector? = null
     private val card = CardScaleDetector(config.card)
     private val evaluator = LiveFrameEvaluator(config, mode)
     private val checker = QualityChecker(config)
@@ -124,8 +125,9 @@ class CaptureController(
     init {
         executor.execute {
             try {
-                pose = PoseDetector.image(context, config.guidance)
-                sleeve = SleeveDetector(context, config.quality)
+                // Normal flow: always the stable reference models (VisionModels.reference).
+                pose = VisionModels.pose(context, VisionModels.reference.pose, config.guidance)
+                sleeve = VisionModels.clothing(context, VisionModels.reference.clothing, config.quality)
             } catch (e: Exception) {
                 Log.e(TAG, "vision models could not be loaded", e)
                 _ui.update { it.copy(visionError = true) }

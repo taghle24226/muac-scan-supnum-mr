@@ -15,6 +15,7 @@ fun ToolsScreen(
     onCapture: () -> Unit,
     onCaptureCard: () -> Unit,
     onSimulate: () -> Unit,
+    onModels: () -> Unit,
     onBack: () -> Unit,
 ) {
     ScreenScaffold(
@@ -30,6 +31,7 @@ fun ToolsScreen(
         ActionTile(R.drawable.pict_ok, stringResource(R.string.menu_object_test), null, onClick = onObjectTest)
         ActionTile(R.drawable.pict_tracking, stringResource(R.string.menu_capture), null, onClick = onCapture)
         ActionTile(R.drawable.pict_card, stringResource(R.string.menu_capture_card), null, onClick = onCaptureCard)
+        ActionTile(R.drawable.pict_tracking, stringResource(R.string.tools_models), stringResource(R.string.tools_models_sub), onClick = onModels)
     }
 }
 

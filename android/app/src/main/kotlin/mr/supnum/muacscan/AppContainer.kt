@@ -10,6 +10,7 @@ import mr.supnum.muacscan.measure.MeasurementOrchestrator
 import mr.supnum.muacscan.research.ResearchStore
 import mr.supnum.muacscan.settings.AppSettings
 import mr.supnum.muacscan.vision.ArmSegmenter
+import mr.supnum.muacscan.vision.VisionModels
 
 /** Manual dependency injection (§4.2). One instance, created by [MuacScanApp]. */
 class AppContainer(context: Context) {
@@ -26,7 +27,8 @@ class AppContainer(context: Context) {
     private var segmenter: ArmSegmenter? = null
 
     @Synchronized
-    fun segmenter(): ArmSegmenter = segmenter ?: ArmSegmenter(app, config).also { segmenter = it }
+    fun segmenter(): ArmSegmenter =
+        segmenter ?: VisionModels.armSegmenter(app, VisionModels.reference.armSegmentation, config).also { segmenter = it }
 
     val orchestrator: MeasurementOrchestrator by lazy { MeasurementOrchestrator(::segmenter, config) }
 }

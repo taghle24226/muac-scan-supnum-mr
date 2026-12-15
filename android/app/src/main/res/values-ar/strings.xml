@@ -238,4 +238,26 @@
     <string name="export_failed">تعذر التصدير. تحقق من المساحة المتاحة وأعد المحاولة.</string>
     <string name="muac_mm_value">%1$.1f مم</string>
     <string name="muac_unit">مم</string>
+    <string name="tools_models">نماذج الذكاء الاصطناعي (تشخيص)</string>
+    <string name="tools_models_sub">الإصدارات والتراخيص وزمن الحساب</string>
+    <string name="models_title">نماذج الذكاء الاصطناعي</string>
+    <string name="models_explain">مخصص للفريق. يستخدم القياس دائمًا النماذج المرجعية، والاختيار هنا لاختبار السرعة فقط. لم يُعتمد أي نموذج لدى الأطفال. تبقى النماذج المرشحة معطلة ما دام ترخيصها غير مؤكد.</string>
+    <string name="models_role_pose">الكتف والمرفق</string>
+    <string name="models_role_segmentation">حدود الذراع</string>
+    <string name="models_role_clothing">الكم (الملابس)</string>
+    <string name="models_status_reference">مرجعي</string>
+    <string name="models_status_pending">مرشح: الترخيص قيد التحقق</string>
+    <string name="models_status_blocked">مرشح: ترخيص غير تجاري</string>
+    <string name="models_status_planned">للتدريب لاحقًا</string>
+    <string name="models_version">الإصدار: %1$s</string>
+    <string name="models_licence">الترخيص: %1$s</string>
+    <string name="models_file_present">الملفات موجودة (%1$s م.ب)</string>
+    <string name="models_file_missing">الملفات غير موجودة</string>
+    <string name="models_select">اختيار لاختبار السرعة</string>
+    <string name="models_benchmark">قياس زمن الحساب</string>
+    <string name="models_benchmark_running">جارٍ القياس…</string>
+    <string name="models_benchmark_result">%1$s: الوسيط %2$d م.ث في %3$d محاولات، الذاكرة +%4$d م.ب</string>
+    <string name="models_benchmark_failed">%1$s: فشل (%2$s)</string>
+    <string name="models_benchmark_note">صورة اصطناعية بلا شخص: يقيس هذا الاختبار السرعة والذاكرة فقط، وليس الدقة. يتوقف كاشف الوضعية فيها أبكر مما في صورة حقيقية، لذا فزمنه أقل من الواقع.</string>
+    <string name="models_share">مشاركة النتائج (CSV)</string>
 </resources>
