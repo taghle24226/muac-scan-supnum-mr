@@ -18,6 +18,13 @@ struct CapturedFrame {
     var evaluation: FrameEvaluation
     var cardMmPerPx: Double?
     var thetaRad: Double = .nan
+    /// Pose landmarks of this frame (research archive).
+    var shoulder: Landmark?
+    var elbow: Landmark?
+    var wrist: Landmark?
+    /// Full-resolution JPEG, only in research mode with the specific consent (Android ResearchStore); nil otherwise:
+    /// outside research no image is kept after the measurement.
+    var jpeg: Data?
 }
 
 struct ArmOverlay { var shoulder: CGPoint; var elbow: CGPoint; var mid: CGPoint }
@@ -73,7 +80,12 @@ final class CaptureController: ObservableObject {
     private var latestFrame: ARFrame?
     private var latestArm: (Point2, Point2, Point2)?
 
-    init(mode: MeasurementMode, config: MeasurementConfig, haptics: Haptics, speak: @escaping (GuidanceMessage) -> Void) {
+    /// Research session with consent: keep a JPEG of each keyframe.
+    private let keepImages: Bool
+
+    init(mode: MeasurementMode, config: MeasurementConfig, haptics: Haptics, keepImages: Bool = false,
+         speak: @escaping (GuidanceMessage) -> Void) {
+        self.keepImages = keepImages
         self.mode = mode
         self.config = config
         self.haptics = haptics
@@ -167,11 +179,14 @@ final class CaptureController: ObservableObject {
         latestArm = evaluation.arm.map { ($0.shoulder, $0.elbow, $0.mid) }
         let report = checker.evaluate(evaluation.input, mode: mode)
         let evalCopy = evaluation
-        let state = session.onFrame(evalCopy, report: report, cameraPose: cameraPose, nowMs: nowMs) { [converter, config] in
+        let landmarks = arms
+        let state = session.onFrame(evalCopy, report: report, cameraPose: cameraPose, nowMs: nowMs) { [converter, config, keepImages] in
             let r = converter.resizedArgb(buffer, longestSide: config.segmentation.samInputSize)
+            let jpeg = keepImages ? converter.jpeg(buffer) : nil
             return CapturedFrame(timestampMs: nowMs, pose: cameraPose, intrinsics: intrinsics, imageWidth: w, imageHeight: h,
                                  resizedWidth: r?.width ?? 0, resizedHeight: r?.height ?? 0, resizedArgb: r?.pixels ?? [],
-                                 depth: depth, evaluation: evalCopy, cardMmPerPx: cardMmPerPx)
+                                 depth: depth, evaluation: evalCopy, cardMmPerPx: cardMmPerPx,
+                                 shoulder: landmarks?.shoulder, elbow: landmarks?.elbow, wrist: landmarks?.wrist, jpeg: jpeg)
         }
         analysed += 1
         if lastAnalysisMs > 0 && nowMs > lastAnalysisMs { fps = 0.8 * fps + 0.2 * (1000.0 / Double(nowMs - lastAnalysisMs)) }

@@ -9,6 +9,9 @@ struct MeasurementOutcome {
     var timings: Timings
     /// Median camera-to-arm-surface distance over the keyframes, mm (nil when unknown).
     var distanceMm: Double?
+    /// Per captured frame (same order): width, depth and scale found, nil when the frame was not processed
+    /// (research archive, Android MeasurementOutcome.diagnostics).
+    var diagnostics: [KeyframeDiagnostics?] = []
 }
 
 /// Keyframes, MobileSAM masks, widths, KeyFrames, MeasurementPipeline. Budget (< 3 s): the `reducedKeyframes` most spread
@@ -40,6 +43,7 @@ final class MeasurementOrchestrator {
         }
         var keyframes: [KeyFrame] = []
         var distances: [Double] = []
+        var diags = [KeyframeDiagnostics?](repeating: nil, count: frames.count)
         let first = KeyframeSubset.select(thetasRad: frames.map { $0.thetaRad }, n: config.capture.reducedKeyframes)
         let order = first + frames.indices.filter { !first.contains($0) }
         for (n, i) in order.enumerated() {
@@ -66,6 +70,7 @@ final class MeasurementOrchestrator {
                                               quality: QualityFlags(), depth: f.depth, initialZMm: f.evaluation.zSurfaceMm,
                                               cardMmPerPx: f.cardMmPerPx)
             timings.widthMs += ms(t)
+            diags[i] = diag
             if let z = diag.zSurfaceMm { distances.append(z) }
             if let kf = kf { keyframes.append(kf) }
         }
@@ -74,7 +79,8 @@ final class MeasurementOrchestrator {
         timings.fitMs = ms(t)
         timings.totalMs = ms(t0)
         NSLog("MuacScan measurement: \(timings), \(keyframes.count) keyframes")
-        return MeasurementOutcome(result: result, timings: timings, distanceMm: distances.isEmpty ? nil : Stats.median(distances))
+        return MeasurementOutcome(result: result, timings: timings, distanceMm: distances.isEmpty ? nil : Stats.median(distances),
+                                  diagnostics: diags)
     }
 }
 

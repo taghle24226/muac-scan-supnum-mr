@@ -11,6 +11,8 @@ struct CaptureScreen: View {
     let onCaptured: (([CapturedFrame]) -> Void)?
     /// Title of the "not compatible" screen (stand-alone tools give their own).
     var titleKey = "home_new_measurement"
+    /// Research session with the specific consent: keyframe images are kept (encrypted archive).
+    var keepImages = false
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var s: SettingsStore
     @StateObject private var ar = ArSessionController()
@@ -30,7 +32,7 @@ struct CaptureScreen: View {
         }
         .onAppear {
             guard ArSupport.worldTrackingSupported, controller == nil else { return }
-            controller = CaptureController(mode: mode, config: config, haptics: model.haptics) { m in model.audio.speak(m) }
+            controller = CaptureController(mode: mode, config: config, haptics: model.haptics, keepImages: keepImages) { m in model.audio.speak(m) }
             UIApplication.shared.isIdleTimerDisabled = true   // keep the screen on during the live camera
             ar.start(withDepth: mode == .arkit)
         }

@@ -87,6 +87,12 @@ enum CameraGeometry {
 /// Image conversions that need Core Image (kept off the pure core).
 final class ImageConverter {
     private let context = CIContext(options: [.useSoftwareRenderer: false])
+
+    /// Full-resolution JPEG of the sensor image, sensor orientation (research mode only, Android quality 92).
+    func jpeg(_ buffer: CVPixelBuffer) -> Data? {
+        context.jpegRepresentation(of: CIImage(cvPixelBuffer: buffer), colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                   options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.92])
+    }
     private let colorSpace = CGColorSpaceCreateDeviceRGB()
 
     /// Sensor image resized so its longest side is `target` (MobileSAM input), as 0xAARRGGBB pixels, sensor orientation.
