@@ -17,7 +17,18 @@ OUT = ROOT / "ios/MuacApp/Resources"
 SOURCES = {"fr": RES / "values/strings.xml", "ar": RES / "values-ar/strings.xml"}
 
 
+# Android platform names in the shared texts, replaced by their iPhone equivalent (ARKit = Apple's ARCore; the pose
+# is found by Apple Vision instead of MediaPipe Pose). Texts about Google Play Services are Android-only and unused.
+PLATFORM_WORDS = [
+    ("ARCore", "ARKit"),
+    ("paramètres Android", "Réglages de l'iPhone"),
+    ("Personne non détectée par MediaPipe", "Personne non détectée par Vision"),
+]
+
+
 def convert_value(v: str) -> str:
+    for android, ios in PLATFORM_WORDS:
+        v = v.replace(android, ios)
     v = re.sub(r"\s*\n\s*", " ", v.strip())
     v = v.replace("\\'", "'").replace('\\"', '"').replace("\\n", "\n").replace("\\@", "@").replace("\\?", "?")
     v = re.sub(r"%(\d+)\$s", r"%\1$@", v)          # strings
