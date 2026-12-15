@@ -69,19 +69,20 @@ final class MuacScanUITests: XCTestCase {
 
     private struct L {
         let start, settings, tools, simulate, no, unknown, incomplete, finish, back, history, export, newMeasurement: String
+        let formTitle, next, instrStart: String
         let cases: [(button: String, mm: String, result: String)]
     }
 
     private let fr = L(start: "Commencer", settings: "Paramètres", tools: "Outils de test (équipe)", simulate: "Mesure simulée (sans caméra)",
                        no: "Non", unknown: "Je ne sais pas", incomplete: "Évaluation incomplète", finish: "Terminer", back: "Retour", history: "Historique", export: "Exporter (CSV)",
-                       newMeasurement: "Nouvelle mesure",
+                       newMeasurement: "Nouvelle mesure", formTitle: "Fiche de l'enfant", next: "Continuer", instrStart: "Commencer la mesure",
                        cases: [("Bras fin (≈ 110 mm)", "110,0 mm", "Malnutrition aiguë sévère (MAS)"),
                                ("Bras moyen (≈ 120 mm)", "120,0 mm", "Malnutrition aiguë modérée (MAM)"),
                                ("Bras normal (≈ 138 mm)", "138,0 mm", "Normal")])
 
     private let ar = L(start: "ابدأ", settings: "الإعدادات", tools: "أدوات الاختبار (الفريق)", simulate: "قياس محاكى (بدون كاميرا)",
                        no: "لا", unknown: "لا أعرف", incomplete: "التقييم غير مكتمل", finish: "إنهاء", back: "رجوع", history: "السجل", export: "تصدير (CSV)",
-                       newMeasurement: "قياس جديد",
+                       newMeasurement: "قياس جديد", formTitle: "بطاقة الطفل", next: "متابعة", instrStart: "ابدأ القياس",
                        cases: [("ذراع نحيفة (≈ 110 مم)", "110.0 مم", "سوء تغذية حاد شديد"),
                                ("ذراع متوسطة (≈ 120 مم)", "120.0 مم", "سوء تغذية حاد متوسط"),
                                ("ذراع طبيعية (≈ 138 مم)", "138.0 مم", "طبيعي")])
@@ -106,6 +107,7 @@ final class MuacScanUITests: XCTestCase {
         tap(l.tools)
         tap(l.simulate)
         tap(l.cases[0].button)
+        fillForm(l)
         tap(l.no)
         expectText("Échec de l’enregistrement")
         XCTAssertFalse(text(l.cases[0].result).exists, "no result may be shown before it is saved")
@@ -146,6 +148,59 @@ final class MuacScanUITests: XCTestCase {
             }
             app.terminate()
         }
+    }
+
+    /// Research mode (Android ResearchScreen + MeasurementFlow): PIN, switch on, a measurement WITH the specific research
+    /// consent is archived (encrypted), the session count grows by one, and "Export all sessions" opens the share sheet.
+    /// The mode is switched off again at the end, so the other tests see the default form.
+    func testResearchModeArchivesAndExports() {
+        let l = fr, pin = "2468"
+        launch(language: "fr")
+        tap(l.start)
+        tap(l.settings)
+        tap("Mode recherche")
+        func enterPin(_ field: Int = 0) {
+            let f = app.secureTextFields.element(boundBy: field)
+            XCTAssertTrue(f.waitForExistence(timeout: 5)); f.tap(); f.typeText(pin)
+        }
+        if button("Créer le code PIN").waitForExistence(timeout: 3) {
+            enterPin(0); enterPin(1)
+            tap("Créer le code PIN")
+        } else {
+            enterPin(); tap("Déverrouiller")
+        }
+        expectText("Sessions enregistrées")
+        func sessions() -> Int { Int(text("Sessions enregistrées").label.filter(\.isNumber)) ?? -1 }
+        let before = sessions()
+        if !text("Mode recherche activé").exists { toggle(app.switches.firstMatch) }
+        expectText("Mode recherche activé")
+        shot("fr-14-research-on")
+        back(l.back)
+
+        tap(l.tools)
+        tap(l.simulate)
+        tap(l.cases[1].button)
+        expectText("Accord spécifique")   // research consent shown only when the mode is on
+        shot("fr-15-research-consent")
+        fillForm(l, researchConsent: true)
+        tap(l.no)
+        expectText(l.cases[1].mm)
+        tap(l.finish)
+        back(l.back)
+
+        tap("Mode recherche")
+        enterPin(); tap("Déverrouiller")
+        expectText("Sessions enregistrées")
+        XCTAssertEqual(sessions(), before + 1, "the consented session must be archived once")
+        tap("Exporter toutes les sessions (ZIP)")
+        let appeared = app.otherElements["ActivityListView"].firstMatch.waitForExistence(timeout: 8)
+            || app.buttons["Close"].waitForExistence(timeout: 2) || app.buttons["Fermer"].waitForExistence(timeout: 2)
+        XCTAssertTrue(appeared, "share sheet for the research export not shown")
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = "fr-16-research-export"; a.lifetime = .keepAlways; add(a)
+        if app.buttons["Close"].exists { app.buttons["Close"].tap() } else if app.buttons["Fermer"].exists { app.buttons["Fermer"].tap() }
+        else { app.swipeDown(velocity: .fast) }
+        toggle(app.switches.firstMatch)
+        expectText("Mode recherche désactivé")
     }
 
     /// The language switch on the welcome screen applies immediately, both ways, without a crash.
@@ -238,6 +293,7 @@ final class MuacScanUITests: XCTestCase {
 
         for (i, c) in l.cases.enumerated() {
             tap(c.button)
+            fillForm(l)
             XCTAssertTrue(button(l.no).waitForExistence(timeout: 5), "oedema question not shown")
             if i == 0 { shot("\(code)-06-oedema") }
             tap(l.no)
@@ -250,6 +306,7 @@ final class MuacScanUITests: XCTestCase {
         }
         // Oedema unknown above the SAM threshold: incomplete assessment, no WHO class (as on Android).
         tap(l.cases[2].button)
+        fillForm(l)
         tap(l.unknown)
         expectText(l.cases[2].mm)
         expectText(l.incomplete)
@@ -273,6 +330,24 @@ final class MuacScanUITests: XCTestCase {
             || app.buttons["Close"].waitForExistence(timeout: 2) || app.buttons["Fermer"].waitForExistence(timeout: 2)
         XCTAssertTrue(appeared, "share sheet for the CSV export not shown")
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = "\(code)-09-export"; a.lifetime = .keepAlways; add(a)
+    }
+
+    private func toggle(_ sw: XCUIElement) {
+        for _ in 0..<4 where !sw.isHittable { app.swipeUp() }
+        sw.switches.firstMatch.exists ? sw.switches.firstMatch.tap() : sw.tap()
+    }
+
+    /// Child form (age 24 months, mandatory consent, optional research consent), then the instructions.
+    private func fillForm(_ l: L, researchConsent: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
+        expectText(l.formTitle, file: file, line: line)
+        let age = app.textFields.firstMatch
+        XCTAssertTrue(age.waitForExistence(timeout: 5), file: file, line: line)
+        age.tap(); age.typeText("24")
+        app.staticTexts[l.formTitle].firstMatch.tap()   // hide the number pad
+        toggle(app.switches.element(boundBy: 0))
+        if researchConsent { toggle(app.switches.element(boundBy: 1)) }
+        tap(l.next, file: file, line: line)
+        tap(l.instrStart, file: file, line: line)
     }
 
     private func historyCount(_ l: L) -> Int {
