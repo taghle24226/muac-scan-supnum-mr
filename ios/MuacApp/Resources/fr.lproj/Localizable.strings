@@ -103,6 +103,7 @@
 "research_pin" = "Code PIN";
 "research_unlock" = "Déverrouiller";
 "research_wrong_pin" = "Code PIN incorrect.";
+"research_write_failed" = "Impossible d’enregistrer les données de recherche. Vérifiez l’espace disponible.";
 "research_on" = "Mode recherche activé";
 "research_off" = "Mode recherche désactivé";
 "research_count" = "Sessions enregistrées : %1$d";
@@ -215,3 +216,15 @@
 "diag_elbow_hidden" = "Coude gauche caché ou hors cadre (épaule %1$@, coude %2$@, minimum %3$@)";
 "diag_shoulder_hidden" = "Épaule gauche cachée ou hors cadre (épaule %1$@, coude %2$@, minimum %3$@)";
 "diag_blur_unknown" = "Netteté : mesurée quand le bras est trouvé";
+"result_incomplete" = "Évaluation incomplète";
+"advice_incomplete" = "Vérifier la présence d’un œdème prenant le godet aux deux pieds avant de conclure.";
+"result_out_of_range" = "Mesure hors tranche d’âge";
+"advice_out_of_range" = "Les seuils pédiatriques de ce dépistage s’appliquent de 6 à 59 mois.";
+"save_failed" = "Échec de l’enregistrement";
+"save_retry_help" = "Vérifiez l’espace disponible puis réessayez. La capture est conservée à l’écran.";
+"save_retry" = "Réessayer";
+"rejected_inference" = "Le modèle n’a pas pu traiter la capture.";
+"export_failed" = "Échec de l’export. Vérifiez l’espace disponible et réessayez.";
+"muac_mm_value" = "%1$.1f mm";
+"muac_unit" = "mm";
+"muac_number" = "%1$.1f";

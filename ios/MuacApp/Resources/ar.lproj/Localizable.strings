@@ -102,6 +102,7 @@
 "research_pin" = "رمز PIN";
 "research_unlock" = "فتح";
 "research_wrong_pin" = "رمز PIN غير صحيح.";
+"research_write_failed" = "تعذّر حفظ بيانات البحث. تحقّق من مساحة التخزين المتاحة.";
 "research_on" = "وضع البحث مفعّل";
 "research_off" = "وضع البحث معطّل";
 "research_count" = "الجلسات المحفوظة: %1$d";
@@ -197,3 +198,14 @@
 "guidance_wrong_arm" = "هذه هي الذراع اليمنى: أدر الطفل لإظهار ذراعه اليسرى.";
 "guidance_show_elbow" = "أظهر الذراع حتى المرفق.";
 "guidance_show_shoulder" = "أظهر كتف الطفل.";
+"result_incomplete" = "التقييم غير مكتمل";
+"advice_incomplete" = "تحقق من وجود وذمة انطباعية في كلتا القدمين قبل استكمال التقييم.";
+"result_out_of_range" = "القياس خارج الفئة العمرية";
+"advice_out_of_range" = "تنطبق حدود هذا الفحص على الأطفال من عمر 6 إلى 59 شهراً.";
+"save_failed" = "تعذر الحفظ";
+"save_retry_help" = "تحقق من المساحة المتاحة ثم أعد المحاولة. تبقى اللقطات متاحة في هذه الشاشة.";
+"save_retry" = "إعادة المحاولة";
+"rejected_inference" = "تعذر على النموذج معالجة اللقطات.";
+"export_failed" = "تعذر التصدير. تحقق من المساحة المتاحة وأعد المحاولة.";
+"muac_mm_value" = "%1$.1f مم";
+"muac_unit" = "مم";
