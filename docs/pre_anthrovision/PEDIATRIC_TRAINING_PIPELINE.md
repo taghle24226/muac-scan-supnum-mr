@@ -73,4 +73,8 @@ C'est à garder pour les vrais entraînements.
    test enfant **et** les essais physiques. Seul un statut `REFERENCE` le rend utilisable, et l'écran
    **Outils → Modèles d'IA** permet de mesurer sa vitesse sur chaque téléphone.
 6. **Prétraitement** : il doit être identique sur Python, Kotlin et Swift (normalisation ImageNet, redimensionnement
-   256). Ajouter un test de parité sur 3 images fixes.
+   256). Ajouter un test de parité sur 3 images fixes, sur le modèle de celui de MobileSAM : Python
+   (`research/scripts/sam_parity.py`), Android (`SamOnnxSegmenterTest`, `SamParityInstrumentedTest`) et iOS
+   (`ios/MuacApp/Tests/SamParityTests.swift`).
+7. **iOS** : ONNX Runtime 1.32.0 est disponible sur iOS depuis le 15/12/2026 (compilé depuis les sources, voir
+   `REMAINING_BLOCKERS.md` §1). Un modèle exporté en ONNX tourne donc avec le même moteur sur les deux plateformes.

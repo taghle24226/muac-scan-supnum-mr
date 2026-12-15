@@ -1,0 +1,12 @@
+ios memory footprint 44 MB before sessions, 71 MB after loading, 717 MB after 10 images
+ios min raw 0.9989, min clean 0.9997
+ios synth_00: IoU raw=1.0000 clean=1.0000 score=0.986 enc=543ms dec=53ms mem=413MB
+ios synth_01: IoU raw=1.0000 clean=1.0000 score=0.982 enc=561ms dec=39ms mem=717MB
+ios synth_02: IoU raw=0.9995 clean=0.9997 score=0.989 enc=439ms dec=37ms mem=721MB
+ios synth_03: IoU raw=1.0000 clean=1.0000 score=0.998 enc=453ms dec=33ms mem=720MB
+ios synth_04: IoU raw=0.9998 clean=0.9999 score=0.996 enc=423ms dec=33ms mem=720MB
+ios synth_05: IoU raw=0.9989 clean=1.0000 score=1.001 enc=439ms dec=32ms mem=720MB
+ios synth_06: IoU raw=1.0000 clean=1.0000 score=0.977 enc=437ms dec=32ms mem=720MB
+ios synth_07: IoU raw=1.0000 clean=1.0000 score=0.998 enc=418ms dec=32ms mem=720MB
+ios synth_08: IoU raw=0.9999 clean=1.0000 score=1.001 enc=437ms dec=31ms mem=720MB
+ios synth_09: IoU raw=0.9997 clean=1.0000 score=0.988 enc=425ms dec=32ms mem=720MB

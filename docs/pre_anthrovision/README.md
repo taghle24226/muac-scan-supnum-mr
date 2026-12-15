@@ -16,4 +16,9 @@ pour un usage médical.**
 | [REMAINING_BLOCKERS.md](REMAINING_BLOCKERS.md) | bilan PASS / FAIL / BLOCKED / NOT TESTED et blocages |
 
 Dans les CSV, les lignes `DEMO_SYNTHETIC_DO_NOT_REPORT` ne servent qu'à vérifier les calculs : ne jamais les citer.
-`preuves/` contient les sorties brutes (comparaison M7, démos, métriques d'entraînement, captures d'écran).
+`preuves/` contient les sorties brutes (comparaison M7, démos, métriques d'entraînement, captures d'écran, parité
+MobileSAM Python / Android / iOS).
+
+Mise à jour du 15/12/2026 : ONNX Runtime iOS est intégré (compilé depuis les sources officielles, télémétrie
+désactivée). MobileSAM fonctionne sur le **simulateur** iOS avec les mêmes masques qu'Android et Python. Rien n'a
+été testé sur un iPhone physique. Détails : `REMAINING_BLOCKERS.md` §1.

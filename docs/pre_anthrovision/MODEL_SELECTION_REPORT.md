@@ -46,7 +46,7 @@ Ce ne sont **pas** des téléphones réels.
 | idem | MobileSAM | 1614 ms (encodeur ≈ 1200, décodeur 72, post-traitement ≈ 300) | +770 Mo | à mesurer sur Tecno, Infinix ou Samsung A |
 | Simulateur iOS (iPhone 18 Pro) | Apple Vision | 36 ms | +1 Mo | |
 | idem | Selfie Multiclass | 390 ms | +20 Mo | simulateur, pas de Neural Engine |
-| idem | MobileSAM | **échec : ONNX Runtime absent** | — | pod indisponible, voir `REMAINING_BLOCKERS.md` |
+| idem | MobileSAM | ≈ 470 ms (encodeur ≈ 440, décodeur ≈ 33) | ≈ 720 Mo (total) | ONNX Runtime compilé depuis les sources ; parité avec Android et Python : IoU identiques (`REMAINING_BLOCKERS.md` §1) |
 
 ## 4. Règles pour décider plus tard (à appliquer sur données autorisées)
 

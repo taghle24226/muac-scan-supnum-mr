@@ -69,6 +69,9 @@ Outils déjà dans l'app :
 - **Mode recherche** : export chiffré ;
 - **Outils → Modèles d'IA** : latence des modèles.
 
+Sur iPhone, noter en plus pour MobileSAM (jamais mesuré sur un vrai iPhone) : latence encodeur et décodeur, et
+mémoire de l'app pendant la segmentation (Xcode → Instruments). Sur simulateur : ≈ 720 Mo.
+
 ## 6. Analyse et critères
 
 - Par série et par mode d'échelle : biais, MAE, p95 de l'erreur absolue, Bland-Altman (biais ± 1,96 ET) et taux

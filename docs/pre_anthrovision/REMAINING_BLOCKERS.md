@@ -11,7 +11,7 @@ L'application **n'est pas prête pour un usage médical**. Aucun modèle n'est v
 | 3 | Interfaces IA interchangeables et écran de diagnostic | PASS (Android et iOS) | tests, captures dans `preuves/` |
 | 4 | Benchmark pose : scripts et format | PASS (scripts) ; NOT TESTED (données) | `research/scripts/pose_benchmark.py`, `POSE_BENCHMARK.csv` |
 | 5 | Benchmark segmentation : scripts et format | PASS (scripts) ; NOT TESTED (données) ; EdgeSAM BLOCKED | `SEGMENTATION_BENCHMARK.csv` |
-| 5b | ONNX Runtime iOS, sans désactiver la vérification des certificats | **BLOCKED** | §1 ci-dessous |
+| 5b | ONNX Runtime iOS, sans désactiver la vérification des certificats | **PASS sur simulateur** ; iPhone physique NOT TESTED | §1 ci-dessous, `preuves/sam_parity_*` |
 | 6 | Protocole d'essais physiques | PASS (rédigé) ; NOT TESTED (essais) | `PHYSICAL_TEST_PROTOCOL.md` |
 | 7 | Préparation AnthroVision | PASS (outils et tests) | `ANTHROVISION_DATASET_REQUIREMENTS.md` |
 | 8 | Pipelines d'entraînement | DeepLabV3 PASS (synthétique) ; RTMPose, PP-LiteSeg et EdgeSAM BLOCKED | `PEDIATRIC_TRAINING_PIPELINE.md` |
@@ -20,32 +20,68 @@ L'application **n'est pas prête pour un usage médical**. Aucun modèle n'est v
 
 Tests Python (`research/.venv`, Python 3.15) : 41 PASS. `test_training.py` a aussi été lancé avec Python 3.12 et
 onnxruntime : 4 PASS. Sous Python 3.15, onnxruntime n'existe pas encore, donc la comparaison ONNX y est sautée.
+Parité MobileSAM (`research/scripts/sam_parity.py`, Python 3.12) : PASS, 10 images.
 
-## 1. ONNX Runtime iOS (segmentation sur iPhone) — BLOCKED
+Non-régression (15/12/2026, après l'intégration d'ONNX Runtime iOS) : **les 309 tests de référence passent**
+(Android 191 + 2 + 8, Swift MuacCore 59, UI iOS 8, Python 41). S'y ajoutent : parité MobileSAM iOS (1),
+tests instrumentés Android sur émulateur (20, dont la parité MobileSAM), `test_training.py` sous Python 3.12 (4).
 
-Constats du 15/12/2026 :
-- Le pod officiel `onnxruntime-objc` 1.30.0 télécharge
-  `https://download.onnxruntime.ai/pod-archive-onnxruntime-objc-1.30.0.zip`.
-- Ce serveur présente un certificat TLS pour `CN=*.azureedge.net`, qui ne correspond pas au nom du site. Le
-  téléchargement est donc refusé, à juste titre.
-- L'origine Azure répond 404. La version v1.32.0 sur GitHub ne publie aucun fichier iOS, et le dépôt
-  `microsoft/onnxruntime-swift-package-manager` répond 404.
-- **Nous n'avons pas désactivé la vérification des certificats.**
+## 1. ONNX Runtime iOS (segmentation sur iPhone) — PASS sur simulateur, iPhone physique NOT TESTED
 
-Solution officielle préparée, **pas encore exécutée** car elle demande l'accord de l'équipe : compiler les pods
-depuis les sources (plus d'une heure) avec
-`tools/ci_build/github/apple/build_and_assemble_apple_pods.py`. Ce qui est en place :
-- sources v1.32.0 dans `~/Documents/ort-build/src` ;
-- réglages `~/Documents/ort-build/muac_ios_settings.json` : iphoneos arm64 et simulateur arm64, CoreML, XNNPACK,
-  iOS 16 minimum ;
-- cmake 4.5.1 installé.
+**Pourquoi il a fallu compiler.** Le pod officiel `onnxruntime-objc` télécharge
+`https://download.onnxruntime.ai/pod-archive-onnxruntime-objc-1.30.0.zip`. Le 15/12/2026, ce serveur présentait un
+certificat TLS pour `CN=*.azureedge.net` (mauvais nom) : le téléchargement est refusé, à juste titre. **La
+vérification des certificats n'a jamais été désactivée.**
 
-Ensuite, dans le Podfile : `pod 'onnxruntime-objc', :path => '…/pods/onnxruntime-objc'` et
-`pod 'onnxruntime-c', :path => '…/pods/onnxruntime-c'`. Puis `pod install` et `xcodebuild`, et l'écran **Modèles
-d'IA** doit afficher une durée pour MobileSAM.
+**Ce qui a été fait (15/12/2026).**
+- Compilation d'ONNX Runtime **1.32.0** depuis les sources officielles (tag v1.32.0, sources non modifiées) avec
+  `tools/ci_build/github/apple/build_and_assemble_apple_pods.py`. Réglages versionnés dans
+  `ios/scripts/ort_ios_build_settings.json` : iPhone arm64 et simulateur arm64, CoreML, XNNPACK, iOS 16 minimum,
+  `--no_telemetry`, `CMAKE_POLICY_VERSION_MINIMUM=3.5` (exigé par cmake 4 pour une dépendance, psimd).
+- Une seule compilation à la fois. Résultat : `BUILD SUCCEEDED` pour les deux architectures, `exit=0`.
+- **Télémétrie : désactivée et vérifiée.** Le journal contient `-Donnxruntime_USE_TELEMETRY=OFF`. Les deux
+  `CMakeCache.txt` (iphoneos et iphonesimulator) contiennent `onnxruntime_USE_TELEMETRY:BOOL=OFF`. Les binaires
+  ne contiennent aucune adresse de télémétrie Microsoft (`events.data.microsoft.com`, `vortex`, `aria`, 1DS : 0).
+  Sans `--no_telemetry`, la compilation par défaut active la télémétrie 1DS.
+- Intégration : `ios/Podfile` pointe vers les pods compilés (`MUAC_ORT_PODS`, par défaut `../../ort-build/pods`,
+  chemin relatif). L'app compile pour le simulateur **et** pour l'iPhone (arm64, sans signature).
+- Corrections faites à cette occasion, sans toucher aux modèles, seuils ou design :
+  - `SamSegmenter.swift` : conflit de nom (`tensor`) ; recherche des `.onnx` dans le dossier `models/` de l'app
+    (ils n'étaient jamais trouvés) ; `autoreleasepool` autour de chaque segmentation (sans lui, +32 Mo par image) ;
+  - `ModelDiagnosticScreen.swift` : même correction pour la taille des fichiers ;
+  - simulateur x86_64 exclu (la tranche simulateur d'ONNX Runtime est arm64 : Mac Apple Silicon requis) ;
+  - cible de tests unitaires iOS `MuacScanTests` (sans charger MediaPipe deux fois).
 
-Autre piste : exporter MobileSAM en Core ML, sans ONNX Runtime. Le modèle reste le même, mais c'est un autre
-moteur d'exécution : il faudrait refaire le test de parité des masques.
+**Preuves : mêmes 10 images de référence, mêmes points et boîte, mêmes seuils que les tests Android.**
+
+| Plateforme | Exécution | IoU brut min vs PyTorch | IoU nettoyé min | Encodeur (médiane) | Décodeur | Mémoire |
+|---|---|---|---|---|---|---|
+| Python (Mac) | onnxruntime 1.32.0 CPU | 0,9989 | 0,9997 | 281 ms | 21 ms | ≈ 1 Go (pic du processus) |
+| Android, JVM du Mac | onnxruntime-java 1.32.0 | 0,9989 | 0,9997 | 218 ms | 17 ms | — |
+| Android, **émulateur** arm64 | onnxruntime-android 1.32.0, XNNPACK | 0,9989 | 0,9997 | 5562 ms | 430 ms | — |
+| iOS, **simulateur** iPhone 18 Pro | ONNX Runtime compilé, CPU | 0,9989 | 0,9997 | 439 ms | 33 ms | ≈ 720 Mo, stable |
+
+- Les quatre exécutions donnent le même IoU, image par image, à 4 décimales. Écart maximal de score entre
+  plateformes : 0,0005. Seuils des tests : IoU brut > 0,99 (T3.4), nettoyé > 0,95 (T3.5).
+- Tenseurs vérifiés : encodeur `image` [1,3,1024,1024] → `image_embeddings` [1,256,64,64] ; décodeur
+  `point_coords` [1,N,2], `point_labels` [1,N], `mask_input` [1,1,256,256], `has_mask_input` [1],
+  `orig_im_size` [2] → `masks` [1,4,H,W], `iou_predictions` [1,4].
+- Fichiers : `preuves/sam_parity_cross_platform.csv` (tableau complet) et les journaux
+  `sam_parity_python.csv`, `sam_parity_android_jvm.log`, `sam_parity_android_emulator.log`,
+  `sam_parity_ios_simulator.log`.
+- Les durées sur émulateur et simulateur **ne disent rien** de la vitesse sur téléphone (l'émulateur Android est
+  très lent et irrégulier ; le simulateur iOS utilise le processeur du Mac).
+
+**Ce qui reste.**
+- **iPhone physique : NOT TESTED** (aucun iPhone disponible). À faire : installer l'app, écran **Outils → Modèles
+  d'IA**, exporter le CSV ; une mesure complète ; noter la latence et la mémoire.
+- **Mémoire** : environ 720 Mo pendant la segmentation sur le simulateur (même ordre de grandeur en Python : la
+  mémoire de travail de l'encodeur 1024×1024). C'est beaucoup pour un iPhone d'entrée de gamme : à mesurer sur
+  appareil (Instruments). Pistes si nécessaire : désactiver l'arène mémoire, ou fermer les sessions après la mesure.
+- **Pods non versionnés** (98 Mo) : chaque Mac de l'équipe doit recompiler (environ 1 h) avec
+  `ios/scripts/ort_ios_build_settings.json`, ou récupérer le dossier `ort-build/pods` par un canal interne. Quand le
+  pod officiel sera de nouveau téléchargeable, on pourra y revenir ; il faudra alors revérifier la télémétrie.
+- Mac Intel : le simulateur n'est plus supporté (arm64 seulement).
 
 ## 2. Licences
 
@@ -92,3 +128,10 @@ s'affichent en français. Il faut une relecture par un arabophone de l'équipe.
   aujourd'hui ; il faudra prévoir la migration.
 - Après chaque `xcodegen generate`, il faut relancer `pod install` (avec `LANG=en_US.UTF-8`). Sinon MediaPipe
   disparaît du projet : l'écran de diagnostic l'affiche alors comme absent.
+
+## 4. Point d'attention tests Android sur émulateur
+
+Lors du passage complet des tests instrumentés (20 tests), `UiTest.normalResultWithoutTapeCheck` a échoué une fois :
+l'activité ne s'est pas fermée en 300 s, pendant que l'émulateur était saturé (un encodage MobileSAM a pris 128 s au
+même moment). Relancé seul, `UiTest` passe 12/12. Probablement une lenteur de l'émulateur, pas un défaut de
+l'app ; à surveiller sur téléphone réel.
