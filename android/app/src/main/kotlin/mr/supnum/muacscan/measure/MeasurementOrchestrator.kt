@@ -75,7 +75,7 @@ class MeasurementOrchestrator(
                 continue
             }
             t = System.nanoTime()
-            val seg = sam.segment(image, arm, config.landmarks)
+            val seg = sam.segment(image, arm)
             timings.segmentationMs += (System.nanoTime() - t) / 1_000_000
             t = System.nanoTime()
             val mask = seg.softMask

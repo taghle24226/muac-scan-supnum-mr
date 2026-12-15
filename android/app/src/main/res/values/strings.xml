@@ -254,42 +254,4 @@
     <string name="diag_elbow_hidden" translatable="false">Coude gauche caché ou hors cadre (épaule %1$s, coude %2$s, minimum %3$s)</string>
     <string name="diag_shoulder_hidden" translatable="false">Épaule gauche cachée ou hors cadre (épaule %1$s, coude %2$s, minimum %3$s)</string>
     <string name="diag_blur_unknown" translatable="false">Netteté : mesurée quand le bras est trouvé</string>
-    <!-- Adult test mode (jury demonstrations, phase 1 volunteers) -->
-    <string name="adult_test">Test sur adulte</string>
-    <string name="adult_test_sub">Démonstration : scan du bras d\'un adulte et comparaison au ruban</string>
-    <string name="adult_explain">Mode d\'essai sur adultes volontaires. Même scan et même méthode de calcul que pour l\'enfant. Pas de classification OMS : elle ne vaut que pour les enfants de 6 à 59 mois.</string>
-    <string name="adult_volunteer">Code du volontaire (ex. V01)</string>
-    <string name="adult_tape">Tour de bras au ruban (mm), facultatif</string>
-    <string name="adult_position_title">Placement</string>
-    <string name="adult_position_1">De profil, côté gauche vers le téléphone</string>
-    <string name="adult_position_2">Manche relevée au-dessus de l\'épaule</string>
-    <string name="adult_position_3">Bras gauche détendu le long du corps</string>
-    <string name="adult_position_4">Téléphone à environ 60 cm, épaule et coude visibles</string>
-    <string name="adult_consent">Le volontaire a donné son accord pour la mesure.</string>
-    <string name="adult_start">Commencer le scan</string>
-    <string name="adult_share">Partager les résultats (%1$d)</string>
-    <string name="adult_share_title">Exporter les tests sur adultes</string>
-    <string name="adult_result_title">Tour de bras mesuré · %1$s</string>
-    <string name="adult_uncertainty">± %1$.1f mm (incertitude estimée)</string>
-    <string name="adult_not_diagnosis">Résultat d\'essai, sans valeur de diagnostic.</string>
-    <string name="adult_compare_title">Comparaison au ruban</string>
-    <string name="adult_diff">Écart application − ruban : %1$+.1f mm (%2$+.1f %%)</string>
-    <string name="adult_diff_ok">Dans l\'objectif de la phase 1 (écart ≤ %1$.0f mm)</string>
-    <string name="adult_diff_far">Hors de l\'objectif de la phase 1 (écart ≤ %1$.0f mm)</string>
-    <string name="adult_details_title">Détails du scan</string>
-    <string name="adult_distance">Distance caméra–bras : %1$.0f cm</string>
-    <string name="adult_distance_unknown">Distance caméra–bras : non mesurée</string>
-    <string name="adult_scale_depth">Échelle : capteur de profondeur ARCore</string>
-    <string name="adult_scale_card">Échelle : carte de 50 mm</string>
-    <string name="adult_keyframes">Images clés : %1$d · couverture %2$.0f°</string>
-    <string name="adult_model">Modèle : %1$s · résidu %2$.1f mm · section %3$.0f × %4$.0f mm</string>
-    <string name="adult_model_ellipse">ellipse</string>
-    <string name="adult_model_circle">cercle</string>
-    <string name="adult_raw">Périmètre avant correction : %1$.1f mm</string>
-    <string name="adult_time">Temps de calcul : %1$.1f s</string>
-    <string name="adult_repeat_title">Essais sur ce volontaire</string>
-    <string name="adult_repeat_item">Essai %1$d : %2$.0f mm</string>
-    <string name="adult_spread">Écart entre les essais : %1$.1f mm (objectif ≤ %2$.0f mm)</string>
-    <string name="adult_again">Mesurer encore le même bras</string>
-    <string name="adult_next">Volontaire suivant</string>
 </resources>
