@@ -2,8 +2,13 @@
 
 Version iPhone de MUAC-Scan : Swift, SwiftUI, ARKit. Même parcours, mêmes seuils, mêmes textes (français et arabe, de droite à gauche) et même identité visuelle que l'application Android (`android/`).
 
-> ## Statut : écrit, jamais compilé
-> Tout le code iOS a été rédigé sur une machine Linux **sans Swift ni Xcode**. Il n'a **jamais été compilé, testé ni lancé**. Il contient très probablement des erreurs de compilation à corriger sur un Mac, et le comportement sur un iPhone (ARKit, Vision, ONNX Runtime) n'est pas vérifié. Ce qui a pu être vérifié sans Mac : les seuils Swift = Kotlin (`scripts/check_ios_config.py`), la conversion des textes (`scripts/convert_strings.py`).
+> ## Statut (15 décembre 2026)
+> Le code iOS a été rédigé sur une machine Linux sans Swift ni Xcode. Ce qui a été vérifié depuis, sur un Mac **sans Xcode** (outils en ligne de commande seulement, Swift 6.3.3) :
+> - **`MuacCore` compile** (`swift build`, 0 erreur, 0 avertissement) et **ses 43 tests passent** (433 vérifications, dont `FixtureTests` : Swift = Kotlin à 1e-4 mm). Sans Xcode le module `XCTest` n'existe pas : les tests ont été lancés avec un petit remplaçant d'XCTest. À relancer avec `swift test` une fois Xcode installé.
+> - Seuils Swift = Kotlin **de cette branche** (`check_ios_config.py` : 103 valeurs identiques). Attention : `main` a depuis modifié le cœur Kotlin (borne d'ellipse 15 → 11 mm, profondeur, résultats incomplets, mode adulte retiré) ; ce port ne l'a pas encore suivi.
+> - `xcodegen generate` et `pod install` (MediaPipeTasksVision 1.0.1) fonctionnent. Les noms d'API MediaPipe du code correspondent aux en-têtes installés. Les noms d'entrée et de sortie des modèles MobileSAM correspondent au code.
+>
+> **L'application elle-même n'a jamais été compilée ni lancée** (Xcode absent). **ONNX Runtime** : l'ancien paquet Swift n'existe plus ; le pod `onnxruntime-objc` le remplace mais son téléchargement échoue aujourd'hui (voir `Podfile`). Sans lui, MobileSAM est indisponible.
 
 ## Contenu
 
@@ -38,7 +43,7 @@ Version iPhone de MUAC-Scan : Swift, SwiftUI, ARKit. Même parcours, mêmes seui
 | ARCore (poses, Depth API) | ARKit, `sceneDepth` | **La profondeur exige un LiDAR (iPhone Pro).** Les autres iPhone utilisent le mode carte ArUco. |
 | MediaPipe Pose | Vision `VNDetectHumanBodyPoseRequest` | Pas de modèle à embarquer. Comme MediaPipe, entraîné surtout sur des adultes. |
 | MediaPipe segmenteur multiclasse (manche) | MediaPipe (CocoaPods) | Sans le pod, la manche est « inconnue » et la capture ne démarre jamais (volontaire : on ne suppose jamais qu'une valeur est bonne). |
-| MobileSAM, ONNX Runtime | MobileSAM, ONNX Runtime (paquet Swift) | **Les mêmes fichiers `.onnx`** (référencés dans `android/app/src/main/assets/models`, non copiés). |
+| MobileSAM, ONNX Runtime | MobileSAM, ONNX Runtime (pod `onnxruntime-objc`) | **Les mêmes fichiers `.onnx`** (référencés dans `android/app/src/main/assets/models`, non copiés). |
 | Room + SQLCipher + Keystore | JSON chiffré AES-256-GCM (CryptoKit), clé dans le Trousseau | Voir `docs/DECISIONS_IOS.md`. |
 | Compose, Material 3 | SwiftUI | Mêmes couleurs, texte ≥ 18 pt, boutons ≥ 56 pt. |
 | TextToSpeech, `.ogg` | `AVSpeechSynthesizer`, `.m4a` | |
@@ -46,7 +51,7 @@ Version iPhone de MUAC-Scan : Swift, SwiftUI, ARKit. Même parcours, mêmes seui
 
 ## Mettre en route (sur un Mac)
 
-Prérequis : Xcode 15 ou plus, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`), CocoaPods.
+Prérequis : Xcode 15 ou plus (obligatoire, même pour `swift test` : le module XCTest vient d'Xcode), [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`), CocoaPods.
 
 ```bash
 # 1. Vérifier le calcul seul, sans iPhone
@@ -56,7 +61,7 @@ cd ios/MuacCore && swift build && swift test
 cd .. && ./scripts/download_models.sh
 
 # 3. Projet Xcode
-xcodegen generate && pod install
+xcodegen generate && LANG=en_US.UTF-8 pod install   # LANG évite une erreur d'encodage de CocoaPods
 open MuacScan.xcworkspace
 ```
 
@@ -64,7 +69,7 @@ Dans Xcode : choisir votre équipe (Signing & Capabilities), brancher un iPhone,
 
 ### Premier build : attendez-vous à corriger
 1. Erreurs de compilation (code jamais compilé). Commencer par `swift test` dans `MuacCore` : si ce paquet compile et que `FixtureTests` passe, le calcul est fidèle à Kotlin (périmètre et incertitude à 1e-4 mm).
-2. Noms d'API à confirmer dans la version installée : ONNX Runtime (`ORTSession`, `ORTValue`), MediaPipe (`ImageSegmenter`, `MPPMask`), ARKit (`smoothedSceneDepth`).
+2. Noms d'API à confirmer à la compilation : ONNX Runtime (`ORTSession`, `ORTValue`) et ARKit (`smoothedSceneDepth`). MediaPipe (`ImageSegmenter`, `Mask`, `MPImage`) a été vérifié dans les en-têtes de la version 1.0.1.
 
 ## Points à valider sur un iPhone
 
