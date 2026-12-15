@@ -1,44 +1,94 @@
 import SwiftUI
 import MuacCore
 
-struct ChildInfo { var ageMonths: Int; var sex: Sex; var household: String? }
+struct ChildInfo {
+    var ageMonths: Int; var sex: Sex; var household: String?
+    /// Specific research consent (images), asked only when the research mode is on.
+    var researchConsent = false
+}
 
-/// Measurement flow (screens E2 to E7).
+/// Measurement flow (screens E2 to E7). `simulate` (team tools) replaces the camera capture by a synthetic arm, the
+/// rest of the flow is the real one (Android MeasurementFlow(simulate)).
 struct MeasurementFlow: View {
+    var simulate: SimulatedMeasurement.Case?
+    var onExit: (() -> Void)?
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var s: SettingsStore
 
-    enum Stage { case form, instructions, capture, computing, result }
+    enum Stage { case form, instructions, capture, computing, savingFailed, result }
     @State private var stage = Stage.form
     @State private var child = ChildInfo(ageMonths: 24, sex: .f, household: nil)
     @State private var outcome: MeasurementOutcome?
     @State private var captureKey = 0
+    /// Research session of this capture, set once it is archived (encrypted) on the phone.
+    @State private var research: ResearchSession?
+    @State private var archived = false
 
     private let config = MeasurementConfig.default
+    private var researchOn: Bool { model.research.enabled && child.researchConsent }
+    private func exit() { if let onExit { onExit() } else { model.home() } }
 
     var body: some View {
         switch stage {
         case .form:
-            ChildForm(child: $child, onNext: { stage = .instructions }, onBack: { model.back() })
+            ChildForm(child: $child, researchEnabled: model.research.enabled, onNext: {
+                // Simulated records are labelled so they can never be mistaken for real children.
+                if simulate != nil && child.household == nil { child.household = "SIMULATION" }
+                stage = .instructions
+            }, onBack: { exit() })
         case .instructions:
             InstructionsScreen(onStart: { captureKey += 1; stage = .capture }, onBack: { stage = .form })
         case .capture:
-            CaptureScreen(mode: model.measurementMode, config: config, onBack: { stage = .instructions }, onCaptured: { frames in
-                stage = .computing
-                Task {
-                    let o = await MeasurementOrchestrator(config: config).measure(frames: frames, mode: model.measurementMode)
-                    await MainActor.run {
-                        outcome = o
-                        stage = .result
-                    }
+            if let simulate {
+                ComputingScreen().onAppear {
+                    finishComputing(SimulatedMeasurement.run(simulate, config: config), frames: [], mode: .arkit)
                 }
-            }).id(captureKey)
+            } else {
+                CaptureScreen(mode: model.measurementMode, config: config, onBack: { stage = .instructions }, onCaptured: { frames in
+                    stage = .computing
+                    let mode = model.measurementMode
+                    Task {
+                        let o = await MeasurementOrchestrator(config: config).measure(frames: frames, mode: mode)
+                        await MainActor.run { finishComputing(o, frames: frames, mode: mode) }
+                    }
+                }, keepImages: researchOn).id(captureKey)
+            }
         case .computing:
             ComputingScreen()
+        case .savingFailed:
+            // Research archive could not be written (Android Step.Saving): retry, the capture stays in memory.
+            Screen(title: s.t("save_failed"), symbol: "exclamationmark.triangle") {
+                Card { Text(s.t("research_write_failed")).font(Fonts.body) }
+                PrimaryButton(title: s.t("save_retry")) { archive() }
+            }
         case .result:
             if let outcome {
-                ResultFlow(outcome: outcome, child: child, config: config, onExit: { model.home() })
+                ResultFlow(outcome: outcome, child: child, config: config, research: archived ? research : nil, onExit: exit)
             }
+        }
+    }
+
+    private func finishComputing(_ o: MeasurementOutcome, frames: [CapturedFrame], mode: MeasurementMode) {
+        outcome = o
+        archived = false
+        if researchOn {
+            research = ResearchSession(frames: frames, mode: mode)
+            archive()
+        } else {
+            research = nil
+            stage = .result
+        }
+    }
+
+    private func archive() {
+        guard let research else { return }
+        do {
+            try model.research.save(sessionId: research.id, frames: research.archiveFrames(), mode: research.mode,
+                                    metadata: ResearchSession.metadata(child: child, outcome: outcome), appVersion: model.appVersion)
+            archived = true
+            stage = .result
+        } catch {
+            stage = .savingFailed
         }
     }
 }
@@ -47,6 +97,7 @@ struct MeasurementFlow: View {
 
 struct ChildForm: View {
     @Binding var child: ChildInfo
+    var researchEnabled = false
     let onNext: () -> Void
     let onBack: () -> Void
     @EnvironmentObject var s: SettingsStore
@@ -83,9 +134,14 @@ struct ChildForm: View {
                     if !consent { Text(s.t("form_consent_required")).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft) }
                 }
             }
+            if researchEnabled {
+                // Separate, optional consent: images are kept (encrypted) only with it.
+                Card { ToggleRow(title: "🔬 " + s.t("form_research_consent"), isOn: $child.researchConsent) }
+            }
             PrimaryButton(title: s.t("form_next"), enabled: valid) {
                 child.ageMonths = age ?? 0
                 child.household = household.isEmpty ? nil : household
+                child.researchConsent = researchEnabled && child.researchConsent
                 onNext()
             }
         }
@@ -132,6 +188,8 @@ struct ResultFlow: View {
     let outcome: MeasurementOutcome
     let child: ChildInfo
     let config: MeasurementConfig
+    /// Archived research session of this capture (nil outside research): re-written with the oedema and tape.
+    var research: ResearchSession? = nil
     let onExit: () -> Void
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var s: SettingsStore
@@ -149,7 +207,7 @@ struct ResultFlow: View {
     var body: some View {
         switch outcome.result {
         case let .rejected(reason, _):
-            RejectedScreen(reason: reason, onExit: onExit)
+            RejectedScreen(reason: reason, researchSessionId: research?.id, onExit: onExit)
         case let .success(r):
             if let failed = failedSave {
                 // Android: save_failed screen, no way back that would lose the capture.
@@ -192,7 +250,7 @@ struct ResultFlow: View {
             nutritionClass: c.nutritionClass.rawValue, color: c.color.code,
             needsTapeCheck: c.needsTapeCheck, oedema: o == .yes ? "YES" : o == .no ? "NO" : "UNKNOWN", mode: r.mode.rawValue,
             model: r.model.rawValue, keyframesUsed: r.keyframesUsed, coverageDeg: r.coverageDeg, fitResidualMm: r.fitResidualMm,
-            computeMs: Int64(outcome.timings.totalMs), appVersion: model.appVersion)
+            computeMs: Int64(outcome.timings.totalMs), appVersion: model.appVersion, researchSessionId: research?.id)
         persist(.record)
     }
 
@@ -202,6 +260,7 @@ struct ResultFlow: View {
             switch what {
             case .record:
                 guard let record = pending, let o = oedema, case let .success(r) = outcome.result else { return }
+                try archive(oedema: o, tape: nil)
                 try model.store.add(record)
                 recordId = record.id
                 failedSave = nil
@@ -209,6 +268,7 @@ struct ResultFlow: View {
                 model.audio.speakResult(stem: texts.audioKey, text: s.t(texts.title))
             case let .tape(mm):
                 guard let id = recordId else { return }
+                try archive(oedema: oedema, tape: mm)
                 try model.store.setTapeMuac(id: id, mm: mm)
                 failedSave = nil
                 tapeSaved = true
@@ -216,6 +276,14 @@ struct ResultFlow: View {
         } catch {
             failedSave = what
         }
+    }
+
+    /// Research: the stored session is re-written with the oedema answer and the tape MUAC (Android archiveWrite).
+    private func archive(oedema: Oedema?, tape: Double?) throws {
+        guard let research else { return }
+        try model.research.save(sessionId: research.id, frames: research.archiveFrames(), mode: research.mode,
+                                metadata: ResearchSession.metadata(child: child, outcome: outcome, oedema: oedema, tapeMm: tape),
+                                appVersion: model.appVersion)
     }
 
     private func saveTape() {
@@ -321,8 +389,14 @@ struct ResultGauge: View {
 
 struct RejectedScreen: View {
     let reason: RejectionReason
+    /// Research session of this capture: "Export the session" with the PIN (plan B, Android T5.7).
+    var researchSessionId: String? = nil
     let onExit: () -> Void
     @EnvironmentObject var s: SettingsStore
+    @EnvironmentObject var model: AppModel
+    @State private var pin = ""
+    @State private var exportError: String?
+    @State private var shareItem: SharedFile?
     var body: some View {
         let key: String = {
             switch reason {
@@ -338,7 +412,34 @@ struct RejectedScreen: View {
                 Text(s.t(key)).font(Fonts.title)
                 Text(s.t("rejected_use_tape")).font(Fonts.body).foregroundColor(Brand.inkSoft)
             } }
+            if let id = researchSessionId {
+                Card { VStack(alignment: .leading, spacing: 10) {
+                    Text(s.t("export_session")).font(Fonts.titleMedium)
+                    PinField(title: s.t("research_pin"), text: $pin)
+                    PrimaryButton(title: s.t("export_session"), enabled: PinHasher.isValidPin(pin)) {
+                        exportError = nil
+                        do {
+                            if let url = try model.research.export(pin: pin, only: id) { shareItem = SharedFile(url: url) }
+                            else { exportError = "research_wrong_pin" }
+                        } catch { exportError = "export_failed" }
+                    }
+                    if let e = exportError { Text(s.t(e)).font(Fonts.bodyMedium).foregroundColor(Brand.error) }
+                } }
+            }
             PrimaryButton(title: s.t("finish"), action: onExit)
         }
+        .sheet(item: $shareItem) { ShareSheet(url: $0.url) }
+        .onDisappear { model.research.clearExports() }
+    }
+}
+
+/// Masked numeric PIN field (digits only, 12 at most).
+struct PinField: View {
+    let title: String
+    @Binding var text: String
+    var body: some View {
+        SecureField(title, text: Binding(get: { text }, set: { text = String($0.filter(\.isNumber).prefix(12)) }))
+            .keyboardType(.numberPad).textContentType(.oneTimeCode).font(Fonts.title).padding(14)
+            .background(RoundedRectangle(cornerRadius: 14).stroke(Brand.line, lineWidth: 2))
     }
 }

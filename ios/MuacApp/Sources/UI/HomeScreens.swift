@@ -183,6 +183,7 @@ struct SettingsScreen: View {
                         .font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
                 }
             }
+            ActionTile(symbol: "lock.doc.fill", title: s.t("research_title"), subtitle: s.t("settings_research_sub")) { model.go(.research) }
             ActionTile(symbol: "info.circle.fill", title: s.t("about_title"), subtitle: s.t("about_supnum")) { model.go(.about) }
             ActionTile(symbol: "wrench.and.screwdriver.fill", title: s.t("menu_phase1_tools"), subtitle: s.t("tools_sub")) { model.go(.tools) }
         }
@@ -248,28 +249,84 @@ struct ToolTile: View {
     }
 }
 
+/// Simulated measurement (team tools): pick a synthetic arm, then the real flow runs (form with consent, research
+/// consent when the mode is on, instructions, calculation, oedema, result, history), as on Android.
 struct SimulationScreen: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var s: SettingsStore
-    @State private var outcome: MeasurementOutcome?
     @State private var picked: SimulatedMeasurement.Case?
+    @State private var run = 0
 
     var body: some View {
-        if let outcome, let picked {
-            ResultFlow(outcome: outcome, child: ChildInfo(ageMonths: 24, sex: .f, household: "SIM"), config: .default,
-                       onExit: { self.outcome = nil; model.back() })
-                .id(picked.rawValue)
+        if let picked {
+            MeasurementFlow(simulate: picked, onExit: { self.picked = nil; model.back() }).id(run)
         } else {
             Screen(title: s.t("simulate_title"), onBack: { model.back() }, backLabel: s.t("back"), symbol: "play.circle.fill") {
                 Text(s.t("simulate_explain")).font(Fonts.body)
                 ForEach(SimulatedMeasurement.Case.allCases) { c in
-                    PrimaryButton(title: s.t(c.titleKey)) {
-                        picked = c
-                        outcome = SimulatedMeasurement.run(c, config: .default)
-                    }
+                    PrimaryButton(title: s.t(c.titleKey)) { run += 1; picked = c }
                 }
             }
         }
+    }
+}
+
+/// Research mode (Android ResearchScreen): PIN creation / unlock, on/off switch, export of all sessions.
+struct ResearchScreen: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var s: SettingsStore
+    @State private var pin = ""
+    @State private var pin2 = ""
+    @State private var unlocked = false
+    @State private var wrongPin = false
+    @State private var hasPin = false
+    @State private var count = 0
+    @State private var enabled = false
+    @State private var exportError: String?
+    @State private var shareItem: SharedFile?
+
+    var body: some View {
+        let store = model.research
+        Screen(title: s.t("research_title"), subtitle: s.t("settings_research_sub"), onBack: { model.back() }, backLabel: s.t("back"),
+               symbol: "lock.doc.fill") {
+            Card { Text(s.t("research_explain")).font(Fonts.body) }
+            if !hasPin {
+                Card { VStack(alignment: .leading, spacing: 10) {
+                    Text(s.t("research_set_pin")).font(Fonts.titleMedium)
+                    PinField(title: s.t("research_new_pin"), text: $pin)
+                    PinField(title: s.t("research_confirm_pin"), text: $pin2)
+                    PrimaryButton(title: s.t("research_set_pin"), enabled: PinHasher.isValidPin(pin) && pin == pin2) {
+                        if store.setPin(pin) { hasPin = true; unlocked = true }
+                    }
+                } }
+            } else if !unlocked {
+                Card { VStack(alignment: .leading, spacing: 10) {
+                    Text(s.t("research_unlock")).font(Fonts.titleMedium)
+                    PinField(title: s.t("research_pin"), text: Binding(get: { pin }, set: { pin = $0; wrongPin = false }))
+                    PrimaryButton(title: s.t("research_unlock"), enabled: PinHasher.isValidPin(pin)) {
+                        if store.checkPin(pin) { unlocked = true } else { wrongPin = true }
+                    }
+                    if wrongPin { Text(s.t("research_wrong_pin")).font(Fonts.bodyMedium).foregroundColor(Brand.error) }
+                } }
+            } else {
+                Card { VStack(alignment: .leading, spacing: 10) {
+                    Toggle(isOn: Binding(get: { enabled }, set: { if store.setEnabled($0, pin: pin) { enabled = $0 } })) {
+                        Text(s.t(enabled ? "research_on" : "research_off")).font(Fonts.titleMedium)
+                    }.tint(Brand.green).frame(minHeight: 56)
+                    Text(s.t("research_count", count)).font(Fonts.body)
+                } }
+                PrimaryButton(title: s.t("research_export_all"), enabled: count > 0) {
+                    exportError = nil
+                    do {
+                        if let url = try store.export(pin: pin) { shareItem = SharedFile(url: url) } else { exportError = "research_wrong_pin" }
+                    } catch { exportError = "export_failed" }
+                }
+                if let e = exportError { Text(s.t(e)).font(Fonts.bodyMedium).foregroundColor(Brand.error) }
+            }
+        }
+        .onAppear { hasPin = store.hasPin; count = store.sessionCount(); enabled = store.enabled }
+        .onDisappear { store.clearExports() }
+        .sheet(item: $shareItem) { ShareSheet(url: $0.url) }
     }
 }
 

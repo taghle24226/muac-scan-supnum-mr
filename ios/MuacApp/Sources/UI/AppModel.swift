@@ -1,12 +1,13 @@
 import SwiftUI
 import MuacCore
 
-enum Route: Hashable { case measure, history, settings, about, tools, simulate, distance, objectTest, capture, captureCard }
+enum Route: Hashable { case measure, history, settings, about, tools, simulate, distance, objectTest, capture, captureCard, research }
 
 /// Shared state of the app: settings, storage, audio, navigation.
 final class AppModel: ObservableObject {
     let settings = SettingsStore()
     let store = SecureStore()
+    let research = ResearchStore()
     let haptics = Haptics()
     lazy var audio = GuidanceAudio(settings: settings)
     @Published var path: [Route] = []
@@ -54,6 +55,7 @@ struct RootView: View {
                     case .about: AboutScreen()
                     case .tools: ToolsScreen()
                     case .simulate: SimulationScreen()
+                    case .research: ResearchScreen()
                     case .distance: DistanceScreen()
                     case .objectTest: ObjectTestScreen()
                     // Stand-alone guided capture (Android Routes.CAPTURE / CAPTURE_CARD): no measurement afterwards.
