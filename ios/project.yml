@@ -41,6 +41,9 @@ targets:
       path: MuacApp/Info.plist
       properties:
         CFBundleDisplayName: MUAC-Scan
+        # Version shown in About and written in the CSV column version_app.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: fr
         CFBundleLocalizations: [fr, ar]
         UILaunchScreen: {}
