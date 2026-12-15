@@ -229,6 +229,7 @@ struct HistoryContent: View {
     @ObservedObject var store: SecureStore
     @State private var filter: String?
     @State private var shareItem: SharedFile?
+    @State private var exportFailed = false
 
     private var rows: [MeasurementRecord] { store.records.filter { filter == nil || $0.color == filter } }
 
@@ -258,7 +259,10 @@ struct HistoryContent: View {
                 }
             }
             if !rows.isEmpty {
-                PrimaryButton(title: s.t("history_export")) { shareItem = exportFile().map(SharedFile.init) }
+                PrimaryButton(title: s.t("history_export")) {
+                    do { shareItem = SharedFile(url: try exportFile()); exportFailed = false } catch { exportFailed = true }
+                }
+                if exportFailed { Text(s.t("export_failed")).font(Fonts.bodyMedium).foregroundColor(Brand.error) }
             }
         }
         .sheet(item: $shareItem) { ShareSheet(url: $0.url) }
@@ -288,9 +292,10 @@ struct HistoryContent: View {
     }
 
     /// CSV in the temporary folder, shared with the iOS share sheet (AirDrop, Files, Mail...): works without Internet.
-    private func exportFile() -> URL? {
+    /// A write error is shown (export_failed) instead of sharing an empty or stale file.
+    private func exportFile() throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("muac_historique.csv")
-        try? store.csv().write(to: url, atomically: true, encoding: .utf8)
+        try store.csv().write(to: url, atomically: true, encoding: .utf8)
         return url
     }
 }
