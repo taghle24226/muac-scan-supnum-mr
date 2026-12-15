@@ -234,16 +234,11 @@ struct HistoryContent: View {
 
     var body: some View {
         Screen(title: s.t("history_title", store.records.count), onBack: { model.back() }, backLabel: s.t("back"), symbol: "clock.arrow.circlepath") {
-            // Counters by WHO colour, as on Android; tapping one filters the list. Fits the width (no hidden chip);
-            // the total is already in the title.
-            HStack(spacing: 8) {
-                ChoiceChip(title: s.t("history_all"), selected: filter == nil) { filter = nil }
-                ForEach(["RED", "YELLOW", "GREEN"], id: \.self) { c in
-                    CountChip(color: color(c), count: store.records.filter { $0.color == c }.count, selected: filter == c,
-                              label: s.t(c == "RED" ? "result_sam" : c == "YELLOW" ? "result_mam" : "result_normal")) {
-                        filter = filter == c ? nil : c
-                    }
-                }
+            // Counters by WHO colour, as on Android; tapping one filters the list. Chips never shrink or truncate:
+            // when the NEUTRAL counter makes the row too wide, "All" goes on its own line above the counters.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { allChip; colorChips }
+                VStack(alignment: .leading, spacing: 8) { allChip; HStack(spacing: 8) { colorChips } }
             }
             if rows.isEmpty {
                 Text(s.t("history_empty")).font(Fonts.body).foregroundColor(Brand.inkSoft)
@@ -253,7 +248,9 @@ struct HistoryContent: View {
                     HStack(spacing: 12) {
                         Circle().fill(color(r.color)).frame(width: 18, height: 18)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(String(format: "%.1f mm", r.correctedMuacMm)).font(Fonts.title)
+                            Text(s.t("muac_mm_value", r.correctedMuacMm)).font(Fonts.title)
+                            if r.nutritionClass == NutritionClass.incomplete.rawValue { Text(s.t("result_incomplete")).font(Fonts.bodyMedium) }
+                            if r.nutritionClass == NutritionClass.outOfRange.rawValue { Text(s.t("result_out_of_range")).font(Fonts.bodyMedium) }
                             Text(s.t("history_row", Self.dateText(r.timestampMs, s.uiLanguage.formatLocale), r.ageMonths, r.sex == .f ? "♀" : "♂")).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
                             if let t = r.tapeMuacMm { Text(s.t("history_tape", t)).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft) }
                         }
@@ -267,7 +264,22 @@ struct HistoryContent: View {
         .sheet(item: $shareItem) { ShareSheet(url: $0.url) }
     }
 
-    private func color(_ c: String) -> Color { c == "RED" ? Brand.tapeRed : c == "YELLOW" ? Brand.tapeYellow : Brand.tapeGreen }
+    private func color(_ c: String) -> Color { Brand.color(code: c) }
+
+    private var allChip: some View {
+        ChoiceChip(title: s.t("history_all"), selected: filter == nil) { filter = nil }.fixedSize()
+    }
+
+    /// NEUTRAL (incomplete, age out of range) only when present.
+    private var colorChips: some View {
+        ForEach(["RED", "YELLOW", "GREEN", "NEUTRAL"].filter { $0 != "NEUTRAL" || store.records.contains { $0.color == "NEUTRAL" } },
+                id: \.self) { c in
+            CountChip(color: color(c), count: store.records.filter { $0.color == c }.count, selected: filter == c,
+                      label: s.t(c == "RED" ? "result_sam" : c == "YELLOW" ? "result_mam" : c == "GREEN" ? "result_normal" : "result_incomplete")) {
+                filter = filter == c ? nil : c
+            }.fixedSize()
+        }
+    }
 
     /// Same as Android (DateFormat MEDIUM date, SHORT time), in the app language rather than the phone's.
     private static func dateText(_ ms: Int64, _ locale: Locale) -> String {
