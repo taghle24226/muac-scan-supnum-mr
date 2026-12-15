@@ -229,7 +229,7 @@ struct HistoryContent: View {
     @EnvironmentObject var s: SettingsStore
     @ObservedObject var store: SecureStore
     @State private var filter: String?
-    @State private var shareItem: URL?
+    @State private var shareItem: SharedFile?
 
     private var rows: [MeasurementRecord] { store.records.filter { filter == nil || $0.nutritionClass == filter } }
 
@@ -260,10 +260,10 @@ struct HistoryContent: View {
                 }
             }
             if !rows.isEmpty {
-                PrimaryButton(title: s.t("history_export")) { shareItem = exportFile() }
+                PrimaryButton(title: s.t("history_export")) { shareItem = exportFile().map(SharedFile.init) }
             }
         }
-        .sheet(item: $shareItem) { ShareSheet(url: $0) }
+        .sheet(item: $shareItem) { ShareSheet(url: $0.url) }
     }
 
     private func color(_ c: String) -> Color { c == "RED" ? Brand.tapeRed : c == "YELLOW" ? Brand.tapeYellow : Brand.tapeGreen }
@@ -281,7 +281,8 @@ struct HistoryContent: View {
     }
 }
 
-extension URL: Identifiable { public var id: String { absoluteString } }
+/// File offered in the share sheet (wrapper: declaring URL: Identifiable would clash with a future Foundation conformance).
+struct SharedFile: Identifiable { let url: URL; var id: String { url.absoluteString } }
 
 struct ShareSheet: UIViewControllerRepresentable {
     let url: URL

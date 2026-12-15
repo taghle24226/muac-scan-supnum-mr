@@ -122,7 +122,7 @@ struct AdultForm: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var s: SettingsStore
     @State private var consent = false
-    @State private var shareItem: URL?
+    @State private var shareItem: SharedFile?
 
     var body: some View {
         Screen(title: s.t("adult_test"), onBack: onBack, backLabel: s.t("back"), symbol: "person.fill") {
@@ -146,10 +146,10 @@ struct AdultForm: View {
             Card { ToggleRow(title: s.t("adult_consent"), isOn: $consent) }
             PrimaryButton(title: s.t("adult_start"), enabled: consent && !volunteer.trimmingCharacters(in: .whitespaces).isEmpty) { onNext() }
             if model.adultLog.count() > 0 {
-                SecondaryButton(title: s.t("adult_share", model.adultLog.count())) { shareItem = model.adultLog.url }
+                SecondaryButton(title: s.t("adult_share", model.adultLog.count())) { shareItem = SharedFile(url: model.adultLog.url) }
             }
         }
-        .sheet(item: $shareItem) { ShareSheet(url: $0) }
+        .sheet(item: $shareItem) { ShareSheet(url: $0.url) }
     }
 }
 

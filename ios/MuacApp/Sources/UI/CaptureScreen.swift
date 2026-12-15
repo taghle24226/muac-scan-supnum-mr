@@ -54,7 +54,10 @@ private struct CaptureContent: View {
         GeometryReader { geo in
             ZStack {
                 ArCameraView(controller: ar).ignoresSafeArea()
-                    .onAppear { ar.onFrame = { [weak controller] f in controller?.onFrame(f, viewSize: geo.size) } }
+                    .onAppear {
+                        let c = controller
+                        ar.onFrame = { [weak c] f in c?.onFrame(f, viewSize: geo.size) }
+                    }
                 overlay
                 VStack(spacing: 0) {
                     topBar
