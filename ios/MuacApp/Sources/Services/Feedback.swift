@@ -58,10 +58,39 @@ final class GuidanceAudio: NSObject {
     /// Result messages: result_normal, result_mam, result_sam, result_oedema.
     func speakResult(stem: String, text: String) { play(stem: stem, text: text) }
 
+    /// Voice availability for the settings screen (Android GuidanceAudio.VoiceStatus).
+    enum VoiceStatus { case recorded, ready, missing }
+
+    /// Every message of docs/AUDIO_MESSAGES.md (Android GuidanceAudio.MESSAGES).
+    static let messageStems: [String] = GuidanceMessage.allCases.map { names($0).stem } + [
+        "instr_uncover", "instr_along_body", "instr_calm", "instr_shade",
+        "result_sam", "result_mam", "result_normal", "result_oedema", "result_incomplete", "result_out_of_range"]
+
+    /// Non-empty recording `<prefix>_<stem>.m4a` in the bundle (empty files are placeholders, as on Android).
+    static func recording(_ lang: AudioLanguage, _ stem: String) -> URL? {
+        guard let url = Bundle.main.url(forResource: "\(lang.prefix)_\(stem)", withExtension: "m4a"),
+              let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > 0 else { return nil }
+        return url
+    }
+
+    /// Installed system voice for the language, best quality first. iOS voices always run on the phone (no network).
+    /// nil when none is installed: then nothing is read, rather than reading in another language's voice.
+    static func voice(_ lang: AudioLanguage) -> AVSpeechSynthesisVoice? {
+        let base = String(lang.ttsLanguage.prefix(2))
+        let voices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(base) }
+        return voices.max { a, b in
+            (a.language == lang.ttsLanguage ? 1 : 0, a.quality.rawValue) < (b.language == lang.ttsLanguage ? 1 : 0, b.quality.rawValue)
+        }
+    }
+
+    static func status(_ lang: AudioLanguage) -> VoiceStatus {
+        if messageStems.allSatisfy({ recording(lang, $0) != nil }) { return .recorded }
+        return voice(lang) == nil ? .missing : .ready
+    }
+
     private func play(stem: String, text: String) {
         let lang = settings.audioLanguage
-        if let url = Bundle.main.url(forResource: "\(lang.prefix)_\(stem)", withExtension: "m4a"),
-           let p = try? AVAudioPlayer(contentsOf: url) {
+        if let url = Self.recording(lang, stem), let p = try? AVAudioPlayer(contentsOf: url) {
             synthesizer.stopSpeaking(at: .immediate)
             player = p
             p.play()
@@ -69,8 +98,12 @@ final class GuidanceAudio: NSObject {
         }
         player?.stop()
         synthesizer.stopSpeaking(at: .immediate)
+        guard let voice = Self.voice(lang) else {
+            NSLog("MuacScan: no voice installed for \(lang.ttsLanguage), message \(stem) not spoken")
+            return
+        }
         let u = AVSpeechUtterance(string: text)
-        u.voice = AVSpeechSynthesisVoice(language: lang.ttsLanguage)
+        u.voice = voice
         u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.92
         synthesizer.speak(u)
     }

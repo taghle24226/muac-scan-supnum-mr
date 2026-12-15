@@ -27,6 +27,8 @@ enum AudioLanguage: String, CaseIterable, Identifiable {
     }
     /// Voice language when no recording exists: Hassaniya is read by the Arabic voice, the others by French.
     var ttsLanguage: String { self == .ar || self == .hassaniya ? "ar-SA" : "fr-FR" }
+    /// French and Arabic have a phone voice; the local languages are read by it until their recordings exist.
+    var hasPhoneVoice: Bool { self == .fr || self == .ar }
     var titleKey: String {
         switch self {
         case .fr: return "audio_fr"
