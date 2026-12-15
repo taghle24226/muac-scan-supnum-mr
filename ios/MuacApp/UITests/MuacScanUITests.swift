@@ -92,6 +92,34 @@ final class MuacScanUITests: XCTestCase {
 
     func testFullSimulatedFlowArabic() { runFlow(ar, code: "ar") }
 
+    /// A failed save shows "Échec de l'enregistrement" with "Réessayer"; nothing is in the history until the retry
+    /// succeeds, then the result appears and the measurement is saved exactly once (Android MeasurementFlow Step.Saving).
+    func testSaveFailureOffersRetry() {
+        let l = fr
+        app.launchArguments = ["-onboarding_done", "NO", "-ui_language", "fr", "-audio_language", "fr", "-fail_next_save"]
+        app.launch()
+        tap(l.start)
+        tap(l.history)
+        let before = historyCount(l)
+        back(l.back)
+        tap(l.settings)
+        tap(l.tools)
+        tap(l.simulate)
+        tap(l.cases[0].button)
+        tap(l.no)
+        expectText("Échec de l’enregistrement")
+        XCTAssertFalse(text(l.cases[0].result).exists, "no result may be shown before it is saved")
+        shot("fr-10-save-failed")
+        tap("Réessayer")
+        expectText(l.cases[0].mm)
+        expectText(l.cases[0].result)
+        tap(l.finish)
+        back(l.back)
+        back(l.back)
+        tap(l.history)
+        XCTAssertEqual(historyCount(l), before + 1, "saved exactly once after the retry")
+    }
+
     /// The language switch on the welcome screen applies immediately, both ways, without a crash.
     func testLanguageSwitchIsImmediate() {
         launch(language: "fr")
