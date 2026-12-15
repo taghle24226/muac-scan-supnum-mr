@@ -1,7 +1,7 @@
 import SwiftUI
 import MuacCore
 
-enum Route: Hashable { case measure, history, settings, about, tools, simulate }
+enum Route: Hashable { case measure, history, settings, about, tools, simulate, distance, objectTest, capture, captureCard }
 
 /// Shared state of the app: settings, storage, audio, navigation.
 final class AppModel: ObservableObject {
@@ -54,6 +54,13 @@ struct RootView: View {
                     case .about: AboutScreen()
                     case .tools: ToolsScreen()
                     case .simulate: SimulationScreen()
+                    case .distance: DistanceScreen()
+                    case .objectTest: ObjectTestScreen()
+                    // Stand-alone guided capture (Android Routes.CAPTURE / CAPTURE_CARD): no measurement afterwards.
+                    case .capture: CaptureScreen(mode: ArSupport.depthSupported ? .arkit : .card, config: .default,
+                                                 onBack: { model.back() }, onCaptured: nil, titleKey: "menu_capture")
+                    case .captureCard: CaptureScreen(mode: .card, config: .default, onBack: { model.back() }, onCaptured: nil,
+                                                     titleKey: "menu_capture_card")
                     }
                 }
             }

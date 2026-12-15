@@ -68,10 +68,41 @@ struct AudioLanguageCard: View {
                         ChoiceChip(title: s.t(l.titleKey), selected: s.audioLanguage == l) { s.audioLanguage = l }
                     }
                 }
-                SecondaryButton(title: "🔊 " + s.t("voice_test")) { model.audio.speak(.perfect) }
-                Text(s.t("voice_ready")).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
+                VoiceCheck()
             }
         }
+    }
+}
+
+/// Voice check for the chosen audio language (Android VoiceCheck): "Test the voice", and a clear warning when the
+/// phone has no voice for it, or when the local language is read by the French / Arabic voice until recordings exist.
+struct VoiceCheck: View {
+    @EnvironmentObject var s: SettingsStore
+    @EnvironmentObject var model: AppModel
+    @Environment(\.scenePhase) private var phase
+    @State private var refresh = 0   // re-read after coming back from the Settings app
+
+    var body: some View {
+        let lang = s.audioLanguage
+        let fallbackName = s.t(lang.ttsLanguage.hasPrefix("ar") ? "voice_lang_ar" : "voice_lang_fr")
+        VStack(alignment: .leading, spacing: 10) {
+            SecondaryButton(title: "🔊 " + s.t("voice_test")) { model.audio.speak(.perfect) }
+            switch GuidanceAudio.status(lang) {
+            case .recorded:
+                Text(s.t("voice_recorded")).font(Fonts.bodyMedium).foregroundColor(Brand.greenDark)
+            case .ready:
+                Text(lang.hasPhoneVoice ? s.t("voice_ready") : s.t("voice_fallback", s.t(lang.titleKey), fallbackName))
+                    .font(Fonts.bodyMedium).foregroundColor(lang.hasPhoneVoice ? Brand.greenDark : Brand.inkSoft)
+            case .missing:
+                Text(s.t("voice_missing", fallbackName)).font(Fonts.bodyMedium).foregroundColor(Brand.error)
+                // iOS has no public link to the voice list: this opens Settings (Accessibility > Spoken Content > Voices).
+                SecondaryButton(title: s.t("voice_install")) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+            }
+        }
+        .id(refresh)
+        .onChange(of: phase) { if $0 == .active { refresh += 1 } }
     }
 }
 
@@ -186,8 +217,34 @@ struct ToolsScreen: View {
     @EnvironmentObject var s: SettingsStore
     var body: some View {
         Screen(title: s.t("menu_phase1_tools"), subtitle: s.t("tools_sub"), onBack: { model.back() }, backLabel: s.t("back"), symbol: "wrench.and.screwdriver.fill") {
-            ActionTile(symbol: "play.circle.fill", title: s.t("tools_simulate"), subtitle: s.t("tools_simulate_sub")) { model.go(.simulate) }
+            ActionTile(symbol: "play.circle.fill", title: s.t("tools_simulate"), subtitle: s.t("tools_simulate_sub"), primary: true) { model.go(.simulate) }
+            ToolTile(symbol: "ruler", title: s.t("menu_distance")) { model.go(.distance) }
+            ToolTile(symbol: "cylinder", title: s.t("menu_object_test")) { model.go(.objectTest) }
+            ToolTile(symbol: "camera.viewfinder", title: s.t("menu_capture")) { model.go(.capture) }
+            ToolTile(symbol: "rectangle.portrait", title: s.t("menu_capture_card")) { model.go(.captureCard) }
         }
+    }
+}
+
+/// Tool tile without subtitle (Android ActionTile with a null subtitle).
+struct ToolTile: View {
+    let symbol: String
+    let title: String
+    let action: () -> Void
+    @Environment(\.layoutDirection) private var direction
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 16) {
+                Image(systemName: symbol).font(.system(size: 26)).foregroundColor(Brand.green)
+                    .frame(width: 56, height: 56).background(Circle().fill(Brand.greenSoft))
+                Text(title).font(Fonts.title).foregroundColor(Brand.ink).multilineTextAlignment(.leading)
+                Spacer(minLength: 4)
+                Image(systemName: direction == .rightToLeft ? "chevron.left" : "chevron.right").foregroundColor(Brand.inkSoft)
+            }
+            .padding(16).frame(minHeight: 80).frame(maxWidth: .infinity)
+            .background(RoundedRectangle(cornerRadius: 24).fill(Color.white))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(Brand.line, lineWidth: 1))
+        }.buttonStyle(.plain)
     }
 }
 

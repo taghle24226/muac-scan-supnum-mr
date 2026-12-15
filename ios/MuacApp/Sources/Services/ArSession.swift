@@ -65,4 +65,11 @@ extension ARFrame {
         let n = CGPoint(x: p.x / w, y: p.y / h).applying(t)
         return CGPoint(x: n.x * viewSize.width, y: n.y * viewSize.height)
     }
+
+    /// View points (portrait) to sensor pixels: inverse of `toView` (Android ArFrameData.viewToImage).
+    func toSensor(_ p: CGPoint, viewSize: CGSize) -> Point2 {
+        let t = displayTransform(for: .portrait, viewportSize: viewSize).inverted()
+        let n = CGPoint(x: p.x / viewSize.width, y: p.y / viewSize.height).applying(t)
+        return Point2(Double(n.x) * Double(camera.imageResolution.width), Double(n.y) * Double(camera.imageResolution.height))
+    }
 }

@@ -7,7 +7,10 @@ struct CaptureScreen: View {
     let mode: MeasurementMode
     let config: MeasurementConfig
     let onBack: () -> Void
-    let onCaptured: ([CapturedFrame]) -> Void
+    /// Measurement flow: called once with the keyframes; nil = stand-alone capture screen (team tools).
+    let onCaptured: (([CapturedFrame]) -> Void)?
+    /// Title of the "not compatible" screen (stand-alone tools give their own).
+    var titleKey = "home_new_measurement"
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var s: SettingsStore
     @StateObject private var ar = ArSessionController()
@@ -16,7 +19,7 @@ struct CaptureScreen: View {
     var body: some View {
         Group {
             if !ArSupport.worldTrackingSupported {
-                Screen(title: s.t("home_new_measurement"), onBack: onBack, backLabel: s.t("back"), symbol: "camera.fill") {
+                Screen(title: s.t(titleKey), onBack: onBack, backLabel: s.t("back"), symbol: "camera.fill") {
                     Card { Text(s.t("ar_unsupported")).font(Fonts.body) }
                 }
             } else if let controller {
@@ -45,7 +48,7 @@ private struct CaptureContent: View {
     let mode: MeasurementMode
     let config: MeasurementConfig
     let onBack: () -> Void
-    let onCaptured: ([CapturedFrame]) -> Void
+    let onCaptured: (([CapturedFrame]) -> Void)?
     @EnvironmentObject var s: SettingsStore
     @State private var showAll = false
     @State private var delivered = false
@@ -71,7 +74,7 @@ private struct CaptureContent: View {
         .onChange(of: controller.ui.state) { state in
             if case .processing = state, !delivered, !controller.ui.captured.isEmpty {
                 delivered = true
-                onCaptured(controller.ui.captured)
+                onCaptured?(controller.ui.captured)
             }
         }
     }
@@ -141,6 +144,9 @@ private struct CaptureContent: View {
         VStack(spacing: 10) {
             #if DEBUG
             diagnostics
+            #else
+            Text(s.t("capture_debug", ui.distanceMm.map { String(Int($0)) } ?? "—", Int(ui.analysisFps)))
+                .font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
             #endif
             if case let .failed(reason) = ui.state {
                 Text(s.t(failureKey(reason))).font(Fonts.title).foregroundColor(Brand.ink).multilineTextAlignment(.center)
@@ -201,20 +207,47 @@ private struct CaptureContent: View {
     }
 
     #if DEBUG
-    /// Field diagnostic (debug builds): raw values behind each check, tap to toggle all / errors only.
+    /// Field diagnostic (debug builds, Android DiagnosticPanel): each check with its raw value and threshold.
+    /// Compact by default (failing checks only); tap to show all.
     private var diagnostics: some View {
-        let i = ui.input, d = ui.diag
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(String(format: "Diagnostic — %.0f/s — message: %@", ui.analysisFps, "\(ui.message)")).font(.system(size: 12, weight: .bold, design: .monospaced))
-            if showAll || ui.failed.contains(.tracking) { Text("tracking: \(i?.tracking == true ? "ok" : "NON")") }
-            if showAll || ui.failed.contains(.brightness) { Text("Y: \(i?.brightness.map { String(Int($0)) } ?? "?") (\(Int(config.quality.minBrightness))–\(Int(config.quality.maxBrightness)))") }
-            if showAll || ui.failed.contains(.armVisible) { Text("bras: \(d?.armIssue.map { "\($0)" } ?? "OK") S=\(d?.shoulderVisibility.map { String(format: "%.2f", $0) } ?? "?") E=\(d?.elbowVisibility.map { String(format: "%.2f", $0) } ?? "?")") }
-            if showAll || ui.failed.contains(.sleeve) { Text("manche: \(i?.sleeveFraction.map { String(format: "%.0f%%", $0 * 100) } ?? "?")") }
-            if showAll || ui.failed.contains(.distance) { Text("distance: \(i?.distanceMm.map { String(Int($0)) } ?? "?") mm, prof. fiable \(d?.depthReliablePixels.map(String.init) ?? "?") px") }
-            if showAll || ui.failed.contains(.angle) { Text("angle: \(i?.obliquityDeg.map { String(Int($0)) } ?? "?")°") }
-            if showAll || ui.failed.contains(.blur) { Text("netteté: \(i?.blurVariance.map { String(Int($0)) } ?? "?")") }
+        let q = config.quality, lm = config.landmarks, depthMin = config.depth.minReliablePixels
+        let i = ui.input, d = ui.diag, failed = ui.failed
+        func f2(_ v: Double?) -> String { v.map { String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), $0) } ?? "—" }
+        func n(_ v: Double?) -> String { v.map { String(Int($0)) } ?? "—" }
+        var rows: [(Bool, String)] = []
+        if ui.visionError { rows.append((false, s.t("diag_models_error"))) }
+        rows.append((!failed.contains(.tracking), s.t("diag_tracking")))
+        rows.append((!failed.contains(.brightness), s.t("diag_light", n(i?.brightness), n(q.minBrightness), n(q.maxBrightness))))
+        let armOk = !failed.contains(.armVisible)
+        let sv = f2(d?.shoulderVisibility), ev = f2(d?.elbowVisibility), mv = f2(lm.minVisibility)
+        switch d?.armIssue {
+        case .none, .noPerson?: rows.append((armOk, armOk ? s.t("diag_arm_ok", sv, ev) : s.t("diag_no_person")))
+        case .lowVisibility?: rows.append((armOk, s.t("diag_low_visibility", sv, ev, mv)))
+        case .wrongArm?: rows.append((armOk, s.t("diag_wrong_arm", sv, ev)))
+        case .elbowHidden?: rows.append((armOk, s.t("diag_elbow_hidden", sv, ev, mv)))
+        case .shoulderHidden?: rows.append((armOk, s.t("diag_shoulder_hidden", sv, ev, mv)))
+        case .tooShort?: rows.append((armOk, s.t("diag_too_short", n(d?.armLengthPx), n(d?.minArmLengthPx))))
         }
-        .font(.system(size: 12, design: .monospaced)).foregroundColor(.white).padding(8)
+        if armOk {
+            rows.append((!failed.contains(.sleeve), s.t("diag_sleeve", i?.sleeveFraction.map { n($0 * 100) } ?? "—", n(q.maxSleeveFraction * 100))))
+            if mode == .arkit {
+                rows.append((!failed.contains(.distance), s.t("diag_distance", n(i?.distanceMm), n(q.minDistanceMm), n(q.maxDistanceMm),
+                                                             d?.depthReliablePixels.map(String.init) ?? "—", depthMin)))
+            } else {
+                rows.append((!failed.contains(.card), s.t("diag_card")))
+            }
+            rows.append((!failed.contains(.angle), s.t("diag_angle", n(i?.obliquityDeg), n(q.maxObliquityDeg))))
+        }
+        if i?.blurVariance == nil && !armOk { rows.append((true, s.t("diag_blur_unknown"))) }
+        else { rows.append((!failed.contains(.blur), s.t("diag_blur", n(i?.blurVariance), n(q.minBlurVariance)))) }
+        let shown = showAll ? rows : rows.filter { !$0.0 }
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(s.t("diag_title", Int(ui.analysisFps))).font(.system(size: 14, weight: .bold))
+            ForEach(Array(shown.enumerated()), id: \.offset) { _, r in
+                Text((r.0 ? "✓ " : "✗ ") + r.1).foregroundColor(r.0 ? Color(hex: 0x8BE28F) : Color(hex: 0xFF8A80))
+            }
+        }
+        .font(.system(size: 13)).foregroundColor(.white).padding(8)
         .frame(maxWidth: .infinity, alignment: .leading).background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.75)))
         .onTapGesture { showAll.toggle() }
     }
