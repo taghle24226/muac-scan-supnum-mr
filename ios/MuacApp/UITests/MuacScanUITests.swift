@@ -68,23 +68,23 @@ final class MuacScanUITests: XCTestCase {
     // MARK: strings per language
 
     private struct L {
-        let start, settings, tools, simulate, no, finish, back, history, export, newMeasurement: String
+        let start, settings, tools, simulate, no, unknown, incomplete, finish, back, history, export, newMeasurement: String
         let cases: [(button: String, mm: String, result: String)]
     }
 
     private let fr = L(start: "Commencer", settings: "Paramètres", tools: "Outils de test (équipe)", simulate: "Mesure simulée (sans caméra)",
-                       no: "Non", finish: "Terminer", back: "Retour", history: "Historique", export: "Exporter (CSV)",
+                       no: "Non", unknown: "Je ne sais pas", incomplete: "Évaluation incomplète", finish: "Terminer", back: "Retour", history: "Historique", export: "Exporter (CSV)",
                        newMeasurement: "Nouvelle mesure",
-                       cases: [("Bras fin (≈ 110 mm)", "110 mm", "Malnutrition aiguë sévère (MAS)"),
-                               ("Bras moyen (≈ 120 mm)", "120 mm", "Malnutrition aiguë modérée (MAM)"),
-                               ("Bras normal (≈ 138 mm)", "138 mm", "Normal")])
+                       cases: [("Bras fin (≈ 110 mm)", "110,0 mm", "Malnutrition aiguë sévère (MAS)"),
+                               ("Bras moyen (≈ 120 mm)", "120,0 mm", "Malnutrition aiguë modérée (MAM)"),
+                               ("Bras normal (≈ 138 mm)", "138,0 mm", "Normal")])
 
     private let ar = L(start: "ابدأ", settings: "الإعدادات", tools: "أدوات الاختبار (الفريق)", simulate: "قياس محاكى (بدون كاميرا)",
-                       no: "لا", finish: "إنهاء", back: "رجوع", history: "السجل", export: "تصدير (CSV)",
+                       no: "لا", unknown: "لا أعرف", incomplete: "التقييم غير مكتمل", finish: "إنهاء", back: "رجوع", history: "السجل", export: "تصدير (CSV)",
                        newMeasurement: "قياس جديد",
-                       cases: [("ذراع نحيفة (≈ 110 مم)", "110 mm", "سوء تغذية حاد شديد"),
-                               ("ذراع متوسطة (≈ 120 مم)", "120 mm", "سوء تغذية حاد متوسط"),
-                               ("ذراع طبيعية (≈ 138 مم)", "138 mm", "طبيعي")])
+                       cases: [("ذراع نحيفة (≈ 110 مم)", "110.0 مم", "سوء تغذية حاد شديد"),
+                               ("ذراع متوسطة (≈ 120 مم)", "120.0 مم", "سوء تغذية حاد متوسط"),
+                               ("ذراع طبيعية (≈ 138 مم)", "138.0 مم", "طبيعي")])
 
     // MARK: tests
 
@@ -190,16 +190,24 @@ final class MuacScanUITests: XCTestCase {
             shot("\(code)-07-result-\(c.mm.prefix(3))")
             tap(l.finish)
             // Finish goes back to the tools screen: open the simulation again for the next case.
-            if i < l.cases.count - 1 { tap(l.simulate) }
+            tap(l.simulate)
         }
+        // Oedema unknown above the SAM threshold: incomplete assessment, no WHO class (as on Android).
+        tap(l.cases[2].button)
+        tap(l.unknown)
+        expectText(l.cases[2].mm)
+        expectText(l.incomplete)
+        shot("\(code)-07-result-incomplete")
+        tap(l.finish)
 
         back(l.back)   // tools -> settings
         back(l.back)   // settings -> home
         XCTAssertTrue(button(l.newMeasurement).waitForExistence(timeout: 5))
         tap(l.history)
         let after = historyCount(l)
-        XCTAssertEqual(after, before + 3, "the 3 simulated measurements must be in the history")
-        for c in l.cases { expectText(c.mm.replacingOccurrences(of: " mm", with: ".0 mm")) }
+        XCTAssertEqual(after, before + 4, "the 4 simulated measurements must be in the history")
+        for c in l.cases { expectText(c.mm) }
+        expectText(l.incomplete)
         shot("\(code)-08-history")
 
         tap(l.export, maxSwipes: 60)   // below the whole history, which grows with every run
