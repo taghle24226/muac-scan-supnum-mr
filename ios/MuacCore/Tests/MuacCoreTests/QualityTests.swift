@@ -58,14 +58,4 @@ final class QualityTests: XCTestCase {
         i.markerDetected = true
         XCTAssertTrue(checker.evaluate(i, mode: .card).allGreen)
     }
-
-    func testAdultConfigOnlyChangesArmSize() {
-        let a = MeasurementConfig.adultTestConfig
-        let d = MeasurementConfig.default
-        XCTAssertFalse(a.landmarks.useNegativePrompts)
-        XCTAssertEqual(a.fit.maxSemiAxisMm, 90)
-        XCTAssertEqual(a.guidance.guideUpperArmMm, 300)
-        XCTAssertEqual(a.quality, d.quality)
-        XCTAssertEqual(a.calibration, d.calibration)
-    }
 }

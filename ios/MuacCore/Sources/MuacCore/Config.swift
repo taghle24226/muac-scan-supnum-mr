@@ -27,8 +27,6 @@ public struct MeasurementConfig: Equatable {
         public var minArmLengthFractionOfHeight = 0.15
         public var midArmFraction = 0.5
         public var positivePromptFractions = [0.3, 0.5, 0.7]
-        /// "Not the arm" prompts: kept for children, off for adults (they cut wide arms).
-        public var useNegativePrompts = true
         public var negativePromptWidthFactor = 1.5
         public var boxMarginFraction = 0.35
         public var initialWidthFractionOfArmLength = 0.4
@@ -178,24 +176,5 @@ public struct MeasurementConfig: Equatable {
         public var goNoGoMaxMeanErrorMm = 10.0
     }
 
-    /// Adult test mode (jury demonstrations, phase 1 volunteers): what differs from the child defaults.
-    public struct Adult: Equatable {
-        public var upperArmMm = 300.0
-        public var armMaxSemiAxisMm = 90.0
-        public init() {}
-    }
-
     public static let `default` = MeasurementConfig()
-
-    /// Adult test mode: the child configuration with only the arm size changed and no negative prompts.
-    public static func adultTest(_ adult: Adult = Adult(), base: MeasurementConfig = .default) -> MeasurementConfig {
-        var c = base
-        c.landmarks.useNegativePrompts = false
-        c.fit.maxSemiAxisMm = adult.armMaxSemiAxisMm
-        c.guidance.guideUpperArmMm = adult.upperArmMm
-        c.guidance.assumedUpperArmMm = adult.upperArmMm
-        return c
-    }
-
-    public static let adultTestConfig = adultTest()
 }

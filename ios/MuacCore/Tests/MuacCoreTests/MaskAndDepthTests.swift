@@ -43,8 +43,6 @@ final class MaskAndDepthTests: XCTestCase {
         let p = SamTransforms.armPrompts(arm: arm, config: MeasurementConfig().landmarks)
         XCTAssertEqual(p.points.count, 5)
         XCTAssertEqual(p.labels.filter { $0 == SamTransforms.labelNegative }.count, 2)
-        let adult = SamTransforms.armPrompts(arm: arm, config: MeasurementConfig.adultTestConfig.landmarks)
-        XCTAssertEqual(adult.points.count, 3)       // no negative prompts for adults
         XCTAssertEqual(SamTransforms.resizedSize(width: 2000, height: 1000, target: 1024).0, 1024)
         XCTAssertEqual(SamTransforms.resizedSize(width: 2000, height: 1000, target: 1024).1, 512)
     }

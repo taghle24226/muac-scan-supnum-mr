@@ -158,7 +158,7 @@ public enum SamTransforms {
     public static func armPrompts(arm: ArmFrame, config: MeasurementConfig.Landmarks, estimatedWidthPx: Double? = nil) -> Prompts {
         let w = estimatedWidthPx ?? (config.initialWidthFractionOfArmLength * arm.lengthPx)
         let pos = arm.pointsAlong(config.positivePromptFractions)
-        let neg = config.useNegativePrompts ? arm.negativePrompts(estimatedWidthPx: w, factor: config.negativePromptWidthFactor) : []
+        let neg = arm.negativePrompts(estimatedWidthPx: w, factor: config.negativePromptWidthFactor)
         return Prompts(points: pos + neg,
                        labels: [Float](repeating: labelPositive, count: pos.count) + [Float](repeating: labelNegative, count: neg.count),
                        box: arm.boundingBox(marginFraction: config.boxMarginFraction))
