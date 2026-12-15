@@ -79,6 +79,8 @@ android {
 
     // Room schemas are read by MigrationTest (instrumented).
     sourceSets.getByName("androidTest").assets.directories.add("$projectDir/schemas")
+    // MobileSAM parity on device (SamParityInstrumentedTest): same reference images as the JVM, iOS and Python tests.
+    sourceSets.getByName("androidTest").assets.directories.add("$rootDir/segmentation/src/test/resources")
 
     // The interface language is chosen inside the app (§2.7): every language must ship in the base.
     bundle {

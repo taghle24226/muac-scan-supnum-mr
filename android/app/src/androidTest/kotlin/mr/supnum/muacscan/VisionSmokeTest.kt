@@ -13,7 +13,7 @@ import mr.supnum.muacscan.core.geometry.ArmGeometry
 import mr.supnum.muacscan.core.image.Image
 import mr.supnum.muacscan.core.model.Landmark
 import mr.supnum.muacscan.core.model.Point2
-import mr.supnum.muacscan.vision.ArmSegmenter
+import mr.supnum.muacscan.vision.MobileSamSegmenter
 import mr.supnum.muacscan.vision.PoseDetector
 import mr.supnum.muacscan.vision.SleeveDetector
 import org.junit.Assert.assertNull
@@ -48,7 +48,7 @@ class VisionSmokeTest {
         Canvas(bmp).drawRect(260f, 40f, 380f, 440f, Paint().apply { color = Color.rgb(190, 140, 110) })
         val px = IntArray(w * h).also { bmp.getPixels(it, 0, w, 0, 0, w, h) }
         val arm = (ArmGeometry.frame(Landmark(Point2(320.0, 60.0), 1.0), Landmark(Point2(320.0, 420.0), 1.0), h, config.landmarks) as ArmFrameResult.Ok).frame
-        ArmSegmenter(context, config).use { seg ->
+        MobileSamSegmenter(context, config).use { seg ->
             val r = seg.segment(Image(w, h, px), arm)
             val inside = (40 until 440).sumOf { y -> (260 until 380).count { x -> r.mask[y * w + x] } }
             val outside = r.mask.count { it } - inside
