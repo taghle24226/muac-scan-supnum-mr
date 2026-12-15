@@ -38,6 +38,7 @@ final class FixtureTests: XCTestCase {
             XCTAssertEqual(res.rawPerimeterMm, (k["raw_perimeter_mm"] as! NSNumber).doubleValue, accuracy: 1e-4, "\(id) perimeter")
             XCTAssertEqual(res.uncertaintyMm, (k["uncertainty_mm"] as! NSNumber).doubleValue, accuracy: 1e-4, "\(id) uncertainty")
             XCTAssertEqual(res.model.rawValue, k["model"] as! String, id)
+            XCTAssertEqual(res.boundActive, k["bound_active"] as? Bool, "\(id) bound_active")
             XCTAssertEqual(res.coverageDeg, (k["coverage_deg"] as! NSNumber).doubleValue, accuracy: 1e-4, "\(id) coverage")
         }
     }

@@ -98,7 +98,7 @@ public struct MeasurementConfig: Equatable {
 
     public struct Fit: Equatable {
         public init() {}
-        public var minSemiAxisMm = 15.0
+        public var minSemiAxisMm = 11.0
         public var maxSemiAxisMm = 60.0
         public var minFramesForEllipse = 3
         public var maxIterations = 200

@@ -21,6 +21,10 @@ public struct EllipseFit: Equatable {
     public var perimeterSigmaMm: Double
     public var coverageDeg: Double
     public var iterations: Int
+    /// True when a semi-axis sits on its configured bound (the fit is limited by the bounds, not by the data).
+    public var boundActive: Bool = false
+    /// Views that carry at least half weight (the ellipse) or all views (the circle).
+    public var effectiveFrames: Int = 0
 }
 
 public enum Perimeter {
@@ -85,9 +89,21 @@ public struct EllipseFitter {
         let weightedSse = sse(observations, s.params, weights)
         let rms = (weightedSse / weights.reduce(0, +)).squareRoot()
         let perimeter = Perimeter.ramanujan(a, b)
-        let sigma = perimeterSigma(observations, s.params, sse: weightedSse, weights: weights)
+        let boundActive = [a, b].contains { axis in
+            abs(axis - fitConfig.minSemiAxisMm) <= 1e-3 || abs(axis - fitConfig.maxSemiAxisMm) <= 1e-3
+        }
+        // A view with less than half weight cannot establish the endpoints of a sweep.
+        let supportedAngles = observations.indices.filter { weights[$0] >= 0.5 }.map { observations[$0].thetaRad }
+        let effectiveCoverage = Angles.toDeg(Angles.coverage(supportedAngles))
+        let sigma = perimeterSigma(observations, s.params, sse: weightedSse, weights: weights) * coverageInflation(effectiveCoverage)
+            + (boundActive ? uncertainty.circularModelPenaltyMm : 0)
         return EllipseFit(model: .ellipse, a: a, b: b, phi: normalizePhi(phi), perimeterMm: perimeter,
-                          rmsResidualMm: rms, perimeterSigmaMm: sigma, coverageDeg: coverageDeg, iterations: iterations)
+                          rmsResidualMm: rms, perimeterSigmaMm: sigma, coverageDeg: effectiveCoverage, iterations: iterations,
+                          boundActive: boundActive, effectiveFrames: supportedAngles.count)
+    }
+
+    private func coverageInflation(_ coverage: Double) -> Double {
+        max(1.0, capture.targetCoverageDeg / max(max(capture.minCoverageDeg, coverage), 1e-9))
     }
 
     private func circle(_ observations: [WidthObservation], coverageDeg: Double) -> EllipseFit {
@@ -98,7 +114,8 @@ public struct EllipseFitter {
         let wSigma = max(Stats.stdDev(widths), uncertainty.minWidthNoiseMm)
         let pSigma = Double.pi * 1.2533 * wSigma / Double(widths.count).squareRoot()
         return EllipseFit(model: .circle, a: d / 2, b: d / 2, phi: 0, perimeterMm: Perimeter.circle(diameter: d),
-                          rmsResidualMm: rms, perimeterSigmaMm: pSigma, coverageDeg: coverageDeg, iterations: 0)
+                          rmsResidualMm: rms, perimeterSigmaMm: pSigma * coverageInflation(coverageDeg), coverageDeg: coverageDeg,
+                          iterations: 0, effectiveFrames: widths.count)
     }
 
     private struct Solution {
@@ -227,10 +244,11 @@ enum Linear {
     /// Solves a 3x3 system by Gaussian elimination with partial pivoting; nil if singular.
     static func solve3(_ m: [[Double]], _ rhs: [Double]) -> [Double]? {
         var a = (0..<3).map { [m[$0][0], m[$0][1], m[$0][2], rhs[$0]] }
+        let tolerance = 1e-12 * (0..<3).map { abs(m[$0][$0]) }.max()!
         for col in 0..<3 {
             var piv = col
             for r in (col + 1)..<3 where abs(a[r][col]) > abs(a[piv][col]) { piv = r }
-            if abs(a[piv][col]) < 1e-14 { return nil }
+            if abs(a[piv][col]) <= tolerance { return nil }
             a.swapAt(col, piv)
             for r in 0..<3 where r != col {
                 let f = a[r][col] / a[col][col]

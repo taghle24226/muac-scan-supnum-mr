@@ -23,6 +23,17 @@ final class DataTests: XCTestCase {
         XCTAssertEqual(cells[18], "")          // no tape value
     }
 
+    /// Kotlin: `CSV retains tenths at the SAM boundary`.
+    func testCsvRetainsTenthsAtSamBoundary() {
+        var sample = record(household: "H1")
+        sample.correctedMuacMm = 114.8
+        sample.nutritionClass = "SAM"
+        let lines = CsvExporter.toCsv([sample], timeZone: TimeZone(identifier: "UTC")!).split(separator: "\r\n")
+        let row = lines[1].split(separator: ";", omittingEmptySubsequences: false).map(String.init)
+        XCTAssertEqual(row[6], "114,8")
+        XCTAssertEqual(row[8], "SAM")
+    }
+
     func testCsvBlocksFormulaInjectionAndSeparators() {
         let csv = CsvExporter.toCsv([record(household: "=cmd;x")], timeZone: TimeZone(identifier: "UTC")!)
         XCTAssertTrue(csv.contains(";'=cmd,x;"))

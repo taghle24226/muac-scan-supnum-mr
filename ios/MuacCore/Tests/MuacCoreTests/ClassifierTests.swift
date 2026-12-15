@@ -32,7 +32,23 @@ final class ClassifierTests: XCTestCase {
         XCTAssertEqual(r.nutritionClass, .sam)
         XCTAssertEqual(r.color, .red)
         XCTAssertTrue(r.decidedByOedema)
-        XCTAssertFalse(r.needsTapeCheck)
+        XCTAssertTrue(r.needsTapeCheck)
+        XCTAssertFalse(r.incompleteAssessment)
+    }
+
+    /// Kotlin: `age and oedema determine eligibility before the MUAC thresholds`.
+    func testAgeAndOedemaDetermineEligibilityBeforeThresholds() {
+        for age in [5, 60] {
+            XCTAssertEqual(Classifier.classify(muacMm: 105, oedema: .unknown, uncertaintyMm: 1, config: cfg, ageMonths: age).nutritionClass, .outOfRange)
+            XCTAssertEqual(Classifier.classify(muacMm: 140, oedema: .yes, uncertaintyMm: 1, config: cfg, ageMonths: age).nutritionClass, .sam)
+        }
+        for age in [6, 59] {
+            let pending = Classifier.classify(muacMm: 115, oedema: .unknown, uncertaintyMm: 1, config: cfg, ageMonths: age)
+            XCTAssertTrue(pending.incompleteAssessment && pending.needsTapeCheck)
+            XCTAssertEqual(pending.color, .neutral)
+            XCTAssertEqual(Classifier.classify(muacMm: 114.9, oedema: .unknown, uncertaintyMm: 1, config: cfg, ageMonths: age).nutritionClass, .sam)
+        }
+        XCTAssertTrue(Classifier.classify(muacMm: 145, oedema: .no, uncertaintyMm: 1, config: cfg, limitedFit: true).needsTapeCheck)
     }
 
     func testHighUncertaintyAsksForTape() {

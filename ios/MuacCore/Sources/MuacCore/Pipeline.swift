@@ -30,7 +30,8 @@ public struct MeasurementPipeline {
         if usable.isEmpty && !qualityOk.isEmpty {
             return .rejected(.notEnoughDepth, detail: "\(qualityOk.count) frames without reliable depth")
         }
-        if usable.count < config.fit.minFramesForEllipse {
+        let minimumViews = max(config.capture.reducedKeyframes, config.fit.minFramesForEllipse)
+        if usable.count < minimumViews {
             return .rejected(.notEnoughKeyframes, detail: "\(usable.count) usable keyframes")
         }
         if usable.contains(where: { !$0.widthPx.isFinite || !$0.thetaRad.isFinite }) {
@@ -40,6 +41,9 @@ public struct MeasurementPipeline {
         if widthsMm.contains(where: { !$0.isFinite }) { return .rejected(.fitFailed, detail: "non-finite width") }
         let obs = zip(usable, widthsMm).map { WidthObservation(thetaRad: $0.thetaRad, widthMm: $1) }
         let fit = fitter.fit(obs)
+        if fit.effectiveFrames < minimumViews {
+            return .rejected(.notEnoughKeyframes, detail: "\(fit.effectiveFrames) supported views")
+        }
         if !fit.perimeterMm.isFinite { return .rejected(.fitFailed, detail: "non-finite perimeter") }
         if !checker.fitConsistent(rmsResidualMm: fit.rmsResidualMm) {
             return .rejected(.inconsistentWidths, detail: String(format: "rms residual %.2f mm", fit.rmsResidualMm))
@@ -55,6 +59,7 @@ public struct MeasurementPipeline {
         return .success(MeasurementSuccess(
             rawPerimeterMm: fit.perimeterMm, correctedMuacMm: corrected, uncertaintyMm: sigma, model: fit.model,
             semiAxisAMm: fit.a, semiAxisBMm: fit.b, orientationRad: fit.phi, coverageDeg: fit.coverageDeg,
-            fitResidualMm: fit.rmsResidualMm, keyframesUsed: usable.count, widthsMm: widthsMm, mode: mode))
+            fitResidualMm: fit.rmsResidualMm, keyframesUsed: usable.count, widthsMm: widthsMm, mode: mode,
+            boundActive: fit.boundActive))
     }
 }

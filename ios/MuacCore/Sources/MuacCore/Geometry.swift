@@ -93,6 +93,11 @@ public struct WidthEstimator {
         if mask.sample(c.x, c.y) < thr { return nil }
         guard let plus = findEdge(mask, c, n, maxDist, thr),
               let minus = findEdge(mask, c, n * -1.0, maxDist, thr) else { return nil }
+        // An edge found on the image border is the end of the image, not of the arm.
+        func inside(_ p: Point2) -> Bool {
+            p.x >= 2 && p.x <= Double(mask.width) - 2 && p.y >= 2 && p.y <= Double(mask.height) - 2
+        }
+        if !inside(c + n * plus) || !inside(c - n * minus) { return nil }
         return plus + minus
     }
 

@@ -64,6 +64,29 @@ final class MaskAndDepthTests: XCTestCase {
         XCTAssertEqual(d?.dense, true)
     }
 
+    /// Kotlin DepthSamplerTest: `off centre strip inside centred crop samples the arm and excludes the background`.
+    func testDepthUvMappingOffCentreStrip() {
+        let sampler = DepthSampler(MeasurementConfig().depth, edgeThreshold: 0.5)
+        // Four depth columns cover image x=[25,75), with centres at 31.25, 43.75, 56.25, 68.75.
+        let depth = DepthMap(width: 4, height: 2, depthMm: [600, 900, 900, 900, 600, 900, 900, 900],
+                             confidence: [Int](repeating: 255, count: 8), uvOriginX: -0.5, uvScaleX: 2)
+        let arm = sampler.sampleAround(depth, imageWidth: 100, imageHeight: 2, center: Point2(31.25, 1), halfWindowPx: 1)
+        XCTAssertEqual(arm?.medianMm, 600)
+        XCTAssertEqual(arm?.reliablePixels, 2)
+        XCTAssertNil(sampler.sampleAround(depth, imageWidth: 100, imageHeight: 2, center: Point2(12.5, 1), halfWindowPx: 1))
+    }
+
+    /// Kotlin DepthSamplerTest: `invalid scale and out of image depth samples are excluded`.
+    func testDepthUvInvalidScaleAndOutOfImage() {
+        let sampler = DepthSampler(MeasurementConfig().depth, edgeThreshold: 0.5)
+        func map(_ scale: Double) -> DepthMap {
+            DepthMap(width: 4, height: 1, depthMm: [900, 600, 600, 900], confidence: [Int](repeating: 255, count: 4),
+                     uvOriginX: 0.25, uvScaleX: scale)
+        }
+        XCTAssertNil(sampler.sampleRegion(map(0), imageWidth: 100, imageHeight: 10) { _, _ in true })
+        XCTAssertEqual(sampler.sampleRegion(map(0.5), imageWidth: 100, imageHeight: 10) { _, _ in true }?.reliablePixels, 2)
+    }
+
     func testImageQualityFlatVersusSharp() {
         let w = 20, h = 20
         let flat = [Float](repeating: 100, count: w * h)

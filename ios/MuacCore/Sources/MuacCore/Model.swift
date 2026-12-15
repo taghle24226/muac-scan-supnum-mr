@@ -138,6 +138,7 @@ public enum RejectionReason: String {
     case notEnoughDepth = "NOT_ENOUGH_DEPTH"
     case inconsistentWidths = "INCONSISTENT_WIDTHS"
     case fitFailed = "FIT_FAILED"
+    case inferenceFailed = "INFERENCE_FAILED"
 }
 
 public struct MeasurementSuccess: Equatable {
@@ -156,6 +157,8 @@ public struct MeasurementSuccess: Equatable {
     public var keyframesUsed: Int
     public var widthsMm: [Double]
     public var mode: MeasurementMode
+    /// The ellipse fit sits on a semi-axis bound: the perimeter is limited by the bounds (tape check advised).
+    public var boundActive: Bool = false
 }
 
 public enum MeasurementResult: Equatable {

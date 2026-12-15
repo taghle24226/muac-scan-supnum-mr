@@ -9,12 +9,20 @@ public struct DepthMap {
     public let depthMm: [Int]
     public let confidence: [Int]
     public let denseMm: [Int]?
+    /// Normalized CPU image -> normalized depth UV (depth u = origin + scale x image u). Identity when the depth
+    /// map covers exactly the camera image, as ARKit's sceneDepth does for capturedImage.
+    public let uvOriginX: Double
+    public let uvOriginY: Double
+    public let uvScaleX: Double
+    public let uvScaleY: Double
 
-    public init(width: Int, height: Int, depthMm: [Int], confidence: [Int], denseMm: [Int]? = nil) {
+    public init(width: Int, height: Int, depthMm: [Int], confidence: [Int], denseMm: [Int]? = nil,
+                uvOriginX: Double = 0, uvOriginY: Double = 0, uvScaleX: Double = 1, uvScaleY: Double = 1) {
         precondition(depthMm.count == width * height && confidence.count == width * height, "size mismatch")
         precondition(denseMm == nil || denseMm!.count == width * height, "dense size mismatch")
         self.width = width; self.height = height
         self.depthMm = depthMm; self.confidence = confidence; self.denseMm = denseMm
+        self.uvOriginX = uvOriginX; self.uvOriginY = uvOriginY; self.uvScaleX = uvScaleX; self.uvScaleY = uvScaleY
     }
 }
 
@@ -27,7 +35,7 @@ public struct DepthSample: Equatable {
 }
 
 /// Median surface depth of the arm around M. The depth map has a much lower resolution than the camera
-/// image; each depth pixel centre is mapped to camera-image coordinates with the size ratio, then kept if it
+/// image; each depth pixel centre is mapped to camera-image coordinates through the UV transform, then kept if it
 /// falls inside the region and has a high confidence.
 public struct DepthSampler {
     private let config: MeasurementConfig.Depth
@@ -81,18 +89,19 @@ public struct DepthSampler {
 
     private func collect(_ depth: DepthMap, _ imageWidth: Int, _ imageHeight: Int,
                          _ inRegion: (Double, Double) -> Bool, _ dense: Bool) -> [Double] {
-        let sx = Double(imageWidth) / Double(depth.width)
-        let sy = Double(imageHeight) / Double(depth.height)
+        guard depth.uvScaleX.isFinite, depth.uvScaleY.isFinite, depth.uvScaleX > 0, depth.uvScaleY > 0 else { return [] }
         let source = dense ? depth.denseMm! : depth.depthMm
         var values: [Double] = []
         for dy in 0..<depth.height {
-            let iy = (Double(dy) + 0.5) * sy
+            let iy = ((Double(dy) + 0.5) / Double(depth.height) - depth.uvOriginY) / depth.uvScaleY * Double(imageHeight)
+            if !(iy >= 0 && iy < Double(imageHeight)) { continue }
             for dx in 0..<depth.width {
                 let idx = dy * depth.width + dx
                 if !dense && depth.confidence[idx] < config.minConfidence { continue }
                 let z = source[idx]
                 if z < config.minValidDepthMm || z > config.maxValidDepthMm { continue }
-                if !inRegion((Double(dx) + 0.5) * sx, iy) { continue }
+                let ix = ((Double(dx) + 0.5) / Double(depth.width) - depth.uvOriginX) / depth.uvScaleX * Double(imageWidth)
+                if !(ix >= 0 && ix < Double(imageWidth)) || !inRegion(ix, iy) { continue }
                 values.append(Double(z))
             }
         }

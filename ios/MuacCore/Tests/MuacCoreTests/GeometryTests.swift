@@ -23,6 +23,15 @@ final class GeometryTests: XCTestCase {
         XCTAssertEqual(m!.validLines, 5)
     }
 
+    /// Kotlin: `returns null when the mask touches no edge (fills the image)`.
+    func testWidthEstimatorRejectsMaskCutByImageBorder() {
+        let est = WidthEstimator(MeasurementConfig().geometry)
+        let full = FloatMask.fromBooleans(width: 50, height: 50) { _, _ in true }
+        XCTAssertNil(est.measure(mask: full, mid: Point2(25, 25), axis: Point2(0, 1), normal: Point2(1, 0), halfSpreadPx: 5))
+        let clipped = FloatMask.fromBooleans(width: 50, height: 50) { x, _ in x >= 1 && x <= 35 }
+        XCTAssertNil(est.measure(mask: clipped, mid: Point2(20, 25), axis: Point2(0, 1), normal: Point2(1, 0), halfSpreadPx: 5))
+    }
+
     func testViewAngleSweepsAroundAxis() {
         // Arm along +Y in world; camera moves on a circle around it at 600 mm.
         let est = ViewAngleEstimator(armStart: Point3(0, -100, 0), armEnd: Point3(0, 100, 0),

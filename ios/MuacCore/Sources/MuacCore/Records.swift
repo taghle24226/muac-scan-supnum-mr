@@ -12,7 +12,7 @@ public struct MeasurementRecord: Equatable, Codable {
     public var rawMuacMm: Double
     public var correctedMuacMm: Double
     public var uncertaintyMm: Double
-    public var nutritionClass: String   // NutritionClass.rawValue (SAM, MAM, NORMAL)
+    public var nutritionClass: String   // NutritionClass.rawValue (SAM, MAM, NORMAL, INCOMPLETE, OUT_OF_RANGE)
     public var color: String            // RED, YELLOW, GREEN
     public var needsTapeCheck: Bool
     public var oedema: String           // YES, NO, UNKNOWN
