@@ -54,3 +54,9 @@ Format : date — sujet — décision — raison. Complète `DECISIONS.md` (Andr
 - Les tests Kotlin ajoutés sur `main` sont portés tels quels (attendus inchangés) ; `FixtureTests` compare aussi `bound_active`.
 - Profondeur ARKit : `sceneDepth` couvre la même image que `capturedImage` (même rapport 4:3), donc l'app garde la transformation UV identité (origine 0, échelle 1).
 - L'app passe l'âge et `limitedFit = boundActive || couverture < minCoverageDeg` au classifieur, comme `MeasurementFlow.kt`. Valeur affichée au dixième.
+
+## 2026-12-15 — Enregistrement : rien n'est montré comme enregistré s'il ne l'est pas
+
+- Comme `MeasurementFlow.kt` (`Step.Saving`) : le résultat ne s'affiche qu'après l'écriture de l'historique chiffré. En cas d'erreur, écran « Échec de l'enregistrement » avec « Réessayer » ; même identifiant et même heure à chaque essai, donc jamais de doublon.
+- L'erreur d'export CSV est affichée au lieu de partager un fichier vide ou ancien.
+- Test : argument de lancement `-fail_next_save` (compilé seulement en Debug) qui fait échouer la première écriture.

@@ -12,7 +12,7 @@ Version iPhone de MUAC-Scan : Swift, SwiftUI, ARKit. Même parcours, mêmes seui
 > **Non vérifié** :
 > - **Jamais lancée sur un iPhone** : caméra, ARKit, LiDAR, Vision sur une vraie image, temps de calcul.
 > - **ONNX Runtime absent** : l'ancien paquet Swift n'existe plus ; le pod `onnxruntime-objc` le remplace mais son téléchargement échouait le 15/12/2026 (voir `Podfile`). Le code MobileSAM (`SamSegmenter.swift`, partie `#if canImport(onnxruntime_objc)`) **n'a donc jamais été compilé** ; sans lui, une vraie mesure ne peut pas aboutir.
-> - **Calcul aligné sur `main` (15/12/2026)** : borne d'ellipse 11 mm, indicateur de borne, couverture effective, profondeur UV, bord d'image, nombre minimal de vues, âge 6-59 mois, œdème inconnu = évaluation incomplète, affichage au 0,1 mm, rejet `INFERENCE_FAILED`. Vérifié par `swift test`, `check_ios_config.py` (100 valeurs identiques) et les tests UI (5/5). Non repris de `main` : la persistance avec écran « Réessayer » (`save_failed`) et l'échec d'export (`export_failed`) ; les textes existent mais l'app iOS ne les utilise pas encore.
+> - **Calcul aligné sur `main` (15/12/2026)** : borne d'ellipse 11 mm, indicateur de borne, couverture effective, profondeur UV, bord d'image, nombre minimal de vues, âge 6-59 mois, œdème inconnu = évaluation incomplète, affichage au 0,1 mm, rejet `INFERENCE_FAILED`. Vérifié par `swift test`, `check_ios_config.py` (100 valeurs identiques) et les tests UI (6/6). Échec d'enregistrement : écran « Réessayer » comme sur Android (testé) ; échec d'export : message `export_failed` (non testé automatiquement, difficile à provoquer). `research_write_failed` est sans objet : l'app iOS n'a pas de mode recherche.
 
 ## Contenu
 
