@@ -146,7 +146,7 @@ struct ResultFlow: View {
             RejectedScreen(reason: reason, onExit: onExit)
         case let .success(r):
             if let oedema {
-                ResultScreen(r: r, oedema: oedema, config: config, tapeText: $tapeText, tapeSaved: tapeSaved,
+                ResultScreen(r: r, c: classify(r, oedema), config: config, tapeText: $tapeText, tapeSaved: tapeSaved,
                              onSaveTape: saveTape, onExit: onExit)
                     .onAppear { saveRecord(r, oedema) }
             } else {
@@ -165,19 +165,27 @@ struct ResultFlow: View {
         }
     }
 
+    /// As on Android (MeasurementFlow): the child's age and a limited fit (semi-axis bound or low coverage) enter the
+    /// classification.
+    private func classify(_ r: MeasurementSuccess, _ oedema: Oedema) -> Classification {
+        Classifier.classify(muacMm: r.correctedMuacMm, oedema: oedema, uncertaintyMm: r.uncertaintyMm, config: config,
+                            ageMonths: child.ageMonths, limitedFit: r.boundActive || r.coverageDeg < config.capture.minCoverageDeg)
+    }
+
     private func saveRecord(_ r: MeasurementSuccess, _ oedema: Oedema) {
         guard recordId == nil else { return }
-        let c = Classifier.classify(muacMm: r.correctedMuacMm, oedema: oedema, uncertaintyMm: r.uncertaintyMm, config: config)
+        let c = classify(r, oedema)
         let id = UUID().uuidString
         recordId = id
         model.store.add(MeasurementRecord(
             id: id, timestampMs: Int64(Date().timeIntervalSince1970 * 1000), ageMonths: child.ageMonths, sex: child.sex,
             householdCode: child.household, rawMuacMm: r.rawPerimeterMm, correctedMuacMm: r.correctedMuacMm, uncertaintyMm: r.uncertaintyMm,
-            nutritionClass: c.nutritionClass.rawValue, color: c.color == .red ? "RED" : c.color == .yellow ? "YELLOW" : "GREEN",
+            nutritionClass: c.nutritionClass.rawValue, color: c.color.code,
             needsTapeCheck: c.needsTapeCheck, oedema: oedema == .yes ? "YES" : oedema == .no ? "NO" : "UNKNOWN", mode: r.mode.rawValue,
             model: r.model.rawValue, keyframesUsed: r.keyframesUsed, coverageDeg: r.coverageDeg, fitResidualMm: r.fitResidualMm,
             computeMs: Int64(outcome.timings.totalMs), appVersion: model.appVersion))
-        model.audio.speakResult(stem: audioStem(c), text: s.t(textKey(c)))
+        let texts = ResultTexts(c)
+        model.audio.speakResult(stem: texts.audioKey, text: s.t(texts.title))
     }
 
     private func saveTape() {
@@ -185,18 +193,31 @@ struct ResultFlow: View {
         model.store.setTapeMuac(id: id, mm: mm)
         tapeSaved = true
     }
+}
 
-    private func audioStem(_ c: Classification) -> String {
-        c.decidedByOedema ? "result_oedema" : c.nutritionClass == .sam ? "result_sam" : c.nutritionClass == .mam ? "result_mam" : "result_normal"
-    }
-    private func textKey(_ c: Classification) -> String {
-        c.decidedByOedema ? "result_oedema" : c.nutritionClass == .sam ? "result_sam" : c.nutritionClass == .mam ? "result_mam" : "result_normal"
+/// Title, advice and audio message of a classification (Android FlowScreens.classTexts and ResultScreen.audioKey).
+struct ResultTexts {
+    let title: String
+    let advice: String
+    let audioKey: String
+    init(_ c: Classification) {
+        if c.decidedByOedema { (title, advice) = ("result_oedema", "advice_sam") }
+        else {
+            switch c.nutritionClass {
+            case .sam: (title, advice) = ("result_sam", "advice_sam")
+            case .mam: (title, advice) = ("result_mam", "advice_mam")
+            case .incomplete: (title, advice) = ("result_incomplete", "advice_incomplete")
+            case .outOfRange: (title, advice) = ("result_out_of_range", "advice_out_of_range")
+            case .normal: (title, advice) = ("result_normal", "advice_normal")
+            }
+        }
+        audioKey = c.decidedByOedema ? "result_oedema" : "result_" + c.nutritionClass.rawValue.lowercased()
     }
 }
 
 struct ResultScreen: View {
     let r: MeasurementSuccess
-    let oedema: Oedema
+    let c: Classification
     let config: MeasurementConfig
     @Binding var tapeText: String
     let tapeSaved: Bool
@@ -206,19 +227,22 @@ struct ResultScreen: View {
     @EnvironmentObject var s: SettingsStore
 
     var body: some View {
-        let c = Classifier.classify(muacMm: r.correctedMuacMm, oedema: oedema, uncertaintyMm: r.uncertaintyMm, config: config)
-        let color = c.color == .red ? Brand.tapeRed : c.color == .yellow ? Brand.tapeYellow : Brand.tapeGreen
-        let titleKey = c.decidedByOedema ? "result_oedema" : c.nutritionClass == .sam ? "result_sam" : c.nutritionClass == .mam ? "result_mam" : "result_normal"
-        let adviceKey = c.nutritionClass == .sam ? "advice_sam" : c.nutritionClass == .mam ? "advice_mam" : "advice_normal"
+        let color = Brand.color(c.color)
+        let texts = ResultTexts(c)
         Screen(title: s.t("result_title"), symbol: "heart.text.square") {
             Card {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(String(format: "%.0f mm", r.correctedMuacMm)).font(.system(size: 56, weight: .black)).foregroundColor(color == Brand.tapeYellow ? Brand.ink : color)
-                    Text(s.t(titleKey)).font(Fonts.title)
-                    Text(s.t(adviceKey)).font(Fonts.body).foregroundColor(Brand.inkSoft)
+                    // Tenths kept, as on Android (a value just under a threshold must not be rounded onto it).
+                    Text(s.t("muac_mm_value", r.correctedMuacMm)).font(.system(size: 56, weight: .black))
+                        .lineLimit(1).minimumScaleFactor(0.6).foregroundColor(c.color == .yellow ? Brand.ink : color)
+                    Text(s.t(texts.title)).font(Fonts.title)
+                    Text(s.t(texts.advice)).font(Fonts.body).foregroundColor(Brand.inkSoft)
                     if c.needsTapeCheck { Label(s.t("tape_check"), systemImage: "exclamationmark.triangle.fill").font(Fonts.label).foregroundColor(Brand.error) }
-                    Text(s.t("result_gauge_label")).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
-                    ResultGauge(mm: r.correctedMuacMm, config: config)
+                    // No WHO colour (incomplete, age out of range): no position on the tape.
+                    if c.color != .neutral {
+                        Text(s.t("result_gauge_label")).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
+                        ResultGauge(mm: r.correctedMuacMm, config: config)
+                    }
                     Text(s.t("result_details", r.uncertaintyMm, r.keyframesUsed, r.coverageDeg)).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
                 }
             }
@@ -232,7 +256,7 @@ struct ResultScreen: View {
                 }
             }
             SecondaryButton(title: "🔊 " + s.t("listen_again")) {
-                model.audio.speakResult(stem: c.decidedByOedema ? "result_oedema" : c.nutritionClass == .sam ? "result_sam" : c.nutritionClass == .mam ? "result_mam" : "result_normal", text: s.t(titleKey))
+                model.audio.speakResult(stem: texts.audioKey, text: s.t(texts.title))
             }
             PrimaryButton(title: s.t("finish"), action: onExit)
         }
@@ -277,6 +301,7 @@ struct RejectedScreen: View {
             case .notEnoughDepth: return "rejected_depth"
             case .inconsistentWidths: return "rejected_inconsistent"
             case .fitFailed: return "rejected_fit"
+            case .inferenceFailed: return "rejected_inference"
             }
         }()
         Screen(title: s.t("rejected_title"), symbol: "exclamationmark.triangle.fill") {

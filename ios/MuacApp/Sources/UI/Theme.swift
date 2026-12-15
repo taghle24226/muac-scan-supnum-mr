@@ -17,7 +17,33 @@ enum Brand {
     static let tapeRed = Color(hex: 0xC62828)
     static let tapeYellow = Color(hex: 0xF9B820)
     static let tapeGreen = Color(hex: 0x2E7D32)
+    /// Incomplete assessment or age out of range: no WHO colour (Android ResultColor.NEUTRAL).
+    static let neutral = Color(hex: 0x455A64)
     static let error = Color(hex: 0xB3261E)
+}
+
+import MuacCore
+
+extension Brand {
+    static func color(_ c: ResultColor) -> Color {
+        switch c {
+        case .red: return tapeRed
+        case .yellow: return tapeYellow
+        case .green: return tapeGreen
+        case .neutral: return neutral
+        }
+    }
+    /// Stored colour code (MeasurementRecord.color) to colour.
+    static func color(code: String) -> Color {
+        code == "RED" ? tapeRed : code == "YELLOW" ? tapeYellow : code == "GREEN" ? tapeGreen : neutral
+    }
+}
+
+extension ResultColor {
+    /// Code stored in the history and the CSV, as on Android (ResultColor.name).
+    var code: String {
+        switch self { case .red: return "RED"; case .yellow: return "YELLOW"; case .green: return "GREEN"; case .neutral: return "NEUTRAL" }
+    }
 }
 
 extension Color {
