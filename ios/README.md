@@ -4,9 +4,9 @@ Version iPhone de MUAC-Scan : Swift, SwiftUI, ARKit. Même parcours, mêmes seui
 
 > ## Statut (15 décembre 2026)
 > Rédigé d'abord sans Swift ni Xcode, puis vérifié sur un Mac avec **Xcode 27.3** (simulateur iPhone 17, iOS 27.3) :
-> - **`MuacCore`** : `swift build` sans erreur ni avertissement, **`swift test` : 51 tests, 0 échec** (dont `FixtureTests` : Swift = Kotlin à 1e-4 mm, `bound_active` compris).
+> - **`MuacCore`** : `swift build` sans erreur ni avertissement, **`swift test` : 55 tests, 0 échec** (dont `FixtureTests` : Swift = Kotlin à 1e-4 mm, `bound_active` compris).
 > - **L'application compile** (`BUILD SUCCEEDED`, aucun avertissement dans son code), y compris le code ARKit, Vision et MediaPipe (pod 1.0.1).
-> - **Lancée sur le simulateur** ; **test d'interface `MuacScanUITests` : 7 tests, 0 échec**. Parcours complet sans caméra en français et en arabe (bienvenue, accueil, paramètres, outils, mesure simulée 110 mm rouge / 120 mm jaune / 138 mm vert, œdème, résultat, historique, export CSV), changement de langue immédiat avec passage de droite à gauche, réouverture de l'app, consentement obligatoire, message « pas compatible ARCore » sur l'écran de capture sans ARKit.
+> - **Lancée sur le simulateur** ; **test d'interface `MuacScanUITests` : 8 tests, 0 échec**. Parcours complet sans caméra en français et en arabe (bienvenue, accueil, paramètres, outils, mesure simulée 110 mm rouge / 120 mm jaune / 138 mm vert, œdème, résultat, historique, export CSV), changement de langue immédiat avec passage de droite à gauche, réouverture de l'app, consentement obligatoire, message « pas compatible ARCore » sur l'écran de capture sans ARKit.
 > - Seuils Swift = Kotlin **de cette branche** (`check_ios_config.py` : 100 valeurs identiques).
 >
 > **Non vérifié** :
@@ -35,7 +35,7 @@ Version iPhone de MUAC-Scan : Swift, SwiftUI, ARKit. Même parcours, mêmes seui
 | Mode carte ArUco (détecteur Swift pur) | ✅ écrit |
 | Mesure simulée (Outils), utilisable dans le **simulateur** iOS | ✅ écrit |
 | Historique chiffré, export CSV (feuille de partage iOS) | ✅ écrit |
-| Mode recherche (PIN, sessions chiffrées, ZIP) | ❌ non porté |
+| Mode recherche (PIN, sessions chiffrées, ZIP, export « plan B » sur l'écran de rejet) | ✅ écrit ; même format de session qu'Android (JSON identique à la fixture Kotlin, lu par `read_session_zip.py`) ; parcours testé dans le simulateur (sans images : pas de caméra) ; images non testées sur un iPhone |
 | Synchronisation HTTPS optionnelle (variante `sync`) | ❌ non porté |
 | Outils d'équipe : Distance, Test objet (journal `objets_T1.3.csv`, mêmes colonnes qu'Android), Capture guidée seule, Capture mode carte, diagnostic traduit | ✅ écrit ; ouverture testée dans le simulateur (message « pas compatible ARKit ») ; non testé sur un iPhone LiDAR |
 | Messages audio enregistrés | ⚠️ sur Android les 116 fichiers `.ogg` sont encore **vides** (emplacements réservés) : rien à convertir pour l'instant. Quand ils existeront, les convertir en `<langue>_<message>.m4a` (AVAudioPlayer ne lit pas l'Ogg) ; un fichier vide est ignoré, comme sur Android |
@@ -74,7 +74,7 @@ Dans Xcode : choisir votre équipe (Signing & Capabilities), brancher un iPhone,
 
 ### Vérifier
 ```bash
-cd ios/MuacCore && swift test                      # calcul (51 tests)
+cd ios/MuacCore && swift test                      # calcul (55 tests)
 cd .. && xcodebuild test -workspace MuacScan.xcworkspace -scheme MuacScan \
   -destination 'platform=iOS Simulator,name=iPhone 17' -parallel-testing-enabled NO   # parcours (5 tests)
 ```

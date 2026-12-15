@@ -40,7 +40,7 @@ Format : date — sujet — décision — raison. Complète `DECISIONS.md` (Andr
 ## 2026-12-15 — Périmètre de la première version
 
 - Porté : parcours complet, mode carte, historique, export, simulation.
-- Non porté : mode recherche, synchronisation HTTPS, écrans Distance et Test objet.
+- Non porté : synchronisation HTTPS (mode recherche et outils portés depuis, voir plus bas).
 
 ## 2026-12-15 — Retrait du mode « Test sur adulte »
 
@@ -71,3 +71,12 @@ Format : date — sujet — décision — raison. Complète `DECISIONS.md` (Andr
 - Voix : comme Android, une voix absente n'est jamais remplacée par la voix d'une autre langue : le message n'est pas lu et Réglages affiche « Aucune voix … installée ». Les voix iOS fonctionnent toujours sans Internet.
 - Enregistrements : les `.ogg` Android sont encore vides ; l'app iOS lira `<langue>_<message>.m4a` quand ils existeront (un fichier vide est ignoré).
 - Outils : Distance (profondeur médiane au centre, fenêtre `centerWindowHalfPx`), Test objet (deux touches sur les bords du tube, `ObjectTestCalculator`, journal CSV identique à Android, téléphone = modèle matériel, jamais le nom donné par l'utilisateur), capture guidée seule et en mode carte, diagnostic de capture traduit (`diag_*`).
+
+## 2026-12-15 — Mode recherche porté, photos comprises (décision de l'utilisateur)
+
+- La consigne iOS « aucune photo enregistrée » reste vraie hors mode recherche. En mode recherche (désactivé par défaut, PIN, réservé à l'équipe) et seulement avec l'accord spécifique du parent, chaque image clé est gardée en JPEG pleine résolution, avec la profondeur, comme sur Android. Choix validé par l'utilisateur le 15/12/2026.
+- Session = ZIP au format Android (`SessionArchive`, format_version 1), chiffré AES-256-GCM ; clé dans le trousseau de ce téléphone (jamais synchronisée ni sauvegardée), dossier exclu des sauvegardes. Clé « platform »: "iOS" ajoutée aux métadonnées ; convention de pose « ARKit camera->world » (mêmes axes qu'ARCore).
+- ZIP non compressé et PNG en blocs deflate non compressés : pas de dépendance ; le JPEG est déjà compressé.
+- PIN : PBKDF2-HMAC-SHA256, 120 000 itérations, même format de hash que Kotlin.
+- Les exports déchiffrés sont temporaires : effacés à la fermeture de l'écran et au lancement suivant de l'app.
+- La mesure simulée passe maintenant par la fiche enfant (comme Android), ce qui permet de tester le consentement recherche dans le simulateur.
