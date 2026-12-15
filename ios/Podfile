@@ -1,0 +1,8 @@
+# MediaPipe (sleeve segmentation) has no Swift Package: it comes from CocoaPods.
+# Order on a Mac:  xcodegen generate  &&  pod install  &&  open MuacScan.xcworkspace
+platform :ios, '16.0'
+use_frameworks!
+
+target 'MuacScan' do
+  pod 'MediaPipeTasksVision'
+end

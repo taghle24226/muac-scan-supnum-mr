@@ -22,6 +22,7 @@ public struct MeasurementConfig: Equatable {
 
     /// Landmark acceptance. 0.5 minimum visibility: children seen close up get lower scores.
     public struct Landmarks: Equatable {
+        public init() {}
         public var minVisibility = 0.5
         public var minArmLengthFractionOfHeight = 0.15
         public var midArmFraction = 0.5
@@ -34,6 +35,7 @@ public struct MeasurementConfig: Equatable {
     }
 
     public struct Segmentation: Equatable {
+        public init() {}
         public var samInputSize = 1024
         public var morphKernelPx = 5
         public var maskLogitThreshold = 0.0
@@ -41,6 +43,7 @@ public struct MeasurementConfig: Equatable {
     }
 
     public struct Geometry: Equatable {
+        public init() {}
         public var scanLineCount = 5
         public var scanHalfSpreadMm = 10.0
         public var minValidScanLines = 3
@@ -51,6 +54,7 @@ public struct MeasurementConfig: Equatable {
     }
 
     public struct Depth: Equatable {
+        public init() {}
         public var minConfidence = 200
         public var minReliablePixels = 30
         public var sampleHalfSpreadMm = 20.0
@@ -61,6 +65,7 @@ public struct MeasurementConfig: Equatable {
     }
 
     public struct Quality: Equatable {
+        public init() {}
         public var minBlurVariance = 100.0
         public var minBrightness = 60.0
         public var maxBrightness = 220.0
@@ -77,6 +82,7 @@ public struct MeasurementConfig: Equatable {
     }
 
     public struct Capture: Equatable {
+        public init() {}
         public var greenHoldMs: Int64 = 500
         public var greenGraceFrames = 1
         public var maxCaptureMs: Int64 = 3000
@@ -93,6 +99,7 @@ public struct MeasurementConfig: Equatable {
     }
 
     public struct Fit: Equatable {
+        public init() {}
         public var minSemiAxisMm = 15.0
         public var maxSemiAxisMm = 60.0
         public var minFramesForEllipse = 3
@@ -103,11 +110,13 @@ public struct MeasurementConfig: Equatable {
 
     /// Linear correction MUAC = alpha x P + beta. Defaults: identity.
     public struct Calibration: Equatable {
+        public init() {}
         public var alpha = 1.0
         public var betaMm = 0.0
     }
 
     public struct Uncertainty: Equatable {
+        public init() {}
         public var maxUncertaintyMm = 5.0
         public var minWidthNoiseMm = 0.5
         public var circularModelPenaltyMm = 4.0
@@ -118,6 +127,7 @@ public struct MeasurementConfig: Equatable {
 
     /// WHO MUAC thresholds for children 6-59 months.
     public struct Classification: Equatable {
+        public init() {}
         public var samThresholdMm = 115.0
         public var mamThresholdMm = 125.0
         public var borderlineBandMm = 3.0
@@ -126,6 +136,7 @@ public struct MeasurementConfig: Equatable {
     }
 
     public struct Card: Equatable {
+        public init() {}
         public var markerSideMm = 50.0
         public var dictionary = "DICT_4X4_50"
         public var markerId = 0
@@ -143,6 +154,7 @@ public struct MeasurementConfig: Equatable {
     }
 
     public struct Guidance: Equatable {
+        public init() {}
         public var minAudioIntervalMs: Int64 = 2000
         public var repeatSameMessageMs: Int64 = 6000
         public var minLivePoseFps = 10.0
@@ -160,6 +172,7 @@ public struct MeasurementConfig: Equatable {
     }
 
     public struct ObjectTest: Equatable {
+        public init() {}
         public var depthAcrossFraction = 0.25
         public var depthAlongFraction = 1.0
         public var goNoGoMaxMeanErrorMm = 10.0

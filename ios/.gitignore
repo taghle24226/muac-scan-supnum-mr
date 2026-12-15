@@ -2,3 +2,8 @@
 *.xcodeproj/xcuserdata/
 DerivedData/
 .swiftpm/
+Pods/
+*.xcworkspace
+MuacScan.xcodeproj/
+MuacApp/Info.plist
+MuacApp/Resources/models/*.tflite

@@ -1,0 +1,53 @@
+# XcodeGen spec: run `xcodegen generate` in ios/ on a Mac (brew install xcodegen), then `pod install`.
+# The .xcodeproj is generated, never edited or committed.
+name: MuacScan
+options:
+  bundleIdPrefix: mr.supnum
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: fr
+  createIntermediateGroups: true
+packages:
+  MuacCore:
+    path: MuacCore
+  OnnxRuntime:
+    url: https://github.com/microsoft/onnxruntime-swift-package-manager
+    from: 1.20.0
+targets:
+  MuacScan:
+    type: application
+    platform: iOS
+    sources:
+      - path: MuacApp/Sources
+      - path: MuacApp/Resources
+        buildPhase: resources
+      # The same MobileSAM files as Android (fp16 weights): not copied, referenced.
+      - path: ../android/app/src/main/assets/models
+        buildPhase: resources
+        type: folder
+    dependencies:
+      - package: MuacCore
+      - package: OnnxRuntime
+        product: onnxruntime
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: mr.supnum.muacscan
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1"
+        DEVELOPMENT_TEAM: ""   # set your Apple team in Xcode (Signing & Capabilities)
+    info:
+      path: MuacApp/Info.plist
+      properties:
+        CFBundleDisplayName: MUAC-Scan
+        CFBundleDevelopmentRegion: fr
+        CFBundleLocalizations: [fr, ar]
+        UILaunchScreen: {}
+        UIRequiredDeviceCapabilities: [arm64, arkit]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        NSCameraUsageDescription: "La caméra sert uniquement à mesurer le périmètre brachial. Aucune photo n'est enregistrée hors mode recherche."
+        # No ITSAppUsesNonExemptEncryption surprise: AES-GCM is used for local storage only.
+        ITSAppUsesNonExemptEncryption: false

@@ -24,21 +24,21 @@ final class FixtureTests: XCTestCase {
         for c in cases {
             let id = c["id"] as! String
             let kfs = (c["keyframes"] as! [[String: Any]]).map { k in
-                KeyFrame(widthPx: k["width_px"] as! Double,
-                         scale: .depth(zSurfaceMm: k["z_surface_mm"] as! Double, focalPx: k["focal_px"] as! Double,
-                                       reliablePixels: k["reliable_pixels"] as! Int),
-                         thetaRad: k["theta_rad"] as! Double)
+                KeyFrame(widthPx: (k["width_px"] as! NSNumber).doubleValue,
+                         scale: .depth(zSurfaceMm: (k["z_surface_mm"] as! NSNumber).doubleValue, focalPx: (k["focal_px"] as! NSNumber).doubleValue,
+                                       reliablePixels: (k["reliable_pixels"] as! NSNumber).intValue),
+                         thetaRad: (k["theta_rad"] as! NSNumber).doubleValue)
             }
             guard case let .success(res) = pipeline.run(kfs, mode: .arkit) else { return XCTFail("\(id): rejected") }
             // Geometry error against the true perimeter (same tolerances as the Kotlin test).
             let tol = id.contains("noisy") ? 2.5 : 0.5
-            XCTAssertLessThanOrEqual(abs(res.rawPerimeterMm - (c["true_perimeter_mm"] as! Double)), tol, id)
+            XCTAssertLessThanOrEqual(abs(res.rawPerimeterMm - ((c["true_perimeter_mm"] as! NSNumber).doubleValue)), tol, id)
             // Agreement with Kotlin.
             let k = try XCTUnwrap(kotlin[id] as? [String: Any], id)
-            XCTAssertEqual(res.rawPerimeterMm, k["raw_perimeter_mm"] as! Double, accuracy: 1e-4, "\(id) perimeter")
-            XCTAssertEqual(res.uncertaintyMm, k["uncertainty_mm"] as! Double, accuracy: 1e-4, "\(id) uncertainty")
+            XCTAssertEqual(res.rawPerimeterMm, (k["raw_perimeter_mm"] as! NSNumber).doubleValue, accuracy: 1e-4, "\(id) perimeter")
+            XCTAssertEqual(res.uncertaintyMm, (k["uncertainty_mm"] as! NSNumber).doubleValue, accuracy: 1e-4, "\(id) uncertainty")
             XCTAssertEqual(res.model.rawValue, k["model"] as! String, id)
-            XCTAssertEqual(res.coverageDeg, k["coverage_deg"] as! Double, accuracy: 1e-4, "\(id) coverage")
+            XCTAssertEqual(res.coverageDeg, (k["coverage_deg"] as! NSNumber).doubleValue, accuracy: 1e-4, "\(id) coverage")
         }
     }
 }

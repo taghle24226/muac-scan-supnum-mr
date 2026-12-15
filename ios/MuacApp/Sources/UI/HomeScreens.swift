@@ -1,0 +1,290 @@
+import SwiftUI
+import UIKit
+import MuacCore
+
+// MARK: E0 - onboarding, languages, compatibility
+
+struct OnboardingScreen: View {
+    @EnvironmentObject var s: SettingsStore
+    @State private var page = 0
+
+    private let intros: [(String, String, String)] = [
+        ("hand.raised.fill", "intro1_title", "intro1_text"),
+        ("arrow.triangle.2.circlepath", "intro2_title", "intro2_text"),
+        ("checkmark.seal.fill", "intro3_title", "intro3_text"),
+    ]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HeroHeader(title: s.t("onboarding_welcome"), subtitle: s.t("home_subtitle"), symbol: "figure.arms.open") {
+                HStack(spacing: 8) {
+                    ForEach(0..<intros.count, id: \.self) { i in
+                        Capsule().fill(Color.white.opacity(i == page ? 1 : 0.4)).frame(width: i == page ? 30 : 10, height: 10)
+                    }
+                }
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Card {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(s.t("settings_ui_language")).font(Fonts.title)
+                            HStack { ForEach(UiLanguage.allCases) { l in
+                                ChoiceChip(title: l == .fr ? "Français" : "العربية", selected: s.uiLanguage == l) { s.uiLanguage = l }
+                            } }
+                        }
+                    }
+                    AudioLanguageCard()
+                    TabView(selection: $page) {
+                        ForEach(0..<intros.count, id: \.self) { i in
+                            Card {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Image(systemName: intros[i].0).font(.system(size: 34)).foregroundColor(Brand.green)
+                                    Text(s.t(intros[i].1)).font(Fonts.title)
+                                    Text(s.t(intros[i].2)).font(Fonts.body).foregroundColor(Brand.inkSoft)
+                                }
+                            }.tag(i).padding(.bottom, 24)
+                        }
+                    }.tabViewStyle(.page(indexDisplayMode: .never)).frame(height: 230)
+                    CompatibilityCard()
+                }.padding(20)
+            }
+            VStack {
+                PrimaryButton(title: s.t("onboarding_start")) { s.onboardingDone = true }
+            }.padding(20).background(Brand.sand)
+        }
+        .background(Brand.sand.ignoresSafeArea())
+    }
+}
+
+struct AudioLanguageCard: View {
+    @EnvironmentObject var s: SettingsStore
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(s.t("settings_audio_language")).font(Fonts.title)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], alignment: .leading, spacing: 8) {
+                    ForEach(AudioLanguage.allCases) { l in
+                        ChoiceChip(title: s.t(l.titleKey), selected: s.audioLanguage == l) { s.audioLanguage = l }
+                    }
+                }
+                SecondaryButton(title: "🔊 " + s.t("voice_test")) { model.audio.speak(.perfect) }
+                Text(s.t("voice_ready")).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
+            }
+        }
+    }
+}
+
+/// Phone compatibility: ARKit tracking is mandatory; the depth sensor (LiDAR) decides between depth and card mode.
+struct CompatibilityCard: View {
+    @EnvironmentObject var s: SettingsStore
+    var body: some View {
+        let supported = ArSupport.worldTrackingSupported
+        let depth = ArSupport.depthSupported
+        Card {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(s.t("compat_title")).font(Fonts.title)
+                Text(!supported ? s.t("compat_not_supported") : depth ? s.t("compat_depth_ok") : s.t("compat_no_depth"))
+                    .font(Fonts.body).foregroundColor(Brand.inkSoft)
+            }
+        }
+        .onAppear { s.depthSupported = supported && depth }
+    }
+}
+
+// MARK: E1 - home
+
+struct HomeScreen: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var s: SettingsStore
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HeroHeader(title: "MUAC-Scan", subtitle: s.t("home_subtitle"), symbol: "figure.arms.open") {
+                Pill(text: s.t("offline_ok"), symbol: "checkmark.circle")
+            }
+            ScrollView {
+                VStack(spacing: 16) {
+                    ActionTile(symbol: "ruler", title: s.t("home_new_measurement"), subtitle: s.t("home_new_measurement_sub"), primary: true) { model.go(.measure) }
+                    ActionTile(symbol: "person.fill", title: s.t("adult_test"), subtitle: s.t("adult_test_sub")) { model.go(.adultTest) }
+                    ActionTile(symbol: "clock.arrow.circlepath", title: s.t("home_history"), subtitle: s.t("home_history_sub")) { model.go(.history) }
+                    ActionTile(symbol: "gearshape.fill", title: s.t("home_settings"), subtitle: s.t("home_settings_sub")) { model.go(.settings) }
+                    Card {
+                        Label(modeText, systemImage: "arrow.left.and.right").font(Fonts.bodyMedium).foregroundColor(Brand.greenDark)
+                    }
+                    Text(s.t("disclaimer")).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
+                }.padding(20)
+            }
+        }
+        .background(Brand.sand.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var modeText: String {
+        s.forceCard ? s.t("home_mode_card") : s.depthSupported == true ? s.t("home_mode_arcore") : s.t("home_mode_unknown")
+    }
+}
+
+// MARK: E9 - settings, about, tools
+
+struct SettingsScreen: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var s: SettingsStore
+
+    var body: some View {
+        Screen(title: s.t("home_settings"), onBack: { model.back() }, backLabel: s.t("back"), symbol: "gearshape.fill") {
+            Card {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(s.t("settings_ui_language")).font(Fonts.title)
+                    HStack { ForEach(UiLanguage.allCases) { l in
+                        ChoiceChip(title: l == .fr ? "Français" : "العربية", selected: s.uiLanguage == l) { s.uiLanguage = l }
+                    } }
+                }
+            }
+            AudioLanguageCard()
+            Card {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(s.t("settings_mode")).font(Fonts.title)
+                    HStack {
+                        ChoiceChip(title: s.t("settings_mode_auto"), selected: s.mode == .auto) { s.mode = .auto }
+                        ChoiceChip(title: s.t("settings_mode_card"), selected: s.mode == .card) { s.mode = .card }
+                    }
+                    Text(s.depthSupported == true ? s.t("settings_depth_yes") : s.depthSupported == false ? s.t("settings_depth_no") : s.t("settings_depth_unknown"))
+                        .font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
+                }
+            }
+            ActionTile(symbol: "info.circle.fill", title: s.t("about_title"), subtitle: s.t("about_supnum")) { model.go(.about) }
+            ActionTile(symbol: "wrench.and.screwdriver.fill", title: s.t("menu_phase1_tools"), subtitle: s.t("tools_sub")) { model.go(.tools) }
+        }
+    }
+}
+
+struct AboutScreen: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var s: SettingsStore
+    var body: some View {
+        Screen(title: s.t("about_title"), onBack: { model.back() }, backLabel: s.t("back"), symbol: "info.circle.fill") {
+            Card {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("MUAC-Scan " + model.appVersion).font(Fonts.title)
+                    Text(s.t("about_supnum")).font(Fonts.body)
+                    Text(s.t("disclaimer")).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
+                }
+            }
+            Card {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(s.t("about_licences")).font(Fonts.title)
+                    Text(s.t("about_app_licence")).font(Fonts.body)
+                    Text("MobileSAM (Apache 2.0) · ONNX Runtime (MIT) · MediaPipe (Apache 2.0) · Apple Vision / ARKit").font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
+                }
+            }
+        }
+    }
+}
+
+struct ToolsScreen: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var s: SettingsStore
+    var body: some View {
+        Screen(title: s.t("menu_phase1_tools"), subtitle: s.t("tools_sub"), onBack: { model.back() }, backLabel: s.t("back"), symbol: "wrench.and.screwdriver.fill") {
+            ActionTile(symbol: "play.circle.fill", title: s.t("tools_simulate"), subtitle: s.t("tools_simulate_sub")) { model.go(.simulate) }
+        }
+    }
+}
+
+struct SimulationScreen: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var s: SettingsStore
+    @State private var outcome: MeasurementOutcome?
+    @State private var picked: SimulatedMeasurement.Case?
+
+    var body: some View {
+        if let outcome, let picked {
+            ResultFlow(outcome: outcome, child: ChildInfo(ageMonths: 24, sex: .f, household: "SIM"), config: .default,
+                       onExit: { self.outcome = nil; model.back() })
+                .id(picked.rawValue)
+        } else {
+            Screen(title: s.t("simulate_title"), onBack: { model.back() }, backLabel: s.t("back"), symbol: "play.circle.fill") {
+                Text(s.t("simulate_explain")).font(Fonts.body)
+                ForEach(SimulatedMeasurement.Case.allCases) { c in
+                    PrimaryButton(title: s.t(c.titleKey)) {
+                        picked = c
+                        outcome = SimulatedMeasurement.run(c, config: .default)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: E8 - history
+
+struct HistoryScreen: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View { HistoryContent(store: model.store) }
+}
+
+struct HistoryContent: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var s: SettingsStore
+    @ObservedObject var store: SecureStore
+    @State private var filter: String?
+    @State private var shareItem: URL?
+
+    private var rows: [MeasurementRecord] { store.records.filter { filter == nil || $0.nutritionClass == filter } }
+
+    var body: some View {
+        Screen(title: s.t("history_title", store.records.count), onBack: { model.back() }, backLabel: s.t("back"), symbol: "clock.arrow.circlepath") {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack {
+                    ChoiceChip(title: s.t("history_all"), selected: filter == nil) { filter = nil }
+                    ForEach(["SAM", "MAM", "NORMAL"], id: \.self) { c in
+                        ChoiceChip(title: s.t(c == "SAM" ? "result_sam" : c == "MAM" ? "result_mam" : "result_normal").components(separatedBy: " (").first ?? c,
+                                   selected: filter == c) { filter = c }
+                    }
+                }
+            }
+            if rows.isEmpty {
+                Text(s.t("history_empty")).font(Fonts.body).foregroundColor(Brand.inkSoft)
+            }
+            ForEach(rows, id: \.id) { r in
+                Card {
+                    HStack(spacing: 12) {
+                        Circle().fill(color(r.color)).frame(width: 18, height: 18)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(String(format: "%.1f mm", r.correctedMuacMm)).font(Fonts.title)
+                            Text(s.t("history_row", Self.dateText(r.timestampMs), r.ageMonths, r.nutritionClass)).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
+                            if let t = r.tapeMuacMm { Text(s.t("history_tape", t)).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft) }
+                        }
+                    }
+                }
+            }
+            if !rows.isEmpty {
+                PrimaryButton(title: s.t("history_export")) { shareItem = exportFile() }
+            }
+        }
+        .sheet(item: $shareItem) { ShareSheet(url: $0) }
+    }
+
+    private func color(_ c: String) -> Color { c == "RED" ? Brand.tapeRed : c == "YELLOW" ? Brand.tapeYellow : Brand.tapeGreen }
+
+    private static func dateText(_ ms: Int64) -> String {
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm"
+        return f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
+    }
+
+    /// CSV in the temporary folder, shared with the iOS share sheet (AirDrop, Files, Mail...): works without Internet.
+    private func exportFile() -> URL? {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("muac_historique.csv")
+        try? store.csv().write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+}
+
+extension URL: Identifiable { public var id: String { absoluteString } }
+
+struct ShareSheet: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: [url], applicationActivities: nil) }
+    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
+}

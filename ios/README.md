@@ -1,42 +1,83 @@
-# MUAC-Scan iOS (en cours)
+# MUAC-Scan iOS
 
-Version iPhone de MUAC-Scan : Swift, SwiftUI, ARKit. Même parcours, mêmes seuils et même style que l'application Android (`android/`).
+Version iPhone de MUAC-Scan : Swift, SwiftUI, ARKit. Même parcours, mêmes seuils, mêmes textes (français et arabe, de droite à gauche) et même identité visuelle que l'application Android (`android/`).
 
-> **Statut : début de port.** Le paquet `MuacCore` (logique de mesure) est écrit mais **n'a jamais été compilé** : il a été rédigé sur une machine Linux sans Swift ni Xcode. À valider sur un Mac (voir ci-dessous). L'application SwiftUI n'existe pas encore.
+> ## Statut : écrit, jamais compilé
+> Tout le code iOS a été rédigé sur une machine Linux **sans Swift ni Xcode**. Il n'a **jamais été compilé, testé ni lancé**. Il contient très probablement des erreurs de compilation à corriger sur un Mac, et le comportement sur un iPhone (ARKit, Vision, ONNX Runtime) n'est pas vérifié. Ce qui a pu être vérifié sans Mac : les seuils Swift = Kotlin (`scripts/check_ios_config.py`), la conversion des textes (`scripts/convert_strings.py`).
 
 ## Contenu
 
-| Élément | État |
+| Dossier | Rôle |
 | --- | --- |
-| `MuacCore/` : paquet Swift pur (sans UIKit ni ARKit), port de `android/core` | écrit, **non compilé** |
-| `scripts/check_ios_config.py` : seuils Swift = seuils Kotlin (103 valeurs) | vérifié (Python) |
-| Application SwiftUI, capture ARKit, MobileSAM, MediaPipe, base chiffrée, audio, langues | à faire |
+| `MuacCore/` | Paquet Swift pur (Foundation seulement), port de `android/core` : types, seuils, ellipse, géométrie, profondeur, qualité, machine à états de capture, guide du bras, ArUco, masques et transformations MobileSAM, pipeline, classification OMS, CSV, test objet. Compile sous macOS **et Linux**. |
+| `MuacApp/Sources/Services` | ARKit (`ArSession`), capture (`CaptureController`), pose du bras (`PoseDetector`, framework Vision), manche (`SleeveDetector`, MediaPipe), MobileSAM (`SamSegmenter`, ONNX Runtime), calcul (`MeasurementOrchestrator`), stockage chiffré (`SecureStore`), voix et vibrations (`Feedback`), réglages (`Settings`), conversions d'image (`ImageUtils`). |
+| `MuacApp/Sources/UI` | SwiftUI : thème, composants, accueil, réglages, historique, fiche, consignes, capture, résultat, mode « Test sur adulte ». |
+| `MuacApp/Resources` | `fr.lproj` et `ar.lproj` générés depuis les `strings.xml` Android. |
+| `project.yml`, `Podfile` | Génération du projet Xcode (XcodeGen) et dépendance MediaPipe (CocoaPods). |
+| `scripts/` | `check_ios_config.py`, `convert_strings.py`, `download_models.sh`. |
 
-### Déjà porté dans `MuacCore`
-Types et poses, `MeasurementConfig` (tous les seuils, mode adulte compris), statistiques et angles, ajustement d'ellipse (Levenberg-Marquardt, pondération de Huber), périmètre de Ramanujan, conversion px → mm (profondeur et carte), angle de vue, largeur sur masque, repère du bras, contrôles qualité et messages de guidage, correction α β et incertitude, classification OMS, pipeline complet.
+## Ce qui est porté, ce qui ne l'est pas
 
-### Reste à porter
-Échantillonnage de profondeur (`DepthSampler`), `KeyframeMeasurer`, évaluateur d'image en direct, machine à états de capture, sélection des images clés, guide du bras, détecteur ArUco, opérations sur masque et transformations SAM, qualité d'image, formats CSV/session, test objet, hash du PIN.
+| Fonction Android | iOS |
+| --- | --- |
+| Parcours E0 à E9 (bienvenue, accueil, fiche enfant, consignes, capture, calcul, œdème, résultat, historique, réglages, à propos) | ✅ écrit |
+| Mode « Test sur adulte » (démonstration jury) et son CSV `adultes_test.csv` | ✅ écrit |
+| Capture guidée, guide du bras, messages précis, vibrations, voix | ✅ écrit |
+| Mode carte ArUco (détecteur Swift pur) | ✅ écrit |
+| Mesure simulée (Outils), utilisable dans le **simulateur** iOS | ✅ écrit |
+| Historique chiffré, export CSV (feuille de partage iOS) | ✅ écrit |
+| Mode recherche (PIN, sessions chiffrées, ZIP) | ❌ non porté |
+| Synchronisation HTTPS optionnelle (variante `sync`) | ❌ non porté |
+| Outils Distance et Test objet (le calcul `ObjectTestCalculator` est porté, pas les écrans) | ❌ écrans non portés |
+| Messages audio enregistrés | ⚠️ les `.ogg` ne sont pas lisibles : à convertir en `.m4a` ; en attendant, la voix du système lit le texte |
 
-## Valider sur un Mac
+## Correspondances Android → iOS
+
+| Android | iOS | Remarque |
+| --- | --- | --- |
+| ARCore (poses, Depth API) | ARKit, `sceneDepth` | **La profondeur exige un LiDAR (iPhone Pro).** Les autres iPhone utilisent le mode carte ArUco. |
+| MediaPipe Pose | Vision `VNDetectHumanBodyPoseRequest` | Pas de modèle à embarquer. Comme MediaPipe, entraîné surtout sur des adultes. |
+| MediaPipe segmenteur multiclasse (manche) | MediaPipe (CocoaPods) | Sans le pod, la manche est « inconnue » et la capture ne démarre jamais (volontaire : on ne suppose jamais qu'une valeur est bonne). |
+| MobileSAM, ONNX Runtime | MobileSAM, ONNX Runtime (paquet Swift) | **Les mêmes fichiers `.onnx`** (référencés dans `android/app/src/main/assets/models`, non copiés). |
+| Room + SQLCipher + Keystore | JSON chiffré AES-256-GCM (CryptoKit), clé dans le Trousseau | Voir `docs/DECISIONS_IOS.md`. |
+| Compose, Material 3 | SwiftUI | Mêmes couleurs, texte ≥ 18 pt, boutons ≥ 56 pt. |
+| TextToSpeech, `.ogg` | `AVSpeechSynthesizer`, `.m4a` | |
+| Vibrator | `UIImpactFeedbackGenerator` | |
+
+## Mettre en route (sur un Mac)
+
+Prérequis : Xcode 15 ou plus, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`), CocoaPods.
 
 ```bash
-cd ios/MuacCore
-swift build
-swift test
+# 1. Vérifier le calcul seul, sans iPhone
+cd ios/MuacCore && swift build && swift test
+
+# 2. Modèle de manche (MediaPipe), une seule fois
+cd .. && ./scripts/download_models.sh
+
+# 3. Projet Xcode
+xcodegen generate && pod install
+open MuacScan.xcworkspace
 ```
 
-`FixtureTests` lance le pipeline Swift sur `android/core/src/test/resources/synthetic_cases.json` et compare à `research/tests/fixtures/kotlin_synthetic_results.json` (le résultat du pipeline Kotlin) : périmètre et incertitude à 1e-4 mm près. C'est le critère pour dire que le port est fidèle. Les autres tests reprennent ceux de Kotlin (classification, qualité, géométrie).
+Dans Xcode : choisir votre équipe (Signing & Capabilities), brancher un iPhone, lancer. Pour le simulateur (sans caméra) : **Réglages → Outils → Mesure simulée**.
 
-Contrôle des seuils, sans Mac :
+### Premier build : attendez-vous à corriger
+1. Erreurs de compilation (code jamais compilé). Commencer par `swift test` dans `MuacCore` : si ce paquet compile et que `FixtureTests` passe, le calcul est fidèle à Kotlin (périmètre et incertitude à 1e-4 mm).
+2. Noms d'API à confirmer dans la version installée : ONNX Runtime (`ORTSession`, `ORTValue`), MediaPipe (`ImageSegmenter`, `MPPMask`), ARKit (`smoothedSceneDepth`).
 
-```bash
-python3 ios/scripts/check_ios_config.py
-```
+## Points à valider sur un iPhone
 
-## Choix pour la suite
+- **Repère de l'image** : `capturedImage` est en paysage ; l'application est verrouillée en portrait. Les conversions capteur ↔ portrait sont dans `CameraGeometry` (`ImageUtils.swift`). Si les points du bras sont décalés ou tournés, c'est là.
+- **Gauche / droite de Vision** : vérifier que `leftShoulder` est bien le bras gauche de l'enfant.
+- **Pose ARKit** : translations en mètres converties en millimètres ; mêmes axes caméra qu'ARCore (−Z devant). À confirmer par une mesure d'objet de périmètre connu.
+- **Confiance de profondeur** : ARKit donne 0 / 1 / 2 ; mappée à 0 / 128 / 255, donc seule la confiance « haute » passe le seuil 200.
+- **Profondeur sur un bras d'enfant** : la résolution LiDAR (256 × 192) est faible ; vérifier le nombre de pixels fiables (journal `MuacDiag` dans la console Xcode).
+- **Enfants** : Vision et MediaPipe sont entraînés surtout sur des adultes. Même risque que sur Android (voir `docs/PROGRESS.md`).
+- **Temps de calcul** (< 3 s visé) : jamais mesuré.
 
-- **Profondeur** : ARKit `sceneDepth` exige un LiDAR (iPhone Pro). Les autres iPhone passent en mode carte ArUco.
-- **Poses** : ARKit et ARCore ont les mêmes axes caméra (regarde vers −Z, +Y en haut, +X à droite) ; les translations ARKit sont en mètres, à multiplier par 1000 avant de construire `Pose`. À vérifier sur appareil.
-- **Audio** : les `.ogg` ne sont pas lisibles par `AVAudioPlayer` ; les 100 fichiers devront être convertis en `.m4a`.
-- **Règle** : un seuil se change dans `Config.swift` **et** `MeasurementConfig.kt`, puis `check_ios_config.py` doit passer.
+## Règles
+
+- Un seuil se change dans `MuacCore/Sources/MuacCore/Config.swift` **et** `android/.../MeasurementConfig.kt`, puis `python3 ios/scripts/check_ios_config.py` doit passer.
+- Les textes se changent dans les `strings.xml` Android, puis `python3 ios/scripts/convert_strings.py` régénère les fichiers iOS. Ne pas éditer les `.strings` à la main.
+- Aucun appel réseau dans le parcours de mesure ; pas de télémétrie ; consentement obligatoire.

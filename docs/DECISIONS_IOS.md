@@ -1,0 +1,43 @@
+# Décisions techniques : version iOS
+
+Format : date — sujet — décision — raison. Complète `DECISIONS.md` (Android).
+
+## 2026-12-15 — Réécrire en Swift plutôt que partager le code
+
+- Le module `android/core` (Kotlin/JVM pur) est **porté à la main** en Swift (`ios/MuacCore`), pas partagé par Kotlin Multiplatform.
+- Raison : KMP aurait changé tout l'outillage Android déjà validé. Le port est vérifiable : mêmes fixtures (`synthetic_cases.json`, images ArUco de référence) et comparaison avec les résultats Kotlin (`kotlin_synthetic_results.json`), comme pour le port Python (écart de 5×10⁻⁷ mm).
+- Les seuils sont dans un seul fichier Swift ; `check_ios_config.py` vérifie qu'ils sont identiques à Kotlin.
+
+## 2026-12-15 — Rédigé sans chaîne d'outils Swift
+
+- Aucune compilation possible sur la machine de développement (Linux, pas de Swift ni Xcode). Le code est marqué « à valider sur Mac » ; le paquet `MuacCore` est écrit pour compiler aussi sous Linux afin de pouvoir être testé sans Xcode dès qu'une chaîne Swift est disponible.
+
+## 2026-12-15 — Profondeur : LiDAR seulement
+
+- ARKit `sceneDepth` exige un LiDAR. Sans LiDAR, mode carte ArUco (le détecteur est en Swift pur).
+- Confiance 0/1/2 → 0/128/255 : seule la confiance « haute » passe `minConfidence = 200`. Profondeur « dense » = `smoothedSceneDepth`.
+- Les poses ARKit sont en mètres : converties en millimètres (`CameraGeometry.pose`).
+
+## 2026-12-15 — Pose du bras : framework Vision
+
+- `VNDetectHumanBodyPoseRequest` à la place de MediaPipe Pose : aucun modèle à embarquer, aucune dépendance. Épaule, coude, poignet gauches (et droits pour le message « c'est le bras droit »).
+- Risque identique à Android : modèles entraînés surtout sur des adultes. À mesurer sur enfants avant toute conclusion.
+
+## 2026-12-15 — Manche : MediaPipe via CocoaPods
+
+- Seul le segmenteur multiclasse (`selfie_multiclass_256x256`) reste en MediaPipe, car Vision n'a pas de classe « vêtement ». Sans le pod, la manche est inconnue et la capture ne démarre pas : on ne suppose jamais qu'un contrôle est bon.
+
+## 2026-12-15 — Stockage chiffré sans SQLCipher
+
+- Historique = un document JSON chiffré en **AES-256-GCM** (CryptoKit), clé de 256 bits dans le **Trousseau** (`AfterFirstUnlockThisDeviceOnly`, jamais synchronisée iCloud), fichier exclu des sauvegardes et protégé (`completeFileProtection`).
+- Raison : évite une dépendance (SQLCipher) pour quelques centaines d'enregistrements. Limite : tout le fichier est réécrit à chaque ajout ; à revoir au-delà de quelques milliers de mesures.
+- Le format CSV d'export est identique à Android (même en-têtes, `;`, virgule décimale, BOM).
+
+## 2026-12-15 — Audio
+
+- Les `.ogg` d'Android ne sont pas lisibles par `AVAudioPlayer`. L'application cherche `<code>_<message>.m4a` dans le bundle, sinon lit le texte avec `AVSpeechSynthesizer` (arabe pour l'arabe et le hassaniya, français pour les autres langues), comme Android.
+
+## 2026-12-15 — Périmètre de la première version
+
+- Porté : parcours complet, mode « Test sur adulte », mode carte, historique, export, simulation.
+- Non porté : mode recherche, synchronisation HTTPS, écrans Distance et Test objet.

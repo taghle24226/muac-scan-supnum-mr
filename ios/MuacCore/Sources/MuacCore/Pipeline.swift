@@ -33,7 +33,11 @@ public struct MeasurementPipeline {
         if usable.count < config.fit.minFramesForEllipse {
             return .rejected(.notEnoughKeyframes, detail: "\(usable.count) usable keyframes")
         }
+        if usable.contains(where: { !$0.widthPx.isFinite || !$0.thetaRad.isFinite }) {
+            return .rejected(.fitFailed, detail: "non-finite keyframe")
+        }
         let widthsMm = usable.map { scale.widthMm(widthPx: $0.widthPx, scale: $0.scale) }
+        if widthsMm.contains(where: { !$0.isFinite }) { return .rejected(.fitFailed, detail: "non-finite width") }
         let obs = zip(usable, widthsMm).map { WidthObservation(thetaRad: $0.thetaRad, widthMm: $1) }
         let fit = fitter.fit(obs)
         if !fit.perimeterMm.isFinite { return .rejected(.fitFailed, detail: "non-finite perimeter") }
