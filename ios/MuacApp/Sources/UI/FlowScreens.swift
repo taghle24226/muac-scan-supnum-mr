@@ -3,30 +3,25 @@ import MuacCore
 
 struct ChildInfo { var ageMonths: Int; var sex: Sex; var household: String? }
 
-/// Measurement flow (screens E2 to E7) and the adult test flow (jury demonstrations, phase 1 volunteers).
+/// Measurement flow (screens E2 to E7).
 struct MeasurementFlow: View {
-    let adult: Bool
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var s: SettingsStore
 
-    enum Stage { case form, instructions, capture, computing, result, adultResult }
+    enum Stage { case form, instructions, capture, computing, result }
     @State private var stage = Stage.form
     @State private var child = ChildInfo(ageMonths: 24, sex: .f, household: nil)
-    @State private var volunteer = ""
-    @State private var tapeText = ""
-    @State private var attempts: [Double] = []
     @State private var outcome: MeasurementOutcome?
     @State private var captureKey = 0
 
-    private var config: MeasurementConfig { adult ? .adultTestConfig : .default }
+    private let config = MeasurementConfig.default
 
     var body: some View {
         switch stage {
         case .form:
-            adult ? AnyView(AdultForm(volunteer: $volunteer, tape: $tapeText, onNext: { stage = .instructions }, onBack: { model.back() }))
-                  : AnyView(ChildForm(child: $child, onNext: { stage = .instructions }, onBack: { model.back() }))
+            ChildForm(child: $child, onNext: { stage = .instructions }, onBack: { model.back() })
         case .instructions:
-            InstructionsScreen(adult: adult, onStart: { captureKey += 1; stage = .capture }, onBack: { stage = .form })
+            InstructionsScreen(onStart: { captureKey += 1; stage = .capture }, onBack: { stage = .form })
         case .capture:
             CaptureScreen(mode: model.measurementMode, config: config, onBack: { stage = .instructions }, onCaptured: { frames in
                 stage = .computing
@@ -34,8 +29,7 @@ struct MeasurementFlow: View {
                     let o = await MeasurementOrchestrator(config: config).measure(frames: frames, mode: model.measurementMode)
                     await MainActor.run {
                         outcome = o
-                        if adult { recordAdult(o) }
-                        stage = adult ? .adultResult : .result
+                        stage = .result
                     }
                 }
             }).id(captureKey)
@@ -45,21 +39,7 @@ struct MeasurementFlow: View {
             if let outcome {
                 ResultFlow(outcome: outcome, child: child, config: config, onExit: { model.home() })
             }
-        case .adultResult:
-            if let outcome {
-                AdultResultScreen(outcome: outcome, tapeMm: Double(tapeText.replacingOccurrences(of: ",", with: ".")), volunteer: volunteer, attempts: attempts,
-                                  onAgain: { captureKey += 1; stage = .capture },
-                                  onNext: { volunteer = ""; tapeText = ""; attempts = []; stage = .form },
-                                  onExit: { model.home() })
-            }
         }
-    }
-
-    private func recordAdult(_ o: MeasurementOutcome) {
-        let tape = Double(tapeText.replacingOccurrences(of: ",", with: "."))
-        model.adultLog.append(volunteer: volunteer, attempt: attempts.count + 1, result: o.result, tapeMm: tape, distanceMm: o.distanceMm,
-                              computeMs: Int64(o.timings.totalMs), device: model.deviceName, appVersion: model.appVersion)
-        if case let .success(r) = o.result { attempts.append(r.correctedMuacMm) }
     }
 }
 
@@ -112,51 +92,9 @@ struct ChildForm: View {
     }
 }
 
-// MARK: Adult form (test mode)
-
-struct AdultForm: View {
-    @Binding var volunteer: String
-    @Binding var tape: String
-    let onNext: () -> Void
-    let onBack: () -> Void
-    @EnvironmentObject var model: AppModel
-    @EnvironmentObject var s: SettingsStore
-    @State private var consent = false
-    @State private var shareItem: SharedFile?
-
-    var body: some View {
-        Screen(title: s.t("adult_test"), onBack: onBack, backLabel: s.t("back"), symbol: "person.fill") {
-            Text(s.t("adult_explain")).font(Fonts.body)
-            Card {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(s.t("adult_volunteer")).font(Fonts.titleMedium)
-                    TextField("V01", text: $volunteer).textInputAutocapitalization(.characters).font(Fonts.title).padding(14)
-                        .background(RoundedRectangle(cornerRadius: 14).stroke(Brand.line, lineWidth: 2))
-                    Text(s.t("adult_tape")).font(Fonts.titleMedium)
-                    TextField("300", text: $tape).keyboardType(.decimalPad).font(Fonts.title).padding(14)
-                        .background(RoundedRectangle(cornerRadius: 14).stroke(Brand.line, lineWidth: 2))
-                }
-            }
-            Card {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(s.t("adult_position_title")).font(Fonts.titleMedium)
-                    ForEach(1...4, id: \.self) { Text("• " + s.t("adult_position_\($0)")).font(Fonts.bodyMedium) }
-                }
-            }
-            Card { ToggleRow(title: s.t("adult_consent"), isOn: $consent) }
-            PrimaryButton(title: s.t("adult_start"), enabled: consent && !volunteer.trimmingCharacters(in: .whitespaces).isEmpty) { onNext() }
-            if model.adultLog.count() > 0 {
-                SecondaryButton(title: s.t("adult_share", model.adultLog.count())) { shareItem = SharedFile(url: model.adultLog.url) }
-            }
-        }
-        .sheet(item: $shareItem) { ShareSheet(url: $0.url) }
-    }
-}
-
 // MARK: E3 - instructions
 
 struct InstructionsScreen: View {
-    let adult: Bool
     let onStart: () -> Void
     let onBack: () -> Void
     @EnvironmentObject var s: SettingsStore
@@ -347,70 +285,6 @@ struct RejectedScreen: View {
                 Text(s.t("rejected_use_tape")).font(Fonts.body).foregroundColor(Brand.inkSoft)
             } }
             PrimaryButton(title: s.t("finish"), action: onExit)
-        }
-    }
-}
-
-// MARK: Adult result
-
-struct AdultResultScreen: View {
-    let outcome: MeasurementOutcome
-    let tapeMm: Double?
-    let volunteer: String
-    let attempts: [Double]
-    let onAgain: () -> Void
-    let onNext: () -> Void
-    let onExit: () -> Void
-    @EnvironmentObject var s: SettingsStore
-
-    var body: some View {
-        switch outcome.result {
-        case let .rejected(reason, _):
-            RejectedScreen(reason: reason, onExit: onAgain)
-        case let .success(r):
-            Screen(title: s.t("adult_result_title", volunteer), symbol: "person.fill") {
-                Card {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(String(format: "%.0f mm", r.correctedMuacMm)).font(.system(size: 56, weight: .black)).foregroundColor(Brand.green)
-                        Text(s.t("adult_uncertainty", r.uncertaintyMm)).font(Fonts.body)
-                        Text(s.t("adult_not_diagnosis")).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
-                    }
-                }
-                if let tape = tapeMm {
-                    let diff = r.correctedMuacMm - tape
-                    Card {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(s.t("adult_compare_title")).font(Fonts.titleMedium)
-                            Text(s.t("adult_diff", diff, 100 * diff / tape)).font(Fonts.body)
-                            Text(s.t(abs(diff) <= 10 ? "adult_diff_ok" : "adult_diff_far", 10.0))
-                                .font(Fonts.bodyMedium).foregroundColor(abs(diff) <= 10 ? Brand.green : Brand.error)
-                        }
-                    }
-                }
-                Card {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(s.t("adult_details_title")).font(Fonts.titleMedium)
-                        Text(outcome.distanceMm.map { s.t("adult_distance", $0 / 10) } ?? s.t("adult_distance_unknown")).font(Fonts.bodyMedium)
-                        Text(s.t(r.mode == .arkit ? "adult_scale_depth" : "adult_scale_card")).font(Fonts.bodyMedium)
-                        Text(s.t("adult_keyframes", r.keyframesUsed, r.coverageDeg)).font(Fonts.bodyMedium)
-                        Text(s.t("adult_model", s.t(r.model == .ellipse ? "adult_model_ellipse" : "adult_model_circle"), r.fitResidualMm, 2 * r.semiAxisAMm, 2 * r.semiAxisBMm)).font(Fonts.bodyMedium)
-                        Text(s.t("adult_raw", r.rawPerimeterMm)).font(Fonts.bodyMedium)
-                        Text(s.t("adult_time", Double(outcome.timings.totalMs) / 1000)).font(Fonts.bodyMedium)
-                    }
-                }
-                if attempts.count > 1 {
-                    Card {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(s.t("adult_repeat_title")).font(Fonts.titleMedium)
-                            ForEach(Array(attempts.enumerated()), id: \.offset) { i, v in Text(s.t("adult_repeat_item", i + 1, v)).font(Fonts.bodyMedium) }
-                            Text(s.t("adult_spread", (attempts.max() ?? 0) - (attempts.min() ?? 0), 5.0)).font(Fonts.body)
-                        }
-                    }
-                }
-                SecondaryButton(title: s.t("adult_again"), action: onAgain)
-                PrimaryButton(title: s.t("adult_next"), action: onNext)
-                SecondaryButton(title: s.t("finish"), action: onExit)
-            }
         }
     }
 }

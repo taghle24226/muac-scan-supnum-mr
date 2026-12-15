@@ -1,13 +1,12 @@
 import SwiftUI
 import MuacCore
 
-enum Route: Hashable { case measure, adultTest, history, settings, about, tools, simulate }
+enum Route: Hashable { case measure, history, settings, about, tools, simulate }
 
 /// Shared state of the app: settings, storage, audio, navigation.
 final class AppModel: ObservableObject {
     let settings = SettingsStore()
     let store = SecureStore()
-    let adultLog = AdultTestLog()
     let haptics = Haptics()
     lazy var audio = GuidanceAudio(settings: settings)
     @Published var path: [Route] = []
@@ -20,7 +19,6 @@ final class AppModel: ObservableObject {
     var measurementMode: MeasurementMode { settings.forceCard ? .card : .arkit }
 
     var appVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0" }
-    var deviceName: String { UIDevice.current.model + " " + (UIDevice.current.systemVersion) }
 }
 
 @main
@@ -50,8 +48,7 @@ struct RootView: View {
             NavigationStack(path: $model.path) {
                 HomeScreen().navigationDestination(for: Route.self) { route in
                     switch route {
-                    case .measure: MeasurementFlow(adult: false)
-                    case .adultTest: MeasurementFlow(adult: true)
+                    case .measure: MeasurementFlow()
                     case .history: HistoryScreen()
                     case .settings: SettingsScreen()
                     case .about: AboutScreen()

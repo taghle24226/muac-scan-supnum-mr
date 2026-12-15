@@ -106,7 +106,6 @@ struct HomeScreen: View {
             ScrollView {
                 VStack(spacing: 16) {
                     ActionTile(symbol: "ruler", title: s.t("home_new_measurement"), subtitle: s.t("home_new_measurement_sub"), primary: true) { model.go(.measure) }
-                    ActionTile(symbol: "person.fill", title: s.t("adult_test"), subtitle: s.t("adult_test_sub")) { model.go(.adultTest) }
                     ActionTile(symbol: "clock.arrow.circlepath", title: s.t("home_history"), subtitle: s.t("home_history_sub")) { model.go(.history) }
                     ActionTile(symbol: "gearshape.fill", title: s.t("home_settings"), subtitle: s.t("home_settings_sub")) { model.go(.settings) }
                     Card {
