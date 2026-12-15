@@ -28,6 +28,8 @@ data class EllipseFit(
     val perimeterSigmaMm: Double,
     val coverageDeg: Double,
     val iterations: Int,
+    val boundActive: Boolean = false,
+    val effectiveFrames: Int = 0,
 )
 
 /**
@@ -77,9 +79,20 @@ class EllipseFitter(
         val weightedSse = sse(observations, s.params, weights)
         val rms = sqrt(weightedSse / weights.sum())
         val perimeter = Perimeter.ramanujan(a, b)
-        val sigma = perimeterSigma(observations, s.params, weightedSse, weights)
-        return EllipseFit(PerimeterModel.ELLIPSE, a, b, normalizePhi(phi), perimeter, rms, sigma, coverageDeg, iterations)
+        val boundActive = listOf(a, b).any { axis ->
+            abs(axis - fit.minSemiAxisMm) <= 1e-3 || abs(axis - fit.maxSemiAxisMm) <= 1e-3
+        }
+        // A view with less than half weight cannot establish the endpoints of a sweep.
+        val supportedAngles = observations.indices.filter { weights[it] >= 0.5 }.map { observations[it].thetaRad }
+        val effectiveCoverage = Angles.toDeg(Angles.coverage(supportedAngles))
+        val sigma = perimeterSigma(observations, s.params, weightedSse, weights) * coverageInflation(effectiveCoverage) +
+            if (boundActive) uncertainty.circularModelPenaltyMm else 0.0
+        return EllipseFit(PerimeterModel.ELLIPSE, a, b, normalizePhi(phi), perimeter, rms, sigma, effectiveCoverage,
+            iterations, boundActive, supportedAngles.size)
     }
+
+    private fun coverageInflation(coverage: Double): Double =
+        max(1.0, capture.targetCoverageDeg / max(capture.minCoverageDeg, coverage).coerceAtLeast(1e-9))
 
     private fun circle(observations: List<WidthObservation>, coverageDeg: Double): EllipseFit {
         val widths = observations.map { it.widthMm }
@@ -88,7 +101,8 @@ class EllipseFitter(
         // Median of n samples has σ ≈ 1.2533·σ/√n; floor σ with the configured noise floor.
         val wSigma = max(Stats.stdDev(widths), uncertainty.minWidthNoiseMm)
         val pSigma = PI * 1.2533 * wSigma / sqrt(widths.size.toDouble())
-        return EllipseFit(PerimeterModel.CIRCLE, d / 2, d / 2, 0.0, Perimeter.circle(d), rms, pSigma, coverageDeg, 0)
+        return EllipseFit(PerimeterModel.CIRCLE, d / 2, d / 2, 0.0, Perimeter.circle(d), rms,
+            pSigma * coverageInflation(coverageDeg), coverageDeg, 0, effectiveFrames = widths.size)
     }
 
     private class Solution(val params: DoubleArray, val sse: Double, val iterations: Int)
@@ -210,10 +224,11 @@ internal object Linear {
     /** Solves a 3×3 system by Gaussian elimination with partial pivoting; null if singular. */
     fun solve3(m: Array<DoubleArray>, rhs: DoubleArray): DoubleArray? {
         val a = Array(3) { i -> doubleArrayOf(m[i][0], m[i][1], m[i][2], rhs[i]) }
+        val tolerance = 1e-12 * m.indices.maxOf { abs(m[it][it]) }
         for (col in 0 until 3) {
             var piv = col
             for (r in col + 1 until 3) if (abs(a[r][col]) > abs(a[piv][col])) piv = r
-            if (abs(a[piv][col]) < 1e-14) return null
+            if (abs(a[piv][col]) <= tolerance) return null
             val t = a[col]; a[col] = a[piv]; a[piv] = t
             for (r in 0 until 3) if (r != col) {
                 val f = a[r][col] / a[col][col]

@@ -81,6 +81,8 @@ class EllipseFit:
     rms_residual_mm: float
     perimeter_sigma_mm: float
     coverage_deg: float
+    bound_active: bool = False
+    effective_frames: int = 0
 
 
 def _model(theta, p):
@@ -117,12 +119,17 @@ def _sse(obs, p, weights):
 
 
 def _solve3(m, r):
-    try:
-        if abs(np.linalg.det(m)) < 1e-30:
+    a = np.column_stack((m, r))
+    tolerance = 1e-12 * np.max(np.abs(np.diag(m)))
+    for col in range(3):
+        pivot = col + int(np.argmax(np.abs(a[col:, col])))
+        if abs(a[pivot, col]) <= tolerance:
             return None
-        return np.linalg.solve(m, r)
-    except np.linalg.LinAlgError:
-        return None
+        a[[col, pivot]] = a[[pivot, col]]
+        for row in range(3):
+            if row != col:
+                a[row, col:] -= (a[row, col] / a[col, col]) * a[col, col:]
+    return a[:, 3] / a.diagonal()
 
 
 def _lm(obs, start, weights):
@@ -158,6 +165,10 @@ def _lm(obs, start, weights):
     return p, cost
 
 
+def _coverage_inflation(coverage):
+    return max(1.0, CAP.target_coverage_deg / max(CAP.min_coverage_deg, coverage, 1e-9))
+
+
 def fit_ellipse(obs):
     """obs: list of (theta_rad, width_mm)."""
     cov = math.degrees(coverage_rad([t for t, _ in obs]))
@@ -167,7 +178,7 @@ def fit_ellipse(obs):
         rms = math.sqrt(sum((w - d) ** 2 for w in widths) / len(widths))
         wsig = max(float(np.std(widths, ddof=1)) if len(widths) > 1 else 0.0, UNC.min_width_noise_mm)
         psig = math.pi * 1.2533 * wsig / math.sqrt(len(widths))
-        return EllipseFit("CIRCLE", d / 2, d / 2, 0.0, math.pi * d, rms, psig, cov)
+        return EllipseFit("CIRCLE", d / 2, d / 2, 0.0, math.pi * d, rms, psig * _coverage_inflation(cov), cov, effective_frames=len(obs))
     imax = int(np.argmax(widths)); imin = int(np.argmin(widths))
     a0 = _clamp(widths[imax] / 2); b0 = _clamp(min(widths[imin] / 2, a0))
     starts = [obs[imax][0], obs[imin][0] + math.pi / 2] + [k * math.pi / 4 for k in range(4)]
@@ -195,7 +206,15 @@ def fit_ellipse(obs):
     g = np.array([(ramanujan(a + h, b) - ramanujan(a - h, b)) / (2 * h), (ramanujan(a, b + h) - ramanujan(a, b - h)) / (2 * h), 0.0])
     x = _solve3(jtj, g)
     sigma = (math.pi * math.sqrt(s2) * 1.2533 / math.sqrt(n) * 2) if x is None else math.sqrt(max(s2 * float(g @ x), 0.0))
-    return EllipseFit("ELLIPSE", a, b, phi % math.pi, ramanujan(a, b), math.sqrt(sse / sum(weights)), sigma, cov)
+    bound_active = any(abs(axis - bound) <= 1e-3 for axis in (a, b)
+                       for bound in (FIT.min_semi_axis_mm, FIT.max_semi_axis_mm))
+    supported_angles = [t for (t, _), weight in zip(obs, weights) if weight >= 0.5]
+    cov = math.degrees(coverage_rad(supported_angles))
+    sigma *= _coverage_inflation(cov)
+    if bound_active:
+        sigma += UNC.circular_model_penalty_mm
+    return EllipseFit("ELLIPSE", a, b, phi % math.pi, ramanujan(a, b), math.sqrt(sse / sum(weights)), sigma, cov,
+                      bound_active, len(supported_angles))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -240,43 +259,61 @@ def run_pipeline(keyframes, mode="ARCORE", alpha=None, beta=None):
         k.mm_per_px is None and k.reliable_pixels >= DEPTH.min_reliable_pixels and (k.z_surface_mm or 0) > 0 and (k.focal_px or 0) > 0)]
     if not usable and ok:
         return {"status": "rejected", "reason": "NOT_ENOUGH_DEPTH"}
-    if len(usable) < FIT.min_frames_for_ellipse:
+    minimum_views = max(CAP.reduced_keyframes, FIT.min_frames_for_ellipse)
+    if len(usable) < minimum_views:
         return {"status": "rejected", "reason": "NOT_ENOUGH_KEYFRAMES"}
     widths = [k.width_px * k.mm_per_px * k.arm_to_marker_depth_ratio if k.mm_per_px
               else depth_width_mm(k.width_px, k.z_surface_mm, k.focal_px) for k in usable]
     fit = fit_ellipse([(k.theta_rad, w) for k, w in zip(usable, widths)])
+    if fit.effective_frames < minimum_views:
+        return {"status": "rejected", "reason": "NOT_ENOUGH_KEYFRAMES"}
     if not fit.rms_residual_mm < MAX_FIT_RESIDUAL_MM:
         return {"status": "rejected", "reason": "INCONSISTENT_WIDTHS", "rms": fit.rms_residual_mm}
     depths = [k.z_surface_mm for k in usable if k.mm_per_px is None]
     return {
         "status": "success", "raw_perimeter_mm": fit.perimeter_mm, "corrected_muac_mm": alpha * fit.perimeter_mm + beta,
         "uncertainty_mm": uncertainty(fit, depths, mode, alpha, any(k.dense_depth for k in usable)),
-        "model": fit.model, "a_mm": fit.a, "b_mm": fit.b,
+        "model": fit.model, "a_mm": fit.a, "b_mm": fit.b, "bound_active": fit.bound_active,
+        "limited_fit": fit.bound_active or fit.coverage_deg < CAP.min_coverage_deg,
         "coverage_deg": fit.coverage_deg, "fit_residual_mm": fit.rms_residual_mm, "keyframes_used": len(usable), "widths_mm": widths,
     }
 
 
-def classify(muac_mm, oedema="NO", uncertainty_mm=0.0):
+def classify(muac_mm, oedema="NO", uncertainty_mm=0.0, age_months=None, limited_fit=False):
     if oedema == "YES":
-        return {"class": "SAM", "needs_tape_check": False}
+        return {"class": "SAM", "needs_tape_check": True, "incomplete_assessment": False}
+    if age_months is not None and not CLS.min_age_months <= age_months <= CLS.max_age_months:
+        return {"class": "OUT_OF_RANGE", "needs_tape_check": False, "incomplete_assessment": False}
+    if oedema == "UNKNOWN" and muac_mm >= CLS.sam_threshold_mm:
+        return {"class": "INCOMPLETE", "needs_tape_check": True, "incomplete_assessment": True}
     cls = "SAM" if muac_mm < CLS.sam_threshold_mm else "MAM" if muac_mm < CLS.mam_threshold_mm else "NORMAL"
     near = abs(muac_mm - CLS.sam_threshold_mm) <= CLS.borderline_band_mm or abs(muac_mm - CLS.mam_threshold_mm) <= CLS.borderline_band_mm
-    return {"class": cls, "needs_tape_check": near or uncertainty_mm > UNC.max_uncertainty_mm}
+    return {"class": cls, "needs_tape_check": limited_fit or near or uncertainty_mm > UNC.max_uncertainty_mm,
+            "incomplete_assessment": False}
 
 
 # ---------------------------------------------------------------------------------------------
 # One research-session keyframe → KeyFrame (KeyframeMeasurer.kt), with an injectable mask
 # ---------------------------------------------------------------------------------------------
-def _depth_sample(depth_mm, confidence, mask, arm, half_spread_px, core_half_width_px, dense_mm):
+IDENTITY_UV = (0.0, 0.0, 1.0, 1.0)
+
+
+def _depth_sample(depth_mm, confidence, mask, arm, half_spread_px, core_half_width_px, dense_mm, depth_uv):
     h, w = mask.shape
     dh, dw = depth_mm.shape
+    ox, oy, sx, sy = depth_uv
+    if not all(map(math.isfinite, depth_uv)) or sx <= 0 or sy <= 0:
+        return None, 0, False
 
     def values(source, dense):
         full, core = [], []
         for dy, dx in np.argwhere((source >= DEPTH.min_valid_depth_mm) & (source <= DEPTH.max_valid_depth_mm)):
             if not dense and confidence[dy, dx] < DEPTH.min_confidence:
                 continue
-            ix, iy = (dx + 0.5) * (w / dw), (dy + 0.5) * (h / dh)
+            ix = ((dx + 0.5) / dw - ox) / sx * w
+            iy = ((dy + 0.5) / dh - oy) / sy * h
+            if not (0 <= ix < w and 0 <= iy < h):
+                continue
             rel = np.array([ix, iy]) - arm.mid
             if abs(rel @ arm.axis) > half_spread_px or geometry.sample(mask, ix, iy) < DEFAULT.geometry.edge_threshold:
                 continue
@@ -294,12 +331,12 @@ def _depth_sample(depth_mm, confidence, mask, arm, half_spread_px, core_half_wid
     return (float(np.median(raw)), len(raw), False) if raw else (None, 0, False)
 
 
-def sample_depth_in_mask(depth_mm, confidence, mask, arm, half_spread_px, core_half_width_px=None, dense_mm=None):
+def sample_depth_in_mask(depth_mm, confidence, mask, arm, half_spread_px, core_half_width_px=None, dense_mm=None, depth_uv=IDENTITY_UV):
     """Return median depth and pixel count, preferring reliable raw depth and the arm core."""
-    return _depth_sample(depth_mm, confidence, mask, arm, half_spread_px, core_half_width_px, dense_mm)[:2]
+    return _depth_sample(depth_mm, confidence, mask, arm, half_spread_px, core_half_width_px, dense_mm, depth_uv)[:2]
 
 
-def measure_keyframe(mask, arm, fx, fy, theta, depth_mm=None, confidence=None, initial_z=None, mm_per_px=None, dense_mm=None):
+def measure_keyframe(mask, arm, fx, fy, theta, depth_mm=None, confidence=None, initial_z=None, mm_per_px=None, dense_mm=None, depth_uv=IDENTITY_UV):
     f = focal_along(arm.normal, fx, fy)
     mask = mask.astype(float, copy=False)
 
@@ -316,7 +353,7 @@ def measure_keyframe(mask, arm, fx, fy, theta, depth_mm=None, confidence=None, i
         ratio = card_depth_ratio(initial["width_px"], mm_per_px, f)
         return KeyFrame(initial["width_px"], theta, focal_px=f, mm_per_px=mm_per_px, arm_to_marker_depth_ratio=ratio)
     core = 0.5 * initial["width_px"] * DEPTH.core_width_fraction
-    z, n, dense = _depth_sample(depth_mm, confidence, mask, arm, DEPTH.sample_half_spread_mm * initial_scale, core, dense_mm)
+    z, n, dense = _depth_sample(depth_mm, confidence, mask, arm, DEPTH.sample_half_spread_mm * initial_scale, core, dense_mm, depth_uv)
     if z is None:
         return None
     refined = width(f / z)

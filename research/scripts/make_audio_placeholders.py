@@ -33,6 +33,8 @@ MESSAGES = (
         ("result_mam", ["result_mam", "advice_mam"], "Résultat (E7)"),
         ("result_normal", ["result_normal", "advice_normal"], "Résultat (E7)"),
         ("result_oedema", ["result_oedema", "advice_sam"], "Résultat (E7)"),
+        ("result_incomplete", ["result_incomplete", "advice_incomplete"], "Résultat (E7)"),
+        ("result_out_of_range", ["result_out_of_range", "advice_out_of_range"], "Résultat (E7)"),
     ]
 )
 

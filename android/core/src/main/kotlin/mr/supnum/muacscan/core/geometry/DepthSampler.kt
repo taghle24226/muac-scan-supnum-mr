@@ -16,6 +16,11 @@ class DepthMap(
     val depthMm: IntArray,
     val confidence: IntArray,
     val denseMm: IntArray? = null,
+    // Normalized CPU image -> normalized depth UV.
+    val uvOriginX: Double = 0.0,
+    val uvOriginY: Double = 0.0,
+    val uvScaleX: Double = 1.0,
+    val uvScaleY: Double = 1.0,
 ) {
     init {
         require(depthMm.size == width * height && confidence.size == width * height) { "size mismatch" }
@@ -75,18 +80,19 @@ class DepthSampler(private val config: MeasurementConfig.Depth, private val edge
     }
 
     private fun collect(depth: DepthMap, imageWidth: Int, imageHeight: Int, inRegion: (Double, Double) -> Boolean, dense: Boolean): List<Double> {
-        val sx = imageWidth.toDouble() / depth.width
-        val sy = imageHeight.toDouble() / depth.height
+        if (!depth.uvScaleX.isFinite() || !depth.uvScaleY.isFinite() || depth.uvScaleX <= 0 || depth.uvScaleY <= 0) return emptyList()
         val source = if (dense) depth.denseMm!! else depth.depthMm
         val values = ArrayList<Double>()
         for (dy in 0 until depth.height) {
-            val iy = (dy + 0.5) * sy
+            val iy = ((dy + 0.5) / depth.height - depth.uvOriginY) / depth.uvScaleY * imageHeight
+            if (!(iy >= 0 && iy < imageHeight)) continue
             for (dx in 0 until depth.width) {
                 val idx = dy * depth.width + dx
                 if (!dense && depth.confidence[idx] < config.minConfidence) continue
                 val z = source[idx]
                 if (z < config.minValidDepthMm || z > config.maxValidDepthMm) continue
-                if (!inRegion((dx + 0.5) * sx, iy)) continue
+                val ix = ((dx + 0.5) / depth.width - depth.uvOriginX) / depth.uvScaleX * imageWidth
+                if (!(ix >= 0 && ix < imageWidth) || !inRegion(ix, iy)) continue
                 values.add(z.toDouble())
             }
         }

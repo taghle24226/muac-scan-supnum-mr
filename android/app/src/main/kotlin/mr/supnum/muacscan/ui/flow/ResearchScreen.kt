@@ -9,15 +9,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -35,15 +34,15 @@ import mr.supnum.muacscan.ui.theme.Brand
 @Composable
 fun ResearchScreen(onBack: () -> Unit) {
     val store = container().research
-    val context = LocalContext.current
+
     var pin by remember { mutableStateOf("") }
     var pin2 by remember { mutableStateOf("") }
     var unlocked by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
     var enabled by remember { mutableStateOf(store.enabled) }
     var hasPin by remember { mutableStateOf(store.hasPin) }
-    var count by remember { mutableIntStateOf(store.sessionCount()) }
-    LaunchedEffect(Unit) { store.clearExports() }
+    val count = remember(store) { store.sessionCount() }
+    DisposableEffect(store) { onDispose { store.clearExports() } }
 
     @Composable
     fun pinField(value: String, label: Int, onChange: (String) -> Unit) = OutlinedTextField(
@@ -82,10 +81,7 @@ fun ResearchScreen(onBack: () -> Unit) {
                     }
                     Text(stringResource(R.string.research_count, count), style = MaterialTheme.typography.bodyLarge)
                 }
-                BigButton(stringResource(R.string.research_export_all), {
-                    store.export(pin)?.let { shareResearch(context, it) }
-                    count = store.sessionCount()
-                }, enabled = count > 0)
+                ExportButton(stringResource(R.string.research_export_all), "application/zip", count > 0) { store.export(pin) }
             }
         }
     }

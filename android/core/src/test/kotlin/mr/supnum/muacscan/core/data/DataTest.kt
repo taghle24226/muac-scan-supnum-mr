@@ -41,6 +41,14 @@ class DataTest {
     }
 
     @Test
+    fun `CSV retains tenths at the SAM boundary`() {
+        val sample = record.copy(correctedMuacMm = 114.8, nutritionClass = NutritionClass.SAM)
+        val row = CsvExporter.toCsv(listOf(sample)).lineSequence().drop(1).first().split(';')
+        assertEquals("114,8", row[6])
+        assertEquals("SAM", row[8])
+    }
+
+    @Test
     fun `pin hashing`() {
         val h = PinHasher.hash("2026")
         assertTrue(PinHasher.verify("2026", h))

@@ -1,0 +1,6 @@
+<resources>
+    <string name="result_incomplete">Évaluation incomplète</string>
+    <string name="advice_incomplete">Vérifier la présence d’un œdème prenant le godet aux deux pieds avant de conclure.</string>
+    <string name="result_out_of_range">Mesure hors tranche d’âge</string>
+    <string name="advice_out_of_range">Les seuils pédiatriques de ce dépistage s’appliquent de 6 à 59 mois.</string>
+</resources>

@@ -68,20 +68,21 @@ class UiTest {
         compose.onNodeWithText("⚠️ Les seuils MUAC de l'OMS ne sont valables que de 6 à 59 mois.").assertIsDisplayed()
     }
 
-    private fun record(muac: Double, oedema: Oedema, uncertainty: Double = 1.0): Pair<MeasurementRecord, mr.supnum.muacscan.core.classification.Classification> {
-        val cls = Classifier.classify(muac, oedema, uncertainty, MeasurementConfig.DEFAULT)
+    private fun record(muac: Double, oedema: Oedema, uncertainty: Double = 1.0, age: Int = 24): Pair<MeasurementRecord, mr.supnum.muacscan.core.classification.Classification> {
+        val cls = Classifier.classify(muac, oedema, uncertainty, MeasurementConfig.DEFAULT, age)
         return MeasurementRecord(
-            "id", 0, 24, Sex.M, null, muac, muac, uncertainty, cls.nutritionClass, cls.color, cls.needsTapeCheck, oedema,
+            "id", 0, age, Sex.M, null, muac, muac, uncertainty, cls.nutritionClass, cls.color, cls.needsTapeCheck, oedema,
             MeasurementMode.ARCORE, PerimeterModel.ELLIPSE, 10, 70.0, 0.8, 2000, "test",
         ) to cls
     }
 
     @Test
     fun severeResultWithTapeCheck() {
-        val (r, cls) = record(113.0, Oedema.NO)
+        val (r, cls) = record(114.8, Oedema.NO)
         assertEquals(NutritionClass.SAM, cls.nutritionClass)
         compose.setContent { MuacScanTheme { ResultScreen(r, cls, {}, {}) } }
-        compose.onNodeWithText("113 mm").assertIsDisplayed()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        compose.onNodeWithText(context.getString(R.string.muac_mm_value, 114.8)).assertIsDisplayed()
         compose.onNodeWithText("Malnutrition aiguë sévère (MAS)").assertIsDisplayed()
         compose.onNodeWithText("Référer immédiatement au centre de santé").assertIsDisplayed()
         compose.onNodeWithText("📏 Vérifier au ruban").assertIsDisplayed()
@@ -98,6 +99,24 @@ class UiTest {
     }
 
     @Test
+    fun incompleteAssessmentExplainsTheMissingCheck() {
+        val (r, cls) = record(140.0, Oedema.UNKNOWN)
+        compose.setContent { MuacScanTheme { ResultScreen(r, cls, {}, {}) } }
+        compose.onNodeWithText("Évaluation incomplète").assertIsDisplayed()
+        compose.onNodeWithText("Normal").assertDoesNotExist()
+    }
+
+    @Test
+    fun outOfRangeResultShowsMeasurementWithoutPediatricClass() {
+        val (r, cls) = record(140.0, Oedema.NO, age = 60)
+        compose.setContent { MuacScanTheme { ResultScreen(r, cls, {}, {}) } }
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        compose.onNodeWithText(context.getString(R.string.muac_mm_value, 140.0)).assertIsDisplayed()
+        compose.onNodeWithText("Mesure hors tranche d’âge").assertIsDisplayed()
+        compose.onNodeWithText("Normal").assertDoesNotExist()
+    }
+
+    @Test
     fun oedemaOverridesMuac() {
         val (r, cls) = record(140.0, Oedema.YES)
         compose.setContent { MuacScanTheme { ResultScreen(r, cls, {}, {}) } }
@@ -107,8 +126,8 @@ class UiTest {
     @Test
     fun tapeEntryIsSaved() {
         val (r, cls) = record(120.0, Oedema.NO)
-        var saved: Double? = null
-        compose.setContent { MuacScanTheme { ResultScreen(r, cls, { saved = it }, {}) } }
+        var saved by androidx.compose.runtime.mutableStateOf<Double?>(null)
+        compose.setContent { MuacScanTheme { ResultScreen(r.copy(tapeMuacMm = saved), cls, { saved = it }, {}) } }
         compose.onNodeWithText("MUAC mesuré au ruban (mm)").performScrollTo().performTextInput("118,5")
         compose.onNodeWithText("Enregistrer la mesure au ruban").performScrollTo().performClick()
         assertEquals(118.5, saved!!, 1e-9)

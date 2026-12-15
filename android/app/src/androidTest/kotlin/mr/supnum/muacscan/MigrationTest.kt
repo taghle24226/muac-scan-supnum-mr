@@ -17,7 +17,7 @@ class MigrationTest {
     val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), AppDatabase::class.java)
 
     @Test
-    fun migrate1To2() {
+    fun migrate1Through3() {
         helper.createDatabase(DB, 1).apply {
             execSQL(
                 "INSERT INTO measurements (id, timestampMs, ageMonths, sex, householdCode, rawMuacMm, correctedMuacMm, uncertaintyMm, " +
@@ -27,12 +27,13 @@ class MigrationTest {
             )
             close()
         }
-        val db = helper.runMigrationsAndValidate(DB, 2, true, AppDatabase.MIGRATION_1_2)
-        db.query("SELECT id, correctedMuacMm, syncedAtMs FROM measurements").use { c ->
+        val db = helper.runMigrationsAndValidate(DB, 3, true, AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
+        db.query("SELECT id, correctedMuacMm, syncedAtMs, revision FROM measurements").use { c ->
             assertTrue(c.moveToFirst())
             assertEquals("a", c.getString(0))
             assertEquals(121.0, c.getDouble(1), 1e-9)
             assertTrue(c.isNull(2))
+            assertEquals(0L, c.getLong(3))
         }
     }
 

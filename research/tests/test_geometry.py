@@ -34,6 +34,13 @@ def test_outside_returns_none():
     assert geometry.measure_width(m, (60, 50), (0, 1), (1, 0), 5) is None
 
 
+def test_clipped_scan_lines():
+    mask = np.ones((50, 50))
+    assert geometry.line_width(mask, (25, 25), (1, 0)) is None
+    mask[:, 0] = mask[:, 36:] = 0
+    assert geometry.line_width(mask, (20, 25), (1, 0)) is None
+
+
 def test_arm_frame():
     f = geometry.arm_frame((100, 100), 0.9, (100, 300), 0.95, 1000)
     assert np.allclose(f.mid, (100, 200))

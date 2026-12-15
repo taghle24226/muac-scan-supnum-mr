@@ -97,7 +97,7 @@ fun CaptureScreen(
                     CaptureController(
                         context.applicationContext, mode, config,
                         displayRotation = { displayRotation(activity) },
-                        cameraId = { arController.session?.cameraConfig?.cameraId },
+                        cameraId = { arController.withSession { it.cameraConfig.cameraId } },
                         speak = { m -> audio.play(m) },
                         haptics = Haptics(context.applicationContext, config.guidance.hapticPulseMs),
                     )

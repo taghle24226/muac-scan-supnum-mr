@@ -127,6 +127,7 @@
     <string name="research_pin">رمز PIN</string>
     <string name="research_unlock">فتح</string>
     <string name="research_wrong_pin">رمز PIN غير صحيح.</string>
+    <string name="research_write_failed">تعذّر حفظ بيانات البحث. تحقّق من مساحة التخزين المتاحة.</string>
     <string name="research_on">وضع البحث مفعّل</string>
     <string name="research_off">وضع البحث معطّل</string>
     <string name="research_count">الجلسات المحفوظة: %1$d</string>
@@ -226,4 +227,15 @@
     <string name="guidance_wrong_arm">هذه هي الذراع اليمنى: أدر الطفل لإظهار ذراعه اليسرى.</string>
     <string name="guidance_show_elbow">أظهر الذراع حتى المرفق.</string>
     <string name="guidance_show_shoulder">أظهر كتف الطفل.</string>
+    <string name="result_incomplete">التقييم غير مكتمل</string>
+    <string name="advice_incomplete">تحقق من وجود وذمة انطباعية في كلتا القدمين قبل استكمال التقييم.</string>
+    <string name="result_out_of_range">القياس خارج الفئة العمرية</string>
+    <string name="advice_out_of_range">تنطبق حدود هذا الفحص على الأطفال من عمر 6 إلى 59 شهراً.</string>
+    <string name="save_failed">تعذر الحفظ</string>
+    <string name="save_retry_help">تحقق من المساحة المتاحة ثم أعد المحاولة. تبقى اللقطات متاحة في هذه الشاشة.</string>
+    <string name="save_retry">إعادة المحاولة</string>
+    <string name="rejected_inference">تعذر على النموذج معالجة اللقطات.</string>
+    <string name="export_failed">تعذر التصدير. تحقق من المساحة المتاحة وأعد المحاولة.</string>
+    <string name="muac_mm_value">%1$.1f مم</string>
+    <string name="muac_unit">مم</string>
 </resources>

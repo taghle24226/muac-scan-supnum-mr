@@ -443,7 +443,8 @@ for s in sessions:
             continue
         k = f.intrinsics
         kf = pipeline.measure_keyframe(sam_mask(f.image, arm).astype(float), arm, k["fx"], k["fy"], f.meta["theta_rad"],
-                                       f.depth_mm, f.confidence, f.meta["extra"].get("z_surface_live_mm"))
+                                       f.depth_mm, f.confidence, f.meta["extra"].get("z_surface_live_mm"),
+                                       depth_uv=f.meta["extra"].get("depth_uv") or pipeline.IDENTITY_UV)
         if kf is not None:
             kfs.append(kf)
     r = pipeline.run_pipeline(kfs, s.meta.get("mode", "ARCORE"))

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
     <string name="app_name" translatable="false">MUAC-Scan</string>
     <string name="offline_ok">Hors ligne OK</string>
     <string name="disclaimer">Outil de dépistage en cours de validation, ne remplace pas le jugement d\'un professionnel de santé.</string>
@@ -133,6 +133,7 @@
     <string name="research_pin">Code PIN</string>
     <string name="research_unlock">Déverrouiller</string>
     <string name="research_wrong_pin">Code PIN incorrect.</string>
+    <string name="research_write_failed">Impossible d’enregistrer les données de recherche. Vérifiez l’espace disponible.</string>
     <string name="research_on">Mode recherche activé</string>
     <string name="research_off">Mode recherche désactivé</string>
     <string name="research_count">Sessions enregistrées : %1$d</string>
@@ -254,4 +255,16 @@
     <string name="diag_elbow_hidden" translatable="false">Coude gauche caché ou hors cadre (épaule %1$s, coude %2$s, minimum %3$s)</string>
     <string name="diag_shoulder_hidden" translatable="false">Épaule gauche cachée ou hors cadre (épaule %1$s, coude %2$s, minimum %3$s)</string>
     <string name="diag_blur_unknown" translatable="false">Netteté : mesurée quand le bras est trouvé</string>
+    <string name="result_incomplete">Évaluation incomplète</string>
+    <string name="advice_incomplete">Vérifier la présence d’un œdème prenant le godet aux deux pieds avant de conclure.</string>
+    <string name="result_out_of_range">Mesure hors tranche d’âge</string>
+    <string name="advice_out_of_range">Les seuils pédiatriques de ce dépistage s’appliquent de 6 à 59 mois.</string>
+    <string name="save_failed">Échec de l’enregistrement</string>
+    <string name="save_retry_help">Vérifiez l’espace disponible puis réessayez. La capture est conservée à l’écran.</string>
+    <string name="save_retry">Réessayer</string>
+    <string name="rejected_inference">Le modèle n’a pas pu traiter la capture.</string>
+    <string name="export_failed">Échec de l’export. Vérifiez l’espace disponible et réessayez.</string>
+    <string name="muac_mm_value">%1$.1f mm</string>
+    <string name="muac_unit">mm</string>
+    <string name="muac_number" translatable="false">%1$.1f</string>
 </resources>

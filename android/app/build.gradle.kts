@@ -132,7 +132,7 @@ dependencies {
     implementation(project(":segmentation"))
     // WorkManager only in the sync flavor: the offline APK contains no network code (§0 rule 2).
     "syncImplementation"(libs.androidx.work.runtime.ktx)
-    "testSyncImplementation"(libs.junit4)
+    testImplementation(libs.junit4)
     implementation(libs.arcore)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

@@ -1,6 +1,7 @@
 package mr.supnum.muacscan.measure
 
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -13,11 +14,12 @@ import mr.supnum.muacscan.core.model.KeyFrame
 import mr.supnum.muacscan.core.model.MeasurementMode
 import mr.supnum.muacscan.core.model.MeasurementResult
 import mr.supnum.muacscan.core.model.QualityFlags
+import mr.supnum.muacscan.core.model.RejectionReason
 import mr.supnum.muacscan.core.pipeline.KeyframeDiagnostics
 import mr.supnum.muacscan.core.pipeline.KeyframeMeasurer
 import mr.supnum.muacscan.core.pipeline.KeyframeSubset
 import mr.supnum.muacscan.core.pipeline.MeasurementPipeline
-import mr.supnum.muacscan.vision.ArmSegmenter
+import mr.supnum.muacscan.vision.FrameSegmenter
 import kotlin.coroutines.coroutineContext
 
 /** Time spent in each stage (ms), logged and stored (T5.1). */
@@ -37,7 +39,7 @@ data class MeasurementOutcome(
  * phone automatically falls back to 6 keyframes, a fast one uses all of them.
  */
 class MeasurementOrchestrator(
-    private val segmenter: () -> ArmSegmenter,
+    private val segmenter: () -> FrameSegmenter,
     private val config: MeasurementConfig = MeasurementConfig.DEFAULT,
 ) {
     private val measurer = KeyframeMeasurer(config)
@@ -48,6 +50,19 @@ class MeasurementOrchestrator(
         val t0 = System.nanoTime()
         val timings = Timings()
         val diags = arrayOfNulls<KeyframeDiagnostics>(frames.size)
+        val result = try {
+            process(frames, mode, timings, diags, t0)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            MeasurementResult.Rejected(RejectionReason.INFERENCE_FAILED, e.javaClass.simpleName)
+        }
+        timings.totalMs = (System.nanoTime() - t0) / 1_000_000
+        MeasurementOutcome(result, timings, diags.toList())
+    }
+
+    private suspend fun process(frames: List<CapturedFrame>, mode: MeasurementMode, timings: Timings,
+                                diags: Array<KeyframeDiagnostics?>, t0: Long): MeasurementResult {
         val keyframes = ArrayList<KeyFrame>()
         val sam = segmenter()
         val first = KeyframeSubset.select(frames.map { it.thetaRad }, config.capture.reducedKeyframes)
@@ -90,9 +105,7 @@ class MeasurementOrchestrator(
         val t = System.nanoTime()
         val result = pipeline.run(keyframes, mode)
         timings.fitMs = (System.nanoTime() - t) / 1_000_000
-        timings.totalMs = (System.nanoTime() - t0) / 1_000_000
-        Log.i(TAG, "measurement: $timings, ${keyframes.size} keyframes → $result")
-        MeasurementOutcome(result, timings, diags.toList())
+        return result
     }
 
     private companion object {
