@@ -35,7 +35,8 @@ final class MeasurementOrchestrator {
         var timings = Timings()
         let sam: SamSegmenter
         do { sam = try SamSegmenter(config: config) } catch {
-            return MeasurementOutcome(result: .rejected(.fitFailed, detail: "segmentation model: \(error)"), timings: timings, distanceMm: nil)
+            // As on Android: any model error is an inference failure, never a silently shorter capture.
+            return MeasurementOutcome(result: .rejected(.inferenceFailed, detail: "segmentation model: \(error)"), timings: timings, distanceMm: nil)
         }
         var keyframes: [KeyFrame] = []
         var distances: [Double] = []
@@ -52,8 +53,13 @@ final class MeasurementOrchestrator {
             if mode == .card && f.cardMmPerPx == nil { continue }   // marker hidden on this keyframe
             var t = Date()
             let prompts = SamTransforms.armPrompts(arm: arm, config: config.landmarks)
-            guard let seg = try? sam.segment(resizedArgb: f.resizedArgb, width: f.imageWidth, height: f.imageHeight, arm: arm, prompts: prompts)
-            else { continue }
+            let seg: SamResult
+            do {
+                seg = try sam.segment(resizedArgb: f.resizedArgb, width: f.imageWidth, height: f.imageHeight, arm: arm, prompts: prompts)
+            } catch {
+                timings.totalMs = ms(t0)
+                return MeasurementOutcome(result: .rejected(.inferenceFailed, detail: "\(error)"), timings: timings, distanceMm: nil)
+            }
             timings.segmentationMs += ms(t)
             t = Date()
             let (kf, diag) = measurer.measure(mask: seg.softMask, arm: arm, intrinsics: f.intrinsics, thetaRad: f.thetaRad,
