@@ -2,19 +2,34 @@ PODS:
   - MediaPipeTasksCommon (1.0.1)
   - MediaPipeTasksVision (1.0.1):
     - MediaPipeTasksCommon (= 1.0.1)
+  - onnxruntime-c (1.32.0-local)
+  - onnxruntime-objc (1.32.0-local):
+    - onnxruntime-objc/Core (= 1.32.0-local)
+  - onnxruntime-objc/Core (1.32.0-local):
+    - onnxruntime-c (= 1.32.0-local)
 
 DEPENDENCIES:
   - MediaPipeTasksVision
+  - onnxruntime-c (from `../../ort-build/pods/onnxruntime-c`)
+  - onnxruntime-objc (from `../../ort-build/pods/onnxruntime-objc`)
 
 SPEC REPOS:
   trunk:
     - MediaPipeTasksCommon
     - MediaPipeTasksVision
 
+EXTERNAL SOURCES:
+  onnxruntime-c:
+    :path: "../../ort-build/pods/onnxruntime-c"
+  onnxruntime-objc:
+    :path: "../../ort-build/pods/onnxruntime-objc"
+
 SPEC CHECKSUMS:
   MediaPipeTasksCommon: 5af85c4787f525f79bd6accc2af0c77e9d5e8767
   MediaPipeTasksVision: 26ff1166d73557797e651db62f26de0127e83fe0
+  onnxruntime-c: 7528095be4d41be1060960d89f3e1f8b521f410e
+  onnxruntime-objc: b00041bcc0ed7411bde089b42ba79e3a61ee9c67
 
-PODFILE CHECKSUM: b32e898a9ac4dec032e9e3b6ae1869ede3cd307c
+PODFILE CHECKSUM: 330dae36ed3d185505bb7ebbb31cbb7e0a2447fe
 
 COCOAPODS: 1.17.0

@@ -97,7 +97,8 @@ struct ModelDiagnosticScreen: View {
 
     private func bundledSizeMb(_ file: String) -> Double? {
         let ns = file as NSString
-        guard let p = Bundle.main.path(forResource: ns.deletingPathExtension, ofType: ns.pathExtension),
+        guard let p = Bundle.main.path(forResource: ns.deletingPathExtension, ofType: ns.pathExtension, inDirectory: "models")
+                ?? Bundle.main.path(forResource: ns.deletingPathExtension, ofType: ns.pathExtension),
               let size = (try? FileManager.default.attributesOfItem(atPath: p))?[.size] as? NSNumber else { return nil }
         return size.doubleValue / 1e6
     }

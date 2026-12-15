@@ -7,6 +7,8 @@ struct SamResult {
     var height: Int
     /// Cleaned binary mask (opening, closing, component containing M).
     var mask: [Bool]
+    /// Thresholded decoder output before cleaning (parity tests against PyTorch, as Android rawMask).
+    var rawMask: [Bool] = []
     var softMask: FloatMask
     var score: Float
     var encoderMs: Int
@@ -36,7 +38,9 @@ final class SamSegmenter {
         try options.setIntraOpNumThreads(Int32(config.segmentation.onnxThreads))
         try options.setGraphOptimizationLevel(.all)
         func model(_ name: String) throws -> String {
-            guard let p = Bundle.main.path(forResource: name, ofType: "onnx") else { throw SamError.modelMissing(name) }
+            // project.yml bundles android/app/src/main/assets/models as a folder reference: <app>/models/<name>.onnx.
+            guard let p = Bundle.main.path(forResource: name, ofType: "onnx", inDirectory: "models")
+                    ?? Bundle.main.path(forResource: name, ofType: "onnx") else { throw SamError.modelMissing(name) }
             return p
         }
         encoder = try ORTSession(env: env, modelPath: model("mobile_sam_encoder"), sessionOptions: options)
@@ -46,6 +50,14 @@ final class SamSegmenter {
     /// - Parameter resizedArgb: the image resized so its longest side is samInputSize (SamTransforms.resizedSize);
     ///   `width`/`height` are the ORIGINAL dimensions, in which `arm` is expressed and the mask is returned.
     func segment(resizedArgb: [UInt32], width: Int, height: Int, arm: ArmFrame, prompts: SamTransforms.Prompts) throws -> SamResult {
+        // ORTValue / NSData / output dictionaries are autoreleased Objective-C objects: drain them after every image,
+        // otherwise repeated segmentations on one thread keep ~30 MB per image alive (measured on the simulator).
+        try autoreleasepool {
+            try segmentOnce(resizedArgb: resizedArgb, width: width, height: height, arm: arm, prompts: prompts)
+        }
+    }
+
+    private func segmentOnce(resizedArgb: [UInt32], width: Int, height: Int, arm: ArmFrame, prompts: SamTransforms.Prompts) throws -> SamResult {
         let (rw, rh) = SamTransforms.resizedSize(width: width, height: height, target: target)
         precondition(resizedArgb.count == rw * rh, "expected a \(rw)x\(rh) image")
         let t0 = Date()
@@ -59,17 +71,17 @@ final class SamSegmenter {
 
         let (coords, labels) = SamTransforms.decoderPoints(prompts: prompts, width: width, height: height, target: target)
         let n = labels.count
-        func tensor(_ values: [Float], _ shape: [Int]) throws -> ORTValue {
+        func makeTensor(_ values: [Float], _ shape: [Int]) throws -> ORTValue {
             try ORTValue(tensorData: NSMutableData(bytes: values, length: values.count * 4), elementType: .float,
                          shape: shape.map { NSNumber(value: $0) })
         }
         let inputs: [String: ORTValue] = [
             "image_embeddings": try ORTValue(tensorData: NSMutableData(data: embeddings), elementType: .float, shape: [1, 256, 64, 64]),
-            "point_coords": try tensor(coords, [1, n, 2]),
-            "point_labels": try tensor(labels, [1, n]),
-            "mask_input": try tensor([Float](repeating: 0, count: 256 * 256), [1, 1, 256, 256]),
-            "has_mask_input": try tensor([0], [1]),
-            "orig_im_size": try tensor([Float(height), Float(width)], [2]),
+            "point_coords": try makeTensor(coords, [1, n, 2]),
+            "point_labels": try makeTensor(labels, [1, n]),
+            "mask_input": try makeTensor([Float](repeating: 0, count: 256 * 256), [1, 1, 256, 256]),
+            "has_mask_input": try makeTensor([0], [1]),
+            "orig_im_size": try makeTensor([Float(height), Float(width)], [2]),
         ]
         let out = try decoder.run(withInputs: inputs, outputNames: ["masks", "iou_predictions"], runOptions: nil)
         guard let masksValue = out["masks"], let iouValue = out["iou_predictions"] else { throw SamError.badOutput("decoder") }
@@ -85,7 +97,7 @@ final class SamSegmenter {
         let clean = MaskOps.clean(raw, width, height, mid: arm.mid, kernelSize: config.segmentation.morphKernelPx)
         let soft = MaskOps.softMaskFromLogits(logits: logits, cleanMask: clean, width: width, height: height,
                                               logitThreshold: threshold, edgeThreshold: config.geometry.edgeThreshold)
-        return SamResult(width: width, height: height, mask: clean, softMask: soft, score: iou[best],
+        return SamResult(width: width, height: height, mask: clean, rawMask: raw, softMask: soft, score: iou[best],
                          encoderMs: Int(t1.timeIntervalSince(t0) * 1000), decoderMs: Int(t2.timeIntervalSince(t1) * 1000))
     }
 
