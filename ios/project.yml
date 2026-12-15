@@ -24,6 +24,9 @@ targets:
       - path: ../android/app/src/main/assets/models
         buildPhase: resources
         type: folder
+    scheme:
+      testTargets:
+        - MuacScanUITests
     dependencies:
       - package: MuacCore
     settings:
@@ -48,3 +51,18 @@ targets:
         NSCameraUsageDescription: "La caméra sert uniquement à mesurer le périmètre brachial. Aucune photo n'est enregistrée hors mode recherche."
         # No ITSAppUsesNonExemptEncryption surprise: AES-GCM is used for local storage only.
         ITSAppUsesNonExemptEncryption: false
+  # Interface test: the full flow without a camera (simulated measurement), in French and Arabic.
+  #   xcodebuild test -workspace MuacScan.xcworkspace -scheme MuacScan -destination 'platform=iOS Simulator,name=iPhone 17'
+  MuacScanUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: MuacApp/UITests
+    dependencies:
+      - target: MuacScan
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: mr.supnum.muacscan.uitests
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES

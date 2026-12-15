@@ -1,0 +1,218 @@
+import XCTest
+
+/// Walks the whole flow that works without a camera (simulator): welcome, start, home, settings, test tools,
+/// simulated measurement (one case per colour), oedema question, result, history, CSV export. In French, then in Arabic.
+/// Each screen is attached as a screenshot to the test result (xcresult) and checked for raw string keys.
+final class MuacScanUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+    }
+
+    /// Fresh start: onboarding not done, chosen language. The argument domain overrides UserDefaults at launch.
+    private func launch(language: String) {
+        app.launchArguments = ["-onboarding_done", "NO", "-ui_language", language, "-audio_language", language]
+        app.launch()
+    }
+
+    // MARK: helpers
+
+    private func button(_ label: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        // Tiles read "title, subtitle"; in Arabic the separator is RLM + Arabic comma ("\u{200F}، ").
+        app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
+                                         label, label + ",", label + "\u{200F}،")).firstMatch
+    }
+
+    /// Scrolls until the element is hittable (screens are scroll views), then taps it.
+    private func tap(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
+        let b = button(label)
+        XCTAssertTrue(b.waitForExistence(timeout: 5), "button not found: \(label)", file: file, line: line)
+        var tries = 0
+        while !b.isHittable && tries < 6 { app.swipeUp(); tries += 1 }
+        XCTAssertTrue(b.isHittable, "button not reachable: \(label)", file: file, line: line)
+        b.tap()
+    }
+
+    private func text(_ contains: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", contains)).firstMatch
+    }
+
+    private func expectText(_ contains: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(text(contains).waitForExistence(timeout: 5), "text not found: \(contains)", file: file, line: line)
+    }
+
+    /// No visible text may be a raw key such as "home_history" (missing translation).
+    private func checkNoRawKeys(file: StaticString = #filePath, line: UInt = #line) {
+        let rawKey = NSPredicate(format: "label MATCHES %@", "^[a-z][a-z0-9]*(_[a-z0-9]+)+$")
+        let raw = app.staticTexts.matching(rawKey).allElementsBoundByIndex.map(\.label)
+            + app.buttons.matching(rawKey).allElementsBoundByIndex.map(\.label)
+        XCTAssertTrue(raw.isEmpty, "raw string keys on screen: \(raw)", file: file, line: line)
+    }
+
+    private func shot(_ name: String) {
+        checkNoRawKeys()
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    private func back(_ label: String) {
+        let b = app.buttons[label].firstMatch
+        XCTAssertTrue(b.waitForExistence(timeout: 5), "back button not found: \(label)")
+        b.tap()
+    }
+
+    // MARK: strings per language
+
+    private struct L {
+        let start, settings, tools, simulate, no, finish, back, history, export, newMeasurement: String
+        let cases: [(button: String, mm: String, result: String)]
+    }
+
+    private let fr = L(start: "Commencer", settings: "Paramètres", tools: "Outils de test (équipe)", simulate: "Mesure simulée (sans caméra)",
+                       no: "Non", finish: "Terminer", back: "Retour", history: "Historique", export: "Exporter (CSV)",
+                       newMeasurement: "Nouvelle mesure",
+                       cases: [("Bras fin (≈ 110 mm)", "110 mm", "Malnutrition aiguë sévère (MAS)"),
+                               ("Bras moyen (≈ 120 mm)", "120 mm", "Malnutrition aiguë modérée (MAM)"),
+                               ("Bras normal (≈ 138 mm)", "138 mm", "Normal")])
+
+    private let ar = L(start: "ابدأ", settings: "الإعدادات", tools: "أدوات الاختبار (الفريق)", simulate: "قياس محاكى (بدون كاميرا)",
+                       no: "لا", finish: "إنهاء", back: "رجوع", history: "السجل", export: "تصدير (CSV)",
+                       newMeasurement: "قياس جديد",
+                       cases: [("ذراع نحيفة (≈ 110 مم)", "110 mm", "سوء تغذية حاد شديد"),
+                               ("ذراع متوسطة (≈ 120 مم)", "120 mm", "سوء تغذية حاد متوسط"),
+                               ("ذراع طبيعية (≈ 138 مم)", "138 mm", "طبيعي")])
+
+    // MARK: tests
+
+    func testFullSimulatedFlowFrench() { runFlow(fr, code: "fr") }
+
+    func testFullSimulatedFlowArabic() { runFlow(ar, code: "ar") }
+
+    /// The language switch on the welcome screen applies immediately, both ways, without a crash.
+    func testLanguageSwitchIsImmediate() {
+        launch(language: "fr")
+        XCTAssertTrue(button(fr.start).waitForExistence(timeout: 10))
+        tap("العربية")
+        XCTAssertTrue(button(ar.start).waitForExistence(timeout: 3))
+        shot("switch-ar")
+        tap("Français")
+        XCTAssertTrue(button(fr.start).waitForExistence(timeout: 3))
+        tap(fr.start)
+        XCTAssertTrue(button(fr.newMeasurement).waitForExistence(timeout: 5))
+        tap(fr.settings)
+        tap("العربية")
+        XCTAssertTrue(app.buttons[ar.back].waitForExistence(timeout: 3), "settings did not switch to Arabic")
+        expectText(ar.settings)
+        shot("settings-ar")
+        tap("Français")
+        expectText(fr.settings)
+        back(fr.back)
+        XCTAssertTrue(button(fr.newMeasurement).waitForExistence(timeout: 5))
+    }
+
+    /// Real measurement on a device without ARKit (the simulator): consent is mandatory, then the capture screen shows
+    /// the "not compatible" message instead of crashing, and Back works.
+    func testCaptureWithoutArKitShowsMessage() {
+        launch(language: "fr")
+        tap(fr.start)
+        tap(fr.newMeasurement)
+        expectText("Fiche de l'enfant")
+        let age = app.textFields.firstMatch
+        XCTAssertTrue(age.waitForExistence(timeout: 5))
+        age.tap(); age.typeText("24")
+        app.staticTexts["Fiche de l'enfant"].firstMatch.tap()   // hide the number pad
+        // Consent is mandatory: "Continuer" stays disabled until the switch is on.
+        let next = button("Continuer")
+        for _ in 0..<4 where !next.isHittable { app.swipeUp() }
+        XCTAssertFalse(next.isEnabled, "Continuer must be disabled without consent")
+        let consent = app.switches.firstMatch
+        XCTAssertTrue(consent.exists)
+        consent.switches.firstMatch.exists ? consent.switches.firstMatch.tap() : consent.tap()
+        XCTAssertTrue(next.isEnabled, "Continuer must be enabled once consent is given")
+        next.tap()
+        expectText("Avant la mesure")
+        shot("fr-10-instructions")
+        tap("Commencer la mesure")
+        expectText("pas compatible ARCore")
+        shot("fr-11-capture-no-arkit")
+        back(fr.back)
+        expectText("Avant la mesure")
+    }
+
+    /// Relaunching the app keeps the onboarding done and the history (encrypted store reopened).
+    func testRelaunchKeepsState() {
+        launch(language: "fr")
+        tap(fr.start)
+        XCTAssertTrue(button(fr.newMeasurement).waitForExistence(timeout: 5))
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertTrue(button(fr.newMeasurement).waitForExistence(timeout: 10), "home not shown after relaunch")
+        tap(fr.history)
+        expectText(fr.history)
+        shot("relaunch-history")
+    }
+
+    private func runFlow(_ l: L, code: String) {
+        launch(language: code)
+        XCTAssertTrue(button(l.start).waitForExistence(timeout: 10), "welcome screen not shown")
+        shot("\(code)-01-welcome")
+        tap(l.start)
+
+        XCTAssertTrue(button(l.newMeasurement).waitForExistence(timeout: 5), "home not shown")
+        shot("\(code)-02-home")
+        // History count before measuring, read from the history screen title "Historique (n)".
+        tap(l.history)
+        let before = historyCount(l)
+        back(l.back)
+
+        tap(l.settings)
+        expectText(l.settings)
+        shot("\(code)-03-settings")
+        tap(l.tools)
+        shot("\(code)-04-tools")
+        tap(l.simulate)
+        shot("\(code)-05-simulate")
+
+        for (i, c) in l.cases.enumerated() {
+            tap(c.button)
+            XCTAssertTrue(button(l.no).waitForExistence(timeout: 5), "oedema question not shown")
+            if i == 0 { shot("\(code)-06-oedema") }
+            tap(l.no)
+            expectText(c.mm)
+            expectText(c.result)
+            shot("\(code)-07-result-\(c.mm.prefix(3))")
+            tap(l.finish)
+            // Finish goes back to the tools screen: open the simulation again for the next case.
+            if i < l.cases.count - 1 { tap(l.simulate) }
+        }
+
+        back(l.back)   // tools -> settings
+        back(l.back)   // settings -> home
+        XCTAssertTrue(button(l.newMeasurement).waitForExistence(timeout: 5))
+        tap(l.history)
+        let after = historyCount(l)
+        XCTAssertEqual(after, before + 3, "the 3 simulated measurements must be in the history")
+        for c in l.cases { expectText(c.mm.replacingOccurrences(of: " mm", with: ".0 mm")) }
+        shot("\(code)-08-history")
+
+        tap(l.export)
+        // iOS share sheet (works offline: Files, AirDrop...).
+        let sheet = app.otherElements["ActivityListView"].firstMatch
+        let appeared = sheet.waitForExistence(timeout: 8) || app.navigationBars["UIActivityContentView"].waitForExistence(timeout: 2)
+            || app.buttons["Close"].waitForExistence(timeout: 2) || app.buttons["Fermer"].waitForExistence(timeout: 2)
+        XCTAssertTrue(appeared, "share sheet for the CSV export not shown")
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = "\(code)-09-export"; a.lifetime = .keepAlways; add(a)
+    }
+
+    private func historyCount(_ l: L) -> Int {
+        let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", l.history + " (")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "history title not found")
+        let digits = title.label.filter(\.isNumber)
+        return Int(String(digits.map { Character(String($0.wholeNumberValue ?? 0)) })) ?? -1
+    }
+}
