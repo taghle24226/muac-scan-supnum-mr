@@ -139,16 +139,27 @@ struct ResultFlow: View {
     @State private var recordId: String?
     @State private var tapeText = ""
     @State private var tapeSaved = false
+    /// Record built once (same id and time on every retry), saved before the result is shown.
+    @State private var pending: MeasurementRecord?
+    /// Last save that failed, retried by the "Retry" button; the capture stays on screen meanwhile.
+    @State private var failedSave: PendingSave?
+
+    private enum PendingSave { case record, tape(Double) }
 
     var body: some View {
         switch outcome.result {
         case let .rejected(reason, _):
             RejectedScreen(reason: reason, onExit: onExit)
         case let .success(r):
-            if let oedema {
+            if let failed = failedSave {
+                // Android: save_failed screen, no way back that would lose the capture.
+                Screen(title: s.t("save_failed"), symbol: "exclamationmark.triangle") {
+                    Card { Text(s.t("save_retry_help")).font(Fonts.body) }
+                    PrimaryButton(title: s.t("save_retry")) { persist(failed) }
+                }
+            } else if let oedema, recordId != nil {
                 ResultScreen(r: r, c: classify(r, oedema), config: config, tapeText: $tapeText, tapeSaved: tapeSaved,
                              onSaveTape: saveTape, onExit: onExit)
-                    .onAppear { saveRecord(r, oedema) }
             } else {
                 Screen(title: s.t("result_title"), symbol: "heart.text.square") {
                     Card {
@@ -157,9 +168,9 @@ struct ResultFlow: View {
                             Text(s.t("oedema_help")).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
                         }
                     }
-                    PrimaryButton(title: s.t("oedema_yes")) { oedema = .yes }
-                    PrimaryButton(title: s.t("oedema_no")) { oedema = .no }
-                    SecondaryButton(title: s.t("oedema_unknown")) { oedema = .unknown }
+                    PrimaryButton(title: s.t("oedema_yes")) { answer(.yes, r) }
+                    PrimaryButton(title: s.t("oedema_no")) { answer(.no, r) }
+                    SecondaryButton(title: s.t("oedema_unknown")) { answer(.unknown, r) }
                 }
             }
         }
@@ -172,26 +183,44 @@ struct ResultFlow: View {
                             ageMonths: child.ageMonths, limitedFit: r.boundActive || r.coverageDeg < config.capture.minCoverageDeg)
     }
 
-    private func saveRecord(_ r: MeasurementSuccess, _ oedema: Oedema) {
-        guard recordId == nil else { return }
-        let c = classify(r, oedema)
-        let id = UUID().uuidString
-        recordId = id
-        model.store.add(MeasurementRecord(
-            id: id, timestampMs: Int64(Date().timeIntervalSince1970 * 1000), ageMonths: child.ageMonths, sex: child.sex,
+    private func answer(_ o: Oedema, _ r: MeasurementSuccess) {
+        oedema = o
+        let c = classify(r, o)
+        pending = MeasurementRecord(
+            id: UUID().uuidString, timestampMs: Int64(Date().timeIntervalSince1970 * 1000), ageMonths: child.ageMonths, sex: child.sex,
             householdCode: child.household, rawMuacMm: r.rawPerimeterMm, correctedMuacMm: r.correctedMuacMm, uncertaintyMm: r.uncertaintyMm,
             nutritionClass: c.nutritionClass.rawValue, color: c.color.code,
-            needsTapeCheck: c.needsTapeCheck, oedema: oedema == .yes ? "YES" : oedema == .no ? "NO" : "UNKNOWN", mode: r.mode.rawValue,
+            needsTapeCheck: c.needsTapeCheck, oedema: o == .yes ? "YES" : o == .no ? "NO" : "UNKNOWN", mode: r.mode.rawValue,
             model: r.model.rawValue, keyframesUsed: r.keyframesUsed, coverageDeg: r.coverageDeg, fitResidualMm: r.fitResidualMm,
-            computeMs: Int64(outcome.timings.totalMs), appVersion: model.appVersion))
-        let texts = ResultTexts(c)
-        model.audio.speakResult(stem: texts.audioKey, text: s.t(texts.title))
+            computeMs: Int64(outcome.timings.totalMs), appVersion: model.appVersion)
+        persist(.record)
+    }
+
+    /// The result is shown (and spoken) only once it is saved, as on Android.
+    private func persist(_ what: PendingSave) {
+        do {
+            switch what {
+            case .record:
+                guard let record = pending, let o = oedema, case let .success(r) = outcome.result else { return }
+                try model.store.add(record)
+                recordId = record.id
+                failedSave = nil
+                let texts = ResultTexts(classify(r, o))
+                model.audio.speakResult(stem: texts.audioKey, text: s.t(texts.title))
+            case let .tape(mm):
+                guard let id = recordId else { return }
+                try model.store.setTapeMuac(id: id, mm: mm)
+                failedSave = nil
+                tapeSaved = true
+            }
+        } catch {
+            failedSave = what
+        }
     }
 
     private func saveTape() {
-        guard let id = recordId, let mm = Double(tapeText.replacingOccurrences(of: ",", with: ".")) else { return }
-        model.store.setTapeMuac(id: id, mm: mm)
-        tapeSaved = true
+        guard let mm = Double(tapeText.replacingOccurrences(of: ",", with: ".")) else { return }
+        persist(.tape(mm))
     }
 }
 

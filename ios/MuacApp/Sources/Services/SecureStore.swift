@@ -24,15 +24,29 @@ final class SecureStore: ObservableObject {
         }
     }
 
-    func add(_ r: MeasurementRecord) {
+    enum StoreError: Error { case historyUnreadable, simulatedFailure }
+
+    /// Test hook (UI tests only, launch argument `-fail_next_save`): the first save fails once.
+    private static var simulatedFailures: Int = {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-fail_next_save") ? 1 : 0
+        #else
+        return 0
+        #endif
+    }()
+
+    /// Saves before anything is shown as saved: on failure the in-memory history is left unchanged and the error is
+    /// thrown, so the screen can offer to retry (Android MeasurementFlow `Step.Saving`).
+    func add(_ r: MeasurementRecord) throws {
         records.insert(r, at: 0)
-        save()
+        do { try save() } catch { records.removeFirst(); throw error }
     }
 
-    func setTapeMuac(id: String, mm: Double) {
+    func setTapeMuac(id: String, mm: Double) throws {
         guard let i = records.firstIndex(where: { $0.id == id }) else { return }
+        let previous = records[i].tapeMuacMm
         records[i].tapeMuacMm = mm
-        save()
+        do { try save() } catch { records[i].tapeMuacMm = previous; throw error }
     }
 
     func csv() -> String { CsvExporter.toCsv(records.sorted { $0.timestampMs < $1.timestampMs }) }
@@ -46,8 +60,9 @@ final class SecureStore: ObservableObject {
         return try JSONDecoder().decode([MeasurementRecord].self, from: plain)
     }
 
-    private func save() {
-        if loadFailed { return }
+    private func save() throws {
+        if loadFailed { throw StoreError.historyUnreadable }
+        if Self.simulatedFailures > 0 { Self.simulatedFailures -= 1; throw StoreError.simulatedFailure }
         do {
             let plain = try JSONEncoder().encode(records)
             let box = try AES.GCM.seal(plain, using: key())
@@ -58,6 +73,7 @@ final class SecureStore: ObservableObject {
             try u.setResourceValues(values)
         } catch {
             NSLog("MuacScan: history could not be saved: \(error)")
+            throw error
         }
     }
 
