@@ -154,6 +154,7 @@ struct ChoiceChip: View {
     var body: some View {
         Button(action: action) {
             Text((selected ? "✓ " : "") + title).font(Fonts.label)
+                .lineLimit(1).minimumScaleFactor(0.75)   // never wrap the check mark onto its own line
                 .foregroundColor(selected ? .white : Brand.ink)
                 .padding(.horizontal, 20).frame(minHeight: 56)
                 .background(Capsule().fill(selected ? Brand.green : Color.white))
