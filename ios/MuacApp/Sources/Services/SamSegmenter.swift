@@ -15,10 +15,10 @@ struct SamResult {
 
 enum SamError: Error { case modelMissing(String), badOutput(String) }
 
-#if canImport(OnnxRuntimeBindings)
-import OnnxRuntimeBindings
+#if canImport(onnxruntime_objc)
+import onnxruntime_objc
 
-/// MobileSAM encoder + decoder with ONNX Runtime (Swift package onnxruntime-swift-package-manager), the same two
+/// MobileSAM encoder + decoder with ONNX Runtime (CocoaPods onnxruntime-objc, see ios/Podfile), the same two
 /// .onnx files as Android (android/app/src/main/assets/models). Heavy: create once per capture session on a background
 /// queue. Not thread-safe. ORT API names to verify against the installed package version.
 final class SamSegmenter {
@@ -96,9 +96,9 @@ final class SamSegmenter {
 #else
 /// Without ONNX Runtime (package not resolved) segmentation is unavailable.
 final class SamSegmenter {
-    init(config: MeasurementConfig = .default) throws { throw SamError.modelMissing("OnnxRuntimeBindings") }
+    init(config: MeasurementConfig = .default) throws { throw SamError.modelMissing("onnxruntime-objc") }
     func segment(resizedArgb: [UInt32], width: Int, height: Int, arm: ArmFrame, prompts: SamTransforms.Prompts) throws -> SamResult {
-        throw SamError.modelMissing("OnnxRuntimeBindings")
+        throw SamError.modelMissing("onnxruntime-objc")
     }
 }
 #endif

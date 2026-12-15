@@ -1,8 +1,12 @@
-# MediaPipe (sleeve segmentation) has no Swift Package: it comes from CocoaPods.
+# MediaPipe (sleeve segmentation) and ONNX Runtime (MobileSAM) come from CocoaPods.
 # Order on a Mac:  xcodegen generate  &&  pod install  &&  open MuacScan.xcworkspace
 platform :ios, '16.0'
 use_frameworks!
 
 target 'MuacScan' do
   pod 'MediaPipeTasksVision'
+  # ONNX Runtime (MobileSAM). Official pod, but on 15 Dec 2026 its archive server download.onnxruntime.ai
+  # served a TLS certificate for *.azureedge.net (name mismatch), so `pod install` failed. Uncomment when it
+  # downloads again. Without it SamSegmenter.swift compiles its fallback: segmentation unavailable, no crash.
+  # pod 'onnxruntime-objc', '~> 1.30'
 end
