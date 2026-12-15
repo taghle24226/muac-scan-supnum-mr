@@ -3,12 +3,16 @@
 Version iPhone de MUAC-Scan : Swift, SwiftUI, ARKit. Même parcours, mêmes seuils, mêmes textes (français et arabe, de droite à gauche) et même identité visuelle que l'application Android (`android/`).
 
 > ## Statut (15 décembre 2026)
-> Le code iOS a été rédigé sur une machine Linux sans Swift ni Xcode. Ce qui a été vérifié depuis, sur un Mac **sans Xcode** (outils en ligne de commande seulement, Swift 6.3.3) :
-> - **`MuacCore` compile** (`swift build`, 0 erreur, 0 avertissement) et **ses 43 tests passent** (433 vérifications, dont `FixtureTests` : Swift = Kotlin à 1e-4 mm). Sans Xcode le module `XCTest` n'existe pas : les tests ont été lancés avec un petit remplaçant d'XCTest. À relancer avec `swift test` une fois Xcode installé.
-> - Seuils Swift = Kotlin **de cette branche** (`check_ios_config.py` : 103 valeurs identiques). Attention : `main` a depuis modifié le cœur Kotlin (borne d'ellipse 15 → 11 mm, profondeur, résultats incomplets, mode adulte retiré) ; ce port ne l'a pas encore suivi.
-> - `xcodegen generate` et `pod install` (MediaPipeTasksVision 1.0.1) fonctionnent. Les noms d'API MediaPipe du code correspondent aux en-têtes installés. Les noms d'entrée et de sortie des modèles MobileSAM correspondent au code.
+> Rédigé d'abord sans Swift ni Xcode, puis vérifié sur un Mac avec **Xcode 27.3** (simulateur iPhone 17, iOS 27.3) :
+> - **`MuacCore`** : `swift build` sans erreur ni avertissement, **`swift test` : 43 tests, 0 échec** (dont `FixtureTests` : Swift = Kotlin à 1e-4 mm).
+> - **L'application compile** (`BUILD SUCCEEDED`, aucun avertissement dans son code), y compris le code ARKit, Vision et MediaPipe (pod 1.0.1).
+> - **Lancée sur le simulateur** ; **test d'interface `MuacScanUITests` : 5 tests, 0 échec**. Parcours complet sans caméra en français et en arabe (bienvenue, accueil, paramètres, outils, mesure simulée 110 mm rouge / 120 mm jaune / 138 mm vert, œdème, résultat, historique, export CSV), changement de langue immédiat avec passage de droite à gauche, réouverture de l'app, consentement obligatoire, message « pas compatible ARCore » sur l'écran de capture sans ARKit.
+> - Seuils Swift = Kotlin **de cette branche** (`check_ios_config.py` : 103 valeurs identiques).
 >
-> **L'application elle-même n'a jamais été compilée ni lancée** (Xcode absent). **ONNX Runtime** : l'ancien paquet Swift n'existe plus ; le pod `onnxruntime-objc` le remplace mais son téléchargement échoue aujourd'hui (voir `Podfile`). Sans lui, MobileSAM est indisponible.
+> **Non vérifié** :
+> - **Jamais lancée sur un iPhone** : caméra, ARKit, LiDAR, Vision sur une vraie image, temps de calcul.
+> - **ONNX Runtime absent** : l'ancien paquet Swift n'existe plus ; le pod `onnxruntime-objc` le remplace mais son téléchargement échouait le 15/12/2026 (voir `Podfile`). Le code MobileSAM (`SamSegmenter.swift`, partie `#if canImport(onnxruntime_objc)`) **n'a donc jamais été compilé** ; sans lui, une vraie mesure ne peut pas aboutir.
+> - **En retard sur `main`** : `main` a depuis modifié le cœur Kotlin (borne d'ellipse 15 → 11 mm, profondeur, résultats incomplets, affichage au 0,1 mm, mode « Test sur adulte » retiré) ; ce port ne l'a pas encore suivi.
 
 ## Contenu
 
@@ -67,9 +71,15 @@ open MuacScan.xcworkspace
 
 Dans Xcode : choisir votre équipe (Signing & Capabilities), brancher un iPhone, lancer. Pour le simulateur (sans caméra) : **Réglages → Outils → Mesure simulée**.
 
-### Premier build : attendez-vous à corriger
-1. Erreurs de compilation (code jamais compilé). Commencer par `swift test` dans `MuacCore` : si ce paquet compile et que `FixtureTests` passe, le calcul est fidèle à Kotlin (périmètre et incertitude à 1e-4 mm).
-2. Noms d'API à confirmer à la compilation : ONNX Runtime (`ORTSession`, `ORTValue`) et ARKit (`smoothedSceneDepth`). MediaPipe (`ImageSegmenter`, `Mask`, `MPImage`) a été vérifié dans les en-têtes de la version 1.0.1.
+### Vérifier
+```bash
+cd ios/MuacCore && swift test                      # calcul (43 tests)
+cd .. && xcodebuild test -workspace MuacScan.xcworkspace -scheme MuacScan \
+  -destination 'platform=iOS Simulator,name=iPhone 17' -parallel-testing-enabled NO   # parcours (5 tests)
+```
+Les captures d'écran de chaque étape sont jointes au résultat du test (`.xcresult`, ouvrable dans Xcode).
+
+Reste à confirmer à la compilation, une fois le pod ONNX Runtime installable : les noms d'API `ORTEnv`, `ORTSession`, `ORTValue` dans `SamSegmenter.swift`. Les noms d'entrée et de sortie des modèles (`image`, `image_embeddings`, `point_coords`, `point_labels`, `mask_input`, `has_mask_input`, `orig_im_size`, `masks`, `iou_predictions`) ont été vérifiés dans les fichiers `.onnx`.
 
 ## Points à valider sur un iPhone
 
