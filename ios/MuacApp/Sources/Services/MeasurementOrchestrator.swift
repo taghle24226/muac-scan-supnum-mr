@@ -36,8 +36,8 @@ final class MeasurementOrchestrator {
         let t0 = Date()
         func ms(_ from: Date) -> Int { Int(Date().timeIntervalSince(from) * 1000) }
         var timings = Timings()
-        let sam: SamSegmenter
-        do { sam = try SamSegmenter(config: config) } catch {
+        let sam: ArmSegmenter
+        do { sam = try VisionModels.armSegmenter(VisionModels.reference.armSegmentation, config: config) } catch {
             // As on Android: any model error is an inference failure, never a silently shorter capture.
             return MeasurementOutcome(result: .rejected(.inferenceFailed, detail: "segmentation model: \(error)"), timings: timings, distanceMm: nil)
         }

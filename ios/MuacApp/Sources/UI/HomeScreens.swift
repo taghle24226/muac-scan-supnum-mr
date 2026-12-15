@@ -223,6 +223,7 @@ struct ToolsScreen: View {
             ToolTile(symbol: "cylinder", title: s.t("menu_object_test")) { model.go(.objectTest) }
             ToolTile(symbol: "camera.viewfinder", title: s.t("menu_capture")) { model.go(.capture) }
             ToolTile(symbol: "rectangle.portrait", title: s.t("menu_capture_card")) { model.go(.captureCard) }
+            ActionTile(symbol: "cpu", title: s.t("tools_models"), subtitle: s.t("tools_models_sub")) { model.go(.models) }
         }
     }
 }

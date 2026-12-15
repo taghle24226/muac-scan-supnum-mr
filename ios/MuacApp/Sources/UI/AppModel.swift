@@ -1,7 +1,7 @@
 import SwiftUI
 import MuacCore
 
-enum Route: Hashable { case measure, history, settings, about, tools, simulate, distance, objectTest, capture, captureCard, research }
+enum Route: Hashable { case measure, history, settings, about, tools, simulate, distance, objectTest, capture, captureCard, research, models }
 
 /// Shared state of the app: settings, storage, audio, navigation.
 final class AppModel: ObservableObject {
@@ -54,6 +54,7 @@ struct RootView: View {
                     case .settings: SettingsScreen()
                     case .about: AboutScreen()
                     case .tools: ToolsScreen()
+                    case .models: ModelDiagnosticScreen()
                     case .simulate: SimulationScreen()
                     case .research: ResearchScreen()
                     case .distance: DistanceScreen()

@@ -58,8 +58,9 @@ final class CaptureController: ObservableObject {
     private let speak: (GuidanceMessage) -> Void
     private let haptics: Haptics
     private let queue = DispatchQueue(label: "muac-analysis", qos: .userInitiated)
-    private let pose = PoseDetector()
-    private let sleeve: SleeveDetector?
+    // Normal flow: always the stable reference models (VisionModels.reference).
+    private let pose: PoseEstimator = (try? VisionModels.pose(VisionModels.reference.pose)) ?? PoseDetector()
+    private let sleeve: ClothingDetector?
     private let converter = ImageConverter()
     private let evaluator: LiveFrameEvaluator
     private let checker: QualityChecker
@@ -95,7 +96,7 @@ final class CaptureController: ObservableObject {
         session = CaptureSession<CapturedFrame>(config.capture)
         announcer = GuidanceAnnouncer(config.guidance)
         aruco = ArucoDetector(config.card)
-        sleeve = SleeveDetector(config: config.quality)
+        sleeve = VisionModels.clothing(VisionModels.reference.clothing, config: config.quality)
         ui = CaptureUi(mode: mode, visionError: false)
     }
 
