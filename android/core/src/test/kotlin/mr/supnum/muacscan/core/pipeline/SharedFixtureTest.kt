@@ -44,6 +44,7 @@ class SharedFixtureTest {
                 val res = pipeline.run(kfs, MeasurementMode.ARCORE) as MeasurementResult.Success
                 results[id] = linkedMapOf(
                     "raw_perimeter_mm" to res.rawPerimeterMm, "uncertainty_mm" to res.uncertaintyMm, "model" to res.model.name,
+                    "bound_active" to res.boundActive,
                     "a_mm" to res.semiAxisAMm, "b_mm" to res.semiAxisBMm, "fit_residual_mm" to res.fitResidualMm, "coverage_deg" to res.coverageDeg,
                 )
                 val err = res.rawPerimeterMm - case.d("true_perimeter_mm")

@@ -50,12 +50,23 @@ class ClassifierTest {
         assertEquals(NutritionClass.SAM, r.nutritionClass)
         assertEquals(ResultColor.RED, r.color)
         assertTrue(r.decidedByOedema)
-        assertFalse(r.needsTapeCheck)
+        assertTrue(r.needsTapeCheck)
+        assertFalse(r.incompleteAssessment)
     }
 
     @Test
-    fun `unknown oedema classifies by MUAC`() {
-        assertEquals(NutritionClass.NORMAL, Classifier.classify(140.0, Oedema.UNKNOWN, 1.0, cfg).nutritionClass)
+    fun `age and oedema determine eligibility before the MUAC thresholds`() {
+        for (age in listOf(5, 60)) {
+            assertEquals(NutritionClass.OUT_OF_RANGE, Classifier.classify(105.0, Oedema.UNKNOWN, 1.0, cfg, age).nutritionClass)
+            assertEquals(NutritionClass.SAM, Classifier.classify(140.0, Oedema.YES, 1.0, cfg, age).nutritionClass)
+        }
+        for (age in listOf(6, 59)) {
+            val pending = Classifier.classify(115.0, Oedema.UNKNOWN, 1.0, cfg, age)
+            assertTrue(pending.incompleteAssessment && pending.needsTapeCheck)
+            assertEquals(ResultColor.NEUTRAL, pending.color)
+            assertEquals(NutritionClass.SAM, Classifier.classify(114.9, Oedema.UNKNOWN, 1.0, cfg, age).nutritionClass)
+        }
+        assertTrue(Classifier.classify(145.0, Oedema.NO, 1.0, cfg, limitedFit = true).needsTapeCheck)
     }
 
     @Test

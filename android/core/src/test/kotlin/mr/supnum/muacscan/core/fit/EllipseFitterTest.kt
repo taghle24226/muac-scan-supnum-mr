@@ -98,11 +98,22 @@ class EllipseFitterTest {
     }
 
     @Test
+    fun `small circular and eccentric phantoms stay inside the fit range`() {
+        val scale = 92.0 / Perimeter.ramanujan(17.0, 12.0)
+        for ((a, b, truth) in listOf(Triple(14.324, 14.324, 90.0), Triple(17 * scale, 12 * scale, 92.0))) {
+            val fit = fitter.fit(observations(a, b, 0.3, -60.0, 90.0, 12))
+            assertEquals(truth, fit.perimeterMm, 0.05)
+            assertTrue(!fit.boundActive)
+        }
+    }
+
+    @Test
     fun `constraints keep semi-axes in range`() {
-        // Widths of a 10 mm "arm": below the 15 mm minimum semi-axis.
+        // Both axes of this phantom are below the configured floor.
         val fit = fitter.fit(observations(10.0, 8.0, 0.0, 0.0, 90.0, 8))
         assertTrue(fit.b >= cfg.fit.minSemiAxisMm - 1e-12 && fit.a <= cfg.fit.maxSemiAxisMm + 1e-12)
         assertTrue(fit.b <= fit.a)
+        assertTrue(fit.boundActive && fit.perimeterSigmaMm >= cfg.uncertainty.circularModelPenaltyMm)
     }
 
     @Test
@@ -144,6 +155,13 @@ class EllipseFitterTest {
 
     @Test
     fun `linear solver handles singular systems`() {
+        for (scale in listOf(1e-18, 1e18)) {
+            val diagonal = Array(3) { i -> DoubleArray(3) { j -> if (i == j) scale else 0.0 } }
+            val rhs = DoubleArray(3) { scale }
+            assertTrue(Linear.solve3(diagonal, rhs)!!.all { abs(it - 1.0) < 1e-12 })
+            diagonal[2][2] *= 1e-13
+            assertEquals(null, Linear.solve3(diagonal, rhs))
+        }
         val singular = arrayOf(doubleArrayOf(1.0, 2.0, 3.0), doubleArrayOf(2.0, 4.0, 6.0), doubleArrayOf(0.0, 0.0, 1.0))
         assertEquals(null, Linear.solve3(singular, doubleArrayOf(1.0, 2.0, 3.0)))
         val m = arrayOf(doubleArrayOf(0.0, 1.0, 0.0), doubleArrayOf(2.0, 0.0, 0.0), doubleArrayOf(0.0, 0.0, 4.0))

@@ -103,6 +103,10 @@ class MeasurementPipelineTest {
         assertEquals(RejectionReason.NOT_ENOUGH_KEYFRAMES, (pipeline.run(emptyList(), MeasurementMode.ARCORE) as MeasurementResult.Rejected).reason)
         val noDepth = sweep(20.0, 20.0, 0.0, 0.0, 80.0, 10).map { it.copy(scale = ScaleSource.Depth(600.0, focal, 5)) }
         assertEquals(RejectionReason.NOT_ENOUGH_DEPTH, (pipeline.run(noDepth, MeasurementMode.ARCORE) as MeasurementResult.Rejected).reason)
+        val filtered = sweep(20.0, 20.0, 0.0, 0.0, 80.0, 10).mapIndexed { i, k ->
+            k.copy(quality = QualityFlags(blurOk = i < 5))
+        }
+        assertEquals(RejectionReason.NOT_ENOUGH_KEYFRAMES, (pipeline.run(filtered, MeasurementMode.ARCORE) as MeasurementResult.Rejected).reason)
         val two = sweep(20.0, 20.0, 0.0, 0.0, 80.0, 2)
         assertEquals(RejectionReason.NOT_ENOUGH_KEYFRAMES, (pipeline.run(two, MeasurementMode.ARCORE) as MeasurementResult.Rejected).reason)
     }
