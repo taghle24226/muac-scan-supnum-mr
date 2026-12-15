@@ -39,5 +39,11 @@ Format : date — sujet — décision — raison. Complète `DECISIONS.md` (Andr
 
 ## 2026-12-15 — Périmètre de la première version
 
-- Porté : parcours complet, mode « Test sur adulte », mode carte, historique, export, simulation.
+- Porté : parcours complet, mode carte, historique, export, simulation.
 - Non porté : mode recherche, synchronisation HTTPS, écrans Distance et Test objet.
+
+## 2026-12-15 — Retrait du mode « Test sur adulte »
+
+- Retiré d'iOS comme il l'a été d'Android (commit `c2c3e53` de `main`, repris sur la branche `ios`) : tuile d'accueil, écrans, journal `adultes_test.csv`, configuration `adultTestConfig`, option `useNegativePrompts` (les points « pas le bras » de MobileSAM sont toujours envoyés), tests et textes `adult_*`.
+- Raison : décision de l'équipe ; iOS garde le même périmètre qu'Android.
+

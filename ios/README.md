@@ -4,15 +4,15 @@ Version iPhone de MUAC-Scan : Swift, SwiftUI, ARKit. Même parcours, mêmes seui
 
 > ## Statut (15 décembre 2026)
 > Rédigé d'abord sans Swift ni Xcode, puis vérifié sur un Mac avec **Xcode 27.3** (simulateur iPhone 17, iOS 27.3) :
-> - **`MuacCore`** : `swift build` sans erreur ni avertissement, **`swift test` : 43 tests, 0 échec** (dont `FixtureTests` : Swift = Kotlin à 1e-4 mm).
+> - **`MuacCore`** : `swift build` sans erreur ni avertissement, **`swift test` : 42 tests, 0 échec** (dont `FixtureTests` : Swift = Kotlin à 1e-4 mm).
 > - **L'application compile** (`BUILD SUCCEEDED`, aucun avertissement dans son code), y compris le code ARKit, Vision et MediaPipe (pod 1.0.1).
 > - **Lancée sur le simulateur** ; **test d'interface `MuacScanUITests` : 5 tests, 0 échec**. Parcours complet sans caméra en français et en arabe (bienvenue, accueil, paramètres, outils, mesure simulée 110 mm rouge / 120 mm jaune / 138 mm vert, œdème, résultat, historique, export CSV), changement de langue immédiat avec passage de droite à gauche, réouverture de l'app, consentement obligatoire, message « pas compatible ARCore » sur l'écran de capture sans ARKit.
-> - Seuils Swift = Kotlin **de cette branche** (`check_ios_config.py` : 103 valeurs identiques).
+> - Seuils Swift = Kotlin **de cette branche** (`check_ios_config.py` : 100 valeurs identiques).
 >
 > **Non vérifié** :
 > - **Jamais lancée sur un iPhone** : caméra, ARKit, LiDAR, Vision sur une vraie image, temps de calcul.
 > - **ONNX Runtime absent** : l'ancien paquet Swift n'existe plus ; le pod `onnxruntime-objc` le remplace mais son téléchargement échouait le 15/12/2026 (voir `Podfile`). Le code MobileSAM (`SamSegmenter.swift`, partie `#if canImport(onnxruntime_objc)`) **n'a donc jamais été compilé** ; sans lui, une vraie mesure ne peut pas aboutir.
-> - **En retard sur `main`** : `main` a depuis modifié le cœur Kotlin (borne d'ellipse 15 → 11 mm, profondeur, résultats incomplets, affichage au 0,1 mm, mode « Test sur adulte » retiré) ; ce port ne l'a pas encore suivi.
+> - **En retard sur `main`** : `main` a depuis modifié le cœur Kotlin (borne d'ellipse 15 → 11 mm, profondeur, résultats incomplets, affichage au 0,1 mm) ; ce port ne l'a pas encore suivi. Seul le retrait du mode « Test sur adulte » a été repris (Swift et Kotlin de cette branche).
 
 ## Contenu
 
@@ -20,7 +20,7 @@ Version iPhone de MUAC-Scan : Swift, SwiftUI, ARKit. Même parcours, mêmes seui
 | --- | --- |
 | `MuacCore/` | Paquet Swift pur (Foundation seulement), port de `android/core` : types, seuils, ellipse, géométrie, profondeur, qualité, machine à états de capture, guide du bras, ArUco, masques et transformations MobileSAM, pipeline, classification OMS, CSV, test objet. Compile sous macOS **et Linux**. |
 | `MuacApp/Sources/Services` | ARKit (`ArSession`), capture (`CaptureController`), pose du bras (`PoseDetector`, framework Vision), manche (`SleeveDetector`, MediaPipe), MobileSAM (`SamSegmenter`, ONNX Runtime), calcul (`MeasurementOrchestrator`), stockage chiffré (`SecureStore`), voix et vibrations (`Feedback`), réglages (`Settings`), conversions d'image (`ImageUtils`). |
-| `MuacApp/Sources/UI` | SwiftUI : thème, composants, accueil, réglages, historique, fiche, consignes, capture, résultat, mode « Test sur adulte ». |
+| `MuacApp/Sources/UI` | SwiftUI : thème, composants, accueil, réglages, historique, fiche, consignes, capture, résultat. |
 | `MuacApp/Resources` | `fr.lproj` et `ar.lproj` générés depuis les `strings.xml` Android. |
 | `project.yml`, `Podfile` | Génération du projet Xcode (XcodeGen) et dépendance MediaPipe (CocoaPods). |
 | `scripts/` | `check_ios_config.py`, `convert_strings.py`, `download_models.sh`. |
@@ -30,7 +30,7 @@ Version iPhone de MUAC-Scan : Swift, SwiftUI, ARKit. Même parcours, mêmes seui
 | Fonction Android | iOS |
 | --- | --- |
 | Parcours E0 à E9 (bienvenue, accueil, fiche enfant, consignes, capture, calcul, œdème, résultat, historique, réglages, à propos) | ✅ écrit |
-| Mode « Test sur adulte » (démonstration jury) et son CSV `adultes_test.csv` | ✅ écrit |
+| Mode « Test sur adulte » | ❌ retiré le 15/12/2026, comme sur Android |
 | Capture guidée, guide du bras, messages précis, vibrations, voix | ✅ écrit |
 | Mode carte ArUco (détecteur Swift pur) | ✅ écrit |
 | Mesure simulée (Outils), utilisable dans le **simulateur** iOS | ✅ écrit |
@@ -73,7 +73,7 @@ Dans Xcode : choisir votre équipe (Signing & Capabilities), brancher un iPhone,
 
 ### Vérifier
 ```bash
-cd ios/MuacCore && swift test                      # calcul (43 tests)
+cd ios/MuacCore && swift test                      # calcul (42 tests)
 cd .. && xcodebuild test -workspace MuacScan.xcworkspace -scheme MuacScan \
   -destination 'platform=iOS Simulator,name=iPhone 17' -parallel-testing-enabled NO   # parcours (5 tests)
 ```
