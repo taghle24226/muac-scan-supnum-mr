@@ -3,6 +3,7 @@ package mr.supnum.muacscan
 import android.content.Context
 import mr.supnum.muacscan.core.config.MeasurementConfig
 import mr.supnum.muacscan.data.AppDatabase
+import mr.supnum.muacscan.data.ExportCache
 import mr.supnum.muacscan.data.KeyManager
 import mr.supnum.muacscan.data.MeasurementRepository
 import mr.supnum.muacscan.measure.MeasurementOrchestrator
@@ -17,7 +18,8 @@ class AppContainer(context: Context) {
     val keys = KeyManager(app)
     val database: AppDatabase by lazy { AppDatabase.open(app, keys) }
     val measurements: MeasurementRepository by lazy { MeasurementRepository(database.measurements()) }
-    val research: ResearchStore by lazy { ResearchStore(app, keys) }
+    val exports = ExportCache(app.cacheDir)
+    val research = ResearchStore(app, keys, exports)
     val settings = AppSettings(app)
 
     /** MobileSAM sessions are heavy (≈ 25 MB of weights): created once, on first use, off the main thread. */

@@ -48,6 +48,7 @@ data class MeasurementEntity(
     val researchSessionId: String?,
     /** Time of successful synchronisation (sync flavor, phase 7); null = not sent. Added in schema v2. */
     @ColumnInfo(defaultValue = "NULL") val syncedAtMs: Long? = null,
+    @ColumnInfo(defaultValue = "0") val revision: Long = 0,
 ) {
     fun toRecord() = MeasurementRecord(
         id, timestampMs, ageMonths, Sex.valueOf(sex), householdCode, rawMuacMm, correctedMuacMm, uncertaintyMm,
@@ -70,8 +71,8 @@ interface MeasurementDao {
     @Insert
     suspend fun insert(e: MeasurementEntity)
 
-    @Query("UPDATE measurements SET tapeMuacMm = :tapeMm WHERE id = :id")
-    suspend fun setTape(id: String, tapeMm: Double?)
+    @Query("UPDATE measurements SET tapeMuacMm = :tapeMm, revision = revision + 1, syncedAtMs = NULL WHERE id = :id")
+    suspend fun setTape(id: String, tapeMm: Double?): Int
 
     @Query("SELECT * FROM measurements ORDER BY timestampMs DESC")
     fun observeAll(): Flow<List<MeasurementEntity>>
@@ -83,19 +84,15 @@ interface MeasurementDao {
     @Query("SELECT * FROM measurements WHERE syncedAtMs IS NULL ORDER BY timestampMs ASC LIMIT :limit")
     suspend fun unsynced(limit: Int): List<MeasurementEntity>
 
-    @Query("UPDATE measurements SET syncedAtMs = :at WHERE id IN (:ids)")
-    suspend fun markSynced(ids: List<String>, at: Long)
-
-    /** A tape value entered after sending must be sent again. */
-    @Query("UPDATE measurements SET syncedAtMs = NULL WHERE id = :id")
-    suspend fun markUnsynced(id: String)
+    @Query("UPDATE measurements SET syncedAtMs = :at WHERE id = :id AND revision = :revision")
+    suspend fun markSynced(id: String, revision: Long, at: Long)
 }
 
 /**
  * v1 = initial schema; v2 = `syncedAtMs` (phase 7). Schemas are exported to app/schemas and the
  * migration is tested in MigrationTest (instrumented).
  */
-@Database(entities = [MeasurementEntity::class], version = 2, exportSchema = true)
+@Database(entities = [MeasurementEntity::class], version = 3, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun measurements(): MeasurementDao
 
@@ -108,12 +105,18 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE measurements ADD COLUMN revision INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         /** SQLCipher-encrypted database (§3); the passphrase is protected by Android Keystore. */
         fun open(context: Context, keys: KeyManager): AppDatabase {
             System.loadLibrary("sqlcipher")
             return Room.databaseBuilder(context, AppDatabase::class.java, NAME)
                 .openHelperFactory(SupportOpenHelperFactory(keys.databasePassphrase()))
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
         }
     }
@@ -124,10 +127,9 @@ class MeasurementRepository(private val dao: MeasurementDao) {
     fun observe(): Flow<List<MeasurementEntity>> = dao.observeAll()
     suspend fun save(r: MeasurementRecord) = dao.insert(MeasurementEntity.from(r))
     suspend fun setTape(id: String, tapeMm: Double?) {
-        dao.setTape(id, tapeMm)
-        dao.markUnsynced(id)
+        check(dao.setTape(id, tapeMm) == 1) { "Measurement no longer exists" }
     }
     suspend fun unsynced(limit: Int): List<MeasurementEntity> = dao.unsynced(limit)
-    suspend fun markSynced(ids: List<String>, at: Long) = dao.markSynced(ids, at)
+    suspend fun markSynced(row: MeasurementEntity, at: Long) = dao.markSynced(row.id, row.revision, at)
     suspend fun all(): List<MeasurementRecord> = dao.all().map { it.toRecord() }
 }

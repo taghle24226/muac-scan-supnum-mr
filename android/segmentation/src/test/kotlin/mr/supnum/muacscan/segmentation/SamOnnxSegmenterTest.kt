@@ -13,6 +13,8 @@ import mr.supnum.muacscan.core.model.Point2
 import mr.supnum.muacscan.core.segmentation.SamTransforms
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -42,6 +44,20 @@ class SamOnnxSegmenterTest {
     @AfterAll
     fun close() {
         if (::segmenter.isInitialized) segmenter.close()
+    }
+
+    @Test
+    fun `repeated close is safe and inference after close fails before accessing native sessions`() {
+        val isolated = SamOnnxSegmenter(
+            File(modelsDir, "mobile_sam_encoder.onnx").readBytes(),
+            File(modelsDir, "mobile_sam_decoder.onnx").readBytes(),
+        )
+        val arm = (ArmGeometry.frame(Landmark(Point2(10.0, 10.0), 1.0), Landmark(Point2(10.0, 80.0), 1.0),
+            100, MeasurementConfig.Landmarks()) as ArmFrameResult.Ok).frame
+        isolated.close()
+        isolated.close()
+        val error = assertThrows(IllegalStateException::class.java) { isolated.segment(IntArray(0), 100, 100, arm) }
+        assertEquals("SamOnnxSegmenter is closed", error.message)
     }
 
     private fun iou(a: BooleanArray, b: BooleanArray): Double {

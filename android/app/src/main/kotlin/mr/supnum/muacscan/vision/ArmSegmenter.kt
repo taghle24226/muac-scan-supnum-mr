@@ -11,12 +11,16 @@ import mr.supnum.muacscan.core.segmentation.SamTransforms
 import mr.supnum.muacscan.segmentation.SamOnnxSegmenter
 import mr.supnum.muacscan.segmentation.SamResult
 
+fun interface FrameSegmenter {
+    fun segment(image: Image, arm: ArmFrame): SamResult
+}
+
 /**
  * MobileSAM on Android (T3.5): resizes with the platform bitmap scaler, then runs the shared
  * [SamOnnxSegmenter] (unit-tested on the JVM against PyTorch). Heavy: create once per capture
  * session on a background thread and [close] it when the capture screen is left.
  */
-class ArmSegmenter(context: Context, private val config: MeasurementConfig = MeasurementConfig.DEFAULT) : AutoCloseable {
+class ArmSegmenter(context: Context, private val config: MeasurementConfig = MeasurementConfig.DEFAULT) : FrameSegmenter, AutoCloseable {
     private val sam = SamOnnxSegmenter(
         ModelAssets.readBytes(context, ModelAssets.SAM_ENCODER),
         ModelAssets.readBytes(context, ModelAssets.SAM_DECODER),
@@ -38,7 +42,7 @@ class ArmSegmenter(context: Context, private val config: MeasurementConfig = Mea
     }
 
     /** @param image full-resolution CPU image (sensor orientation); [arm] in the same pixels. */
-    fun segment(image: Image, arm: ArmFrame): SamResult {
+    override fun segment(image: Image, arm: ArmFrame): SamResult {
         val (rw, rh) = SamTransforms.resizedSize(image.width, image.height, config.segmentation.samInputSize)
         val src = CameraImages.toBitmap(image)
         val scaled = src.scale(rw, rh, filter = true)

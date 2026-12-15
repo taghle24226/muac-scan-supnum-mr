@@ -9,6 +9,8 @@ import mr.supnum.muacscan.core.geometry.FloatMask
 import mr.supnum.muacscan.core.segmentation.MaskOps
 import mr.supnum.muacscan.core.segmentation.SamTransforms
 import java.nio.FloatBuffer
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /** Arm mask at the original image resolution plus diagnostics. */
 class SamResult(
@@ -27,7 +29,7 @@ class SamResult(
 
 /**
  * MobileSAM encoder + decoder (§5.2, T3.5). Works on any ONNX Runtime Java build (Android or desktop).
- * Not thread-safe: use one instance per worker. Call [close] to free native memory (T3.2 rule).
+ * Inference and teardown are serialized. Call [close] to free native memory.
  */
 class SamOnnxSegmenter(
     encoderModel: ByteArray,
@@ -35,6 +37,8 @@ class SamOnnxSegmenter(
     private val config: MeasurementConfig = MeasurementConfig.DEFAULT,
     options: OrtSession.SessionOptions = OrtSession.SessionOptions(),
 ) : AutoCloseable {
+    private val lock = ReentrantLock()
+    @Volatile private var closed = false
     private val env = OrtEnvironment.getEnvironment().also {
         // ONNX Runtime usage telemetry: explicitly off (§0 rule 2). The Android auto-start
         // provider is also removed from the app manifest.
@@ -49,7 +53,8 @@ class SamOnnxSegmenter(
      *   (see [SamTransforms.resizedSize]); [width]/[height] are the ORIGINAL dimensions, in which [arm]
      *   is expressed and the mask is returned.
      */
-    fun segment(resizedArgb: IntArray, width: Int, height: Int, arm: ArmFrame, prompts: SamTransforms.Prompts = SamTransforms.armPrompts(arm, config.landmarks)): SamResult {
+    fun segment(resizedArgb: IntArray, width: Int, height: Int, arm: ArmFrame, prompts: SamTransforms.Prompts = SamTransforms.armPrompts(arm, config.landmarks)): SamResult = lock.withLock {
+        check(!closed) { "SamOnnxSegmenter is closed" }
         val (rw, rh) = SamTransforms.resizedSize(width, height, target)
         require(resizedArgb.size == rw * rh) { "expected a ${rw}x$rh image" }
 
@@ -95,11 +100,16 @@ class SamOnnxSegmenter(
         val clean = MaskOps.clean(raw, width, height, arm.mid, config.segmentation.morphKernelPx)
         val soft = MaskOps.softMaskFromLogits(logits, clean, width, height, threshold, config.geometry.edgeThreshold)
         val t3 = System.nanoTime()
-        return SamResult(width, height, clean, raw, soft, score, (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000, (t3 - t2) / 1_000_000)
+        SamResult(width, height, clean, raw, soft, score, (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000, (t3 - t2) / 1_000_000)
     }
 
-    override fun close() {
-        encoder.close()
-        decoder.close()
+    override fun close(): Unit = lock.withLock {
+        if (closed) return
+        closed = true
+        try {
+            encoder.close()
+        } finally {
+            decoder.close()
+        }
     }
 }

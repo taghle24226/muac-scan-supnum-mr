@@ -4,7 +4,10 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
-import androidx.core.content.edit
+import java.io.IOException
+import java.io.DataInputStream
+import java.io.InputStream
+import java.io.OutputStream
 import java.security.KeyStore
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -18,10 +21,10 @@ import javax.crypto.spec.GCMParameterSpec
  * - the research session files ([encrypt] / [decrypt]).
  * Uninstalling the app or clearing its data makes the stored data unreadable (by design).
  */
-class KeyManager(context: Context) {
+class KeyManager(private val context: Context) {
     private val prefs = context.getSharedPreferences("muac_keys", Context.MODE_PRIVATE)
 
-    private fun key(): SecretKey {
+    private fun key(): SecretKey = synchronized(keyLock) {
         val ks = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         (ks.getEntry(ALIAS, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
         val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
@@ -32,7 +35,7 @@ class KeyManager(context: Context) {
                 .setKeySize(256)
                 .build(),
         )
-        return gen.generateKey()
+        gen.generateKey()
     }
 
     /** iv (12 bytes) ‖ ciphertext+tag. */
@@ -47,15 +50,36 @@ class KeyManager(context: Context) {
         return c.doFinal(blob, IV_BYTES, blob.size - IV_BYTES)
     }
 
-    @Synchronized
-    fun databasePassphrase(): ByteArray {
+    /** Authenticate each session before its enclosing share is published. */
+    fun decryptTo(input: InputStream, output: OutputStream) {
+        val iv = ByteArray(IV_BYTES)
+        DataInputStream(input).readFully(iv)
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            cipher.update(buffer, 0, count)?.let(output::write)
+        }
+        output.write(cipher.doFinal())
+    }
+
+    fun databasePassphrase(): ByteArray = synchronized(keyLock) {
         prefs.getString(PREF_DB, null)?.let { return decrypt(Base64.decode(it, Base64.NO_WRAP)) }
+        check(!context.getDatabasePath(AppDatabase.NAME).exists()) { "Missing passphrase for existing database" }
         val pass = ByteArray(32).also { SecureRandom().nextBytes(it) }
-        prefs.edit { putString(PREF_DB, Base64.encodeToString(encrypt(pass), Base64.NO_WRAP)) }
-        return pass
+        val wrapped = Base64.encodeToString(encrypt(pass), Base64.NO_WRAP)
+        if (!prefs.edit().putString(PREF_DB, wrapped).commit()) {
+            // commit() updates the in-memory map even when writing to disk fails.
+            prefs.edit().remove(PREF_DB).commit()
+            throw IOException("Could not persist database passphrase")
+        }
+        pass
     }
 
     private companion object {
+        val keyLock = Any()
         const val KEYSTORE = "AndroidKeyStore"
         const val ALIAS = "muac_scan_data_key"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
