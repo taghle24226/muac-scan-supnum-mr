@@ -120,6 +120,34 @@ final class MuacScanUITests: XCTestCase {
         XCTAssertEqual(historyCount(l), before + 1, "saved exactly once after the retry")
     }
 
+    /// Team tools (Android ToolsScreen): distance, object test, stand-alone capture, card capture. Without ARKit (the
+    /// simulator) each one shows the "not compatible" message, and Back returns to the tools. The audio card shows the
+    /// voice status of the phone (ready or missing), never a raw key.
+    func testToolsAndVoiceCheck() {
+        for (code, l, notCompatible, ready, missing, tools) in [
+            ("fr", fr, "pas compatible ARKit", "Voix prête", "Aucune voix",
+             ["Distance (profondeur ARKit)", "Test objet (tube)", "Capture guidée (phase 4)", "Capture guidée — mode carte"]),
+            ("ar", ar, "ARKit", "الصوت جاهز", "لا يوجد صوت", [String]()),
+        ] {
+            launch(language: code)
+            tap(l.start)
+            tap(l.settings)
+            let voice = text(ready).waitForExistence(timeout: 5) || text(missing).exists
+            XCTAssertTrue(voice, "voice status not shown (\(code))")
+            shot("\(code)-11-voice")
+            tap(l.tools)
+            shot("\(code)-12-tools")
+            for t in tools {
+                tap(t)
+                expectText(notCompatible)
+                shot("fr-13-tool-\(tools.firstIndex(of: t)!)")
+                back(l.back)
+                XCTAssertTrue(button(l.simulate).waitForExistence(timeout: 5), "back to tools failed after \(t)")
+            }
+            app.terminate()
+        }
+    }
+
     /// The language switch on the welcome screen applies immediately, both ways, without a crash.
     func testLanguageSwitchIsImmediate() {
         launch(language: "fr")
@@ -167,7 +195,7 @@ final class MuacScanUITests: XCTestCase {
         expectText("Avant la mesure")
         shot("fr-10-instructions")
         tap("Commencer la mesure")
-        expectText("pas compatible ARCore")
+        expectText("pas compatible ARKit")
         shot("fr-11-capture-no-arkit")
         back(fr.back)
         expectText("Avant la mesure")
