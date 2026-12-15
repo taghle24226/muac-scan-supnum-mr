@@ -47,3 +47,10 @@ Format : date — sujet — décision — raison. Complète `DECISIONS.md` (Andr
 - Retiré d'iOS comme il l'a été d'Android (commit `c2c3e53` de `main`, repris sur la branche `ios`) : tuile d'accueil, écrans, journal `adultes_test.csv`, configuration `adultTestConfig`, option `useNegativePrompts` (les points « pas le bras » de MobileSAM sont toujours envoyés), tests et textes `adult_*`.
 - Raison : décision de l'équipe ; iOS garde le même périmètre qu'Android.
 
+
+## 2026-12-15 — Calcul Kotlin de `main` porté en Swift
+
+- `android/core`, `kotlin_synthetic_results.json` et les `strings.xml` repris de `main` sur la branche `ios`, puis portés en Swift : borne minimale du demi-axe 11 mm (`boundActive` + pénalité), couverture effective des vues de poids ≥ 0,5, tolérance relative du solveur 3×3, transformation UV de la profondeur, largeur refusée au bord de l'image, minimum `max(reducedKeyframes, minFramesForEllipse)` vues, classes `INCOMPLETE` / `OUT_OF_RANGE` et couleur neutre.
+- Les tests Kotlin ajoutés sur `main` sont portés tels quels (attendus inchangés) ; `FixtureTests` compare aussi `bound_active`.
+- Profondeur ARKit : `sceneDepth` couvre la même image que `capturedImage` (même rapport 4:3), donc l'app garde la transformation UV identité (origine 0, échelle 1).
+- L'app passe l'âge et `limitedFit = boundActive || couverture < minCoverageDeg` au classifieur, comme `MeasurementFlow.kt`. Valeur affichée au dixième.

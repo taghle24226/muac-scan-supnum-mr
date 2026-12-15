@@ -4,7 +4,7 @@ Version iPhone de MUAC-Scan : Swift, SwiftUI, ARKit. Même parcours, mêmes seui
 
 > ## Statut (15 décembre 2026)
 > Rédigé d'abord sans Swift ni Xcode, puis vérifié sur un Mac avec **Xcode 27.3** (simulateur iPhone 17, iOS 27.3) :
-> - **`MuacCore`** : `swift build` sans erreur ni avertissement, **`swift test` : 42 tests, 0 échec** (dont `FixtureTests` : Swift = Kotlin à 1e-4 mm).
+> - **`MuacCore`** : `swift build` sans erreur ni avertissement, **`swift test` : 51 tests, 0 échec** (dont `FixtureTests` : Swift = Kotlin à 1e-4 mm, `bound_active` compris).
 > - **L'application compile** (`BUILD SUCCEEDED`, aucun avertissement dans son code), y compris le code ARKit, Vision et MediaPipe (pod 1.0.1).
 > - **Lancée sur le simulateur** ; **test d'interface `MuacScanUITests` : 5 tests, 0 échec**. Parcours complet sans caméra en français et en arabe (bienvenue, accueil, paramètres, outils, mesure simulée 110 mm rouge / 120 mm jaune / 138 mm vert, œdème, résultat, historique, export CSV), changement de langue immédiat avec passage de droite à gauche, réouverture de l'app, consentement obligatoire, message « pas compatible ARCore » sur l'écran de capture sans ARKit.
 > - Seuils Swift = Kotlin **de cette branche** (`check_ios_config.py` : 100 valeurs identiques).
@@ -12,7 +12,7 @@ Version iPhone de MUAC-Scan : Swift, SwiftUI, ARKit. Même parcours, mêmes seui
 > **Non vérifié** :
 > - **Jamais lancée sur un iPhone** : caméra, ARKit, LiDAR, Vision sur une vraie image, temps de calcul.
 > - **ONNX Runtime absent** : l'ancien paquet Swift n'existe plus ; le pod `onnxruntime-objc` le remplace mais son téléchargement échouait le 15/12/2026 (voir `Podfile`). Le code MobileSAM (`SamSegmenter.swift`, partie `#if canImport(onnxruntime_objc)`) **n'a donc jamais été compilé** ; sans lui, une vraie mesure ne peut pas aboutir.
-> - **En retard sur `main`** : `main` a depuis modifié le cœur Kotlin (borne d'ellipse 15 → 11 mm, profondeur, résultats incomplets, affichage au 0,1 mm) ; ce port ne l'a pas encore suivi. Seul le retrait du mode « Test sur adulte » a été repris (Swift et Kotlin de cette branche).
+> - **Calcul aligné sur `main` (15/12/2026)** : borne d'ellipse 11 mm, indicateur de borne, couverture effective, profondeur UV, bord d'image, nombre minimal de vues, âge 6-59 mois, œdème inconnu = évaluation incomplète, affichage au 0,1 mm, rejet `INFERENCE_FAILED`. Vérifié par `swift test`, `check_ios_config.py` (100 valeurs identiques) et les tests UI (5/5). Non repris de `main` : la persistance avec écran « Réessayer » (`save_failed`) et l'échec d'export (`export_failed`) ; les textes existent mais l'app iOS ne les utilise pas encore.
 
 ## Contenu
 
@@ -73,7 +73,7 @@ Dans Xcode : choisir votre équipe (Signing & Capabilities), brancher un iPhone,
 
 ### Vérifier
 ```bash
-cd ios/MuacCore && swift test                      # calcul (42 tests)
+cd ios/MuacCore && swift test                      # calcul (51 tests)
 cd .. && xcodebuild test -workspace MuacScan.xcworkspace -scheme MuacScan \
   -destination 'platform=iOS Simulator,name=iPhone 17' -parallel-testing-enabled NO   # parcours (5 tests)
 ```
