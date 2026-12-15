@@ -231,16 +231,18 @@ struct HistoryContent: View {
     @State private var filter: String?
     @State private var shareItem: SharedFile?
 
-    private var rows: [MeasurementRecord] { store.records.filter { filter == nil || $0.nutritionClass == filter } }
+    private var rows: [MeasurementRecord] { store.records.filter { filter == nil || $0.color == filter } }
 
     var body: some View {
         Screen(title: s.t("history_title", store.records.count), onBack: { model.back() }, backLabel: s.t("back"), symbol: "clock.arrow.circlepath") {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack {
-                    ChoiceChip(title: s.t("history_all"), selected: filter == nil) { filter = nil }
-                    ForEach(["SAM", "MAM", "NORMAL"], id: \.self) { c in
-                        ChoiceChip(title: s.t(c == "SAM" ? "result_sam" : c == "MAM" ? "result_mam" : "result_normal").components(separatedBy: " (").first ?? c,
-                                   selected: filter == c) { filter = c }
+            // Counters by WHO colour, as on Android; tapping one filters the list. Fits the width (no hidden chip);
+            // the total is already in the title.
+            HStack(spacing: 8) {
+                ChoiceChip(title: s.t("history_all"), selected: filter == nil) { filter = nil }
+                ForEach(["RED", "YELLOW", "GREEN"], id: \.self) { c in
+                    CountChip(color: color(c), count: store.records.filter { $0.color == c }.count, selected: filter == c,
+                              label: s.t(c == "RED" ? "result_sam" : c == "YELLOW" ? "result_mam" : "result_normal")) {
+                        filter = filter == c ? nil : c
                     }
                 }
             }
@@ -253,7 +255,7 @@ struct HistoryContent: View {
                         Circle().fill(color(r.color)).frame(width: 18, height: 18)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(String(format: "%.1f mm", r.correctedMuacMm)).font(Fonts.title)
-                            Text(s.t("history_row", Self.dateText(r.timestampMs), r.ageMonths, r.nutritionClass)).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
+                            Text(s.t("history_row", Self.dateText(r.timestampMs, s.uiLanguage.formatLocale), r.ageMonths, r.sex == .f ? "♀" : "♂")).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
                             if let t = r.tapeMuacMm { Text(s.t("history_tape", t)).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft) }
                         }
                     }
@@ -268,8 +270,9 @@ struct HistoryContent: View {
 
     private func color(_ c: String) -> Color { c == "RED" ? Brand.tapeRed : c == "YELLOW" ? Brand.tapeYellow : Brand.tapeGreen }
 
-    private static func dateText(_ ms: Int64) -> String {
-        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm"
+    /// Same as Android (DateFormat MEDIUM date, SHORT time), in the app language rather than the phone's.
+    private static func dateText(_ ms: Int64, _ locale: Locale) -> String {
+        let f = DateFormatter(); f.locale = locale; f.dateStyle = .medium; f.timeStyle = .short
         return f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
     }
 
@@ -278,6 +281,27 @@ struct HistoryContent: View {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("muac_historique.csv")
         try? store.csv().write(to: url, atomically: true, encoding: .utf8)
         return url
+    }
+}
+
+/// History filter: a WHO colour and how many measurements have it (Android `Counter`).
+struct CountChip: View {
+    let color: Color
+    let count: Int
+    let selected: Bool
+    let label: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Circle().fill(color).frame(width: 16, height: 16)
+                Text("\(count)").font(Fonts.label).foregroundColor(Brand.ink).lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .padding(.horizontal, 12).frame(minHeight: 56)
+            .background(Capsule().fill(Color.white))
+            .overlay(Capsule().stroke(selected ? Brand.green : Brand.line, lineWidth: selected ? 3 : 2))
+        }
+        .accessibilityLabel("\(label) (\(count))")
     }
 }
 

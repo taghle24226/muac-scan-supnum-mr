@@ -5,6 +5,9 @@ enum UiLanguage: String, CaseIterable, Identifiable {
     case fr, ar
     var id: String { rawValue }
     var layoutDirection: LayoutDirection { self == .ar ? .rightToLeft : .leftToRight }
+    /// Locale for dates and numbers shown in the app: the app language, never the phone's. Arabic keeps Latin digits,
+    /// like the rest of the screens (measurements, ages).
+    var formatLocale: Locale { Locale(identifier: self == .ar ? "ar@numbers=latn" : "fr_FR") }
 }
 
 /// Audio message languages. `prefix` is the audio file prefix shared with Android (docs/AUDIO_MESSAGES.md);
