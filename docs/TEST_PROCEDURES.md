@@ -170,17 +170,3 @@ Préparer un serveur HTTPS de test (certificat valide) qui enregistre le corps d
 7. `adb logcat | grep -i -E "firebaselogging|datatransport|ORTTelemetry"` pendant une mesure : aucun envoi réussi.
 
 Résultat : ☐ OK ☐ KO — date : ______
-
-## TP-Adulte — Test sur adulte (démonstration jury, phase 1)
-
-But : montrer le scan complet et vérifier le modèle de mesure sur des adultes volontaires, sans enfant. Même capture, même segmentation, même géométrie que pour l'enfant ; seuls les réglages de taille du bras changent (`MeasurementConfig.ADULT_TEST` : guide à l'écran pour un bras de 30 cm, demi-axe maximal 90 mm). Pas de classification OMS.
-
-1. Mesurer le tour du bras gauche au ruban, au milieu épaule–coude (moyenne de 2 mesures).
-2. Accueil → **Test sur adulte**. Code volontaire (V01…, jamais de nom), tour au ruban (mm), cocher l'accord.
-3. **Commencer le scan**. Volontaire de profil, côté gauche vers le téléphone, manche relevée au-dessus de l'épaule, bras détendu, téléphone à environ 60 cm.
-4. Suivre le guide et la voix ; quand le cadre est vert, tourner doucement autour du bras jusqu'à la vibration.
-5. Lire : tour de bras mesuré ± incertitude, écart avec le ruban (objectif ≤ 10 mm), distance caméra–bras, images clés, couverture, modèle.
-6. **Mesurer encore le même bras** deux fois : l'écran affiche l'écart entre les essais (objectif ≤ 5 mm).
-7. **Volontaire suivant** ou **Terminer**. Les résultats (et les refus) sont enregistrés dans `adultes_test.csv`, à exporter avec **Partager les résultats (n)** sur l'écran du test.
-
-Résultats : erreur moyenne ______ mm · écart de répétabilité ______ mm · refus ___ / ___ — date : ________
