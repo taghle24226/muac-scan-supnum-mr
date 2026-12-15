@@ -26,11 +26,11 @@ final class MuacScanUITests: XCTestCase {
     }
 
     /// Scrolls until the element is hittable (screens are scroll views), then taps it.
-    private func tap(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
+    private func tap(_ label: String, maxSwipes: Int = 6, file: StaticString = #filePath, line: UInt = #line) {
         let b = button(label)
         XCTAssertTrue(b.waitForExistence(timeout: 5), "button not found: \(label)", file: file, line: line)
         var tries = 0
-        while !b.isHittable && tries < 6 { app.swipeUp(); tries += 1 }
+        while !b.isHittable && tries < maxSwipes { app.swipeUp(velocity: .fast); tries += 1 }
         XCTAssertTrue(b.isHittable, "button not reachable: \(label)", file: file, line: line)
         b.tap()
     }
@@ -119,6 +119,8 @@ final class MuacScanUITests: XCTestCase {
     func testCaptureWithoutArKitShowsMessage() {
         launch(language: "fr")
         tap(fr.start)
+        XCTAssertTrue(button(fr.newMeasurement).waitForExistence(timeout: 5))
+        XCTAssertFalse(button("Test sur adulte").exists, "the adult test mode was removed (as on Android)")
         tap(fr.newMeasurement)
         expectText("Fiche de l'enfant")
         let age = app.textFields.firstMatch
@@ -200,7 +202,7 @@ final class MuacScanUITests: XCTestCase {
         for c in l.cases { expectText(c.mm.replacingOccurrences(of: " mm", with: ".0 mm")) }
         shot("\(code)-08-history")
 
-        tap(l.export)
+        tap(l.export, maxSwipes: 60)   // below the whole history, which grows with every run
         // iOS share sheet (works offline: Files, AirDrop...).
         let sheet = app.otherElements["ActivityListView"].firstMatch
         let appeared = sheet.waitForExistence(timeout: 8) || app.navigationBars["UIActivityContentView"].waitForExistence(timeout: 2)
