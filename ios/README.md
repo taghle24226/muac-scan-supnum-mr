@@ -6,7 +6,7 @@ Version iPhone de MUAC-Scan : Swift, SwiftUI, ARKit. Même parcours, mêmes seui
 > Rédigé d'abord sans Swift ni Xcode, puis vérifié sur un Mac avec **Xcode 27.3** (simulateur iPhone 17, iOS 27.3) :
 > - **`MuacCore`** : `swift build` sans erreur ni avertissement, **`swift test` : 51 tests, 0 échec** (dont `FixtureTests` : Swift = Kotlin à 1e-4 mm, `bound_active` compris).
 > - **L'application compile** (`BUILD SUCCEEDED`, aucun avertissement dans son code), y compris le code ARKit, Vision et MediaPipe (pod 1.0.1).
-> - **Lancée sur le simulateur** ; **test d'interface `MuacScanUITests` : 5 tests, 0 échec**. Parcours complet sans caméra en français et en arabe (bienvenue, accueil, paramètres, outils, mesure simulée 110 mm rouge / 120 mm jaune / 138 mm vert, œdème, résultat, historique, export CSV), changement de langue immédiat avec passage de droite à gauche, réouverture de l'app, consentement obligatoire, message « pas compatible ARCore » sur l'écran de capture sans ARKit.
+> - **Lancée sur le simulateur** ; **test d'interface `MuacScanUITests` : 7 tests, 0 échec**. Parcours complet sans caméra en français et en arabe (bienvenue, accueil, paramètres, outils, mesure simulée 110 mm rouge / 120 mm jaune / 138 mm vert, œdème, résultat, historique, export CSV), changement de langue immédiat avec passage de droite à gauche, réouverture de l'app, consentement obligatoire, message « pas compatible ARCore » sur l'écran de capture sans ARKit.
 > - Seuils Swift = Kotlin **de cette branche** (`check_ios_config.py` : 100 valeurs identiques).
 >
 > **Non vérifié** :
@@ -37,8 +37,9 @@ Version iPhone de MUAC-Scan : Swift, SwiftUI, ARKit. Même parcours, mêmes seui
 | Historique chiffré, export CSV (feuille de partage iOS) | ✅ écrit |
 | Mode recherche (PIN, sessions chiffrées, ZIP) | ❌ non porté |
 | Synchronisation HTTPS optionnelle (variante `sync`) | ❌ non porté |
-| Outils Distance et Test objet (le calcul `ObjectTestCalculator` est porté, pas les écrans) | ❌ écrans non portés |
-| Messages audio enregistrés | ⚠️ les `.ogg` ne sont pas lisibles : à convertir en `.m4a` ; en attendant, la voix du système lit le texte |
+| Outils d'équipe : Distance, Test objet (journal `objets_T1.3.csv`, mêmes colonnes qu'Android), Capture guidée seule, Capture mode carte, diagnostic traduit | ✅ écrit ; ouverture testée dans le simulateur (message « pas compatible ARKit ») ; non testé sur un iPhone LiDAR |
+| Messages audio enregistrés | ⚠️ sur Android les 116 fichiers `.ogg` sont encore **vides** (emplacements réservés) : rien à convertir pour l'instant. Quand ils existeront, les convertir en `<langue>_<message>.m4a` (AVAudioPlayer ne lit pas l'Ogg) ; un fichier vide est ignoré, comme sur Android |
+| Vérification de la voix (Réglages) | ✅ voix prête / lecture en français ou arabe pour les langues locales / aucune voix installée (alors rien n'est lu, plutôt que lire dans une autre langue) ; le bouton « Installer la voix » ouvre Réglages (iOS n'a pas de lien direct vers la liste des voix : Accessibilité → Contenu énoncé → Voix) |
 
 ## Correspondances Android → iOS
 
@@ -94,5 +95,5 @@ Reste à confirmer à la compilation, une fois le pod ONNX Runtime installable :
 ## Règles
 
 - Un seuil se change dans `MuacCore/Sources/MuacCore/Config.swift` **et** `android/.../MeasurementConfig.kt`, puis `python3 ios/scripts/check_ios_config.py` doit passer.
-- Les textes se changent dans les `strings.xml` Android, puis `python3 ios/scripts/convert_strings.py` régénère les fichiers iOS. Ne pas éditer les `.strings` à la main.
+- Les textes se changent dans les `strings.xml` Android, puis `python3 ios/scripts/convert_strings.py` régénère les fichiers iOS. Ne pas éditer les `.strings` à la main. Le script remplace les noms propres à Android (`ARCore` → `ARKit`, « paramètres Android » → « Réglages de l'iPhone », MediaPipe → Vision pour la pose) : liste `PLATFORM_WORDS`.
 - Aucun appel réseau dans le parcours de mesure ; pas de télémétrie ; consentement obligatoire.

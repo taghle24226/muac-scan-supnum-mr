@@ -60,3 +60,14 @@ Format : date — sujet — décision — raison. Complète `DECISIONS.md` (Andr
 - Comme `MeasurementFlow.kt` (`Step.Saving`) : le résultat ne s'affiche qu'après l'écriture de l'historique chiffré. En cas d'erreur, écran « Échec de l'enregistrement » avec « Réessayer » ; même identifiant et même heure à chaque essai, donc jamais de doublon.
 - L'erreur d'export CSV est affichée au lieu de partager un fichier vide ou ancien.
 - Test : argument de lancement `-fail_next_save` (compilé seulement en Debug) qui fait échouer la première écriture.
+
+## 2026-12-15 — Textes : ARKit et non ARCore sur iPhone
+
+- Les textes viennent des `strings.xml` Android. `convert_strings.py` remplace à la génération les noms propres à Android (`ARCore` → `ARKit`, « paramètres Android » → « Réglages de l'iPhone », MediaPipe → Vision pour la détection de la personne). Les textes Android ne changent pas.
+- L'écran de capture sans ARKit affiche donc « Ce téléphone n'est pas compatible ARKit » (le test UI vérifie ce texte).
+
+## 2026-12-15 — Voix et outils d'équipe
+
+- Voix : comme Android, une voix absente n'est jamais remplacée par la voix d'une autre langue : le message n'est pas lu et Réglages affiche « Aucune voix … installée ». Les voix iOS fonctionnent toujours sans Internet.
+- Enregistrements : les `.ogg` Android sont encore vides ; l'app iOS lira `<langue>_<message>.m4a` quand ils existeront (un fichier vide est ignoré).
+- Outils : Distance (profondeur médiane au centre, fenêtre `centerWindowHalfPx`), Test objet (deux touches sur les bords du tube, `ObjectTestCalculator`, journal CSV identique à Android, téléphone = modèle matériel, jamais le nom donné par l'utilisateur), capture guidée seule et en mode carte, diagnostic de capture traduit (`diag_*`).
