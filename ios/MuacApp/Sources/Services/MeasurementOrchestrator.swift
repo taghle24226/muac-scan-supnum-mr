@@ -32,12 +32,56 @@ final class MeasurementOrchestrator {
         await Task.detached(priority: .userInitiated) { self.measureSync(frames: frames, mode: mode) }.value
     }
 
+    /// EXPERIMENTAL standalone ArUco: MobileSAM view by view (never together with another heavy model), arm edges on
+    /// each mask, then the multi-view reconstruction (MuacCore StandaloneMeasurement). Mirrors Android.
+    func measureStandalone(_ capture: StandaloneCapture) async -> MeasurementOutcome {
+        await Task.detached(priority: .userInitiated) { self.measureStandaloneSync(capture) }.value
+    }
+
+    private func measureStandaloneSync(_ capture: StandaloneCapture) -> MeasurementOutcome {
+        let t0 = Date()
+        func ms(_ from: Date) -> Int { Int(Date().timeIntervalSince(from) * 1000) }
+        var timings = Timings()
+        let sam: ArmSegmenter
+        do { sam = try VisionModels.armSegmenter(VisionModels.reference.armSegmentation, config: config) } catch {
+            return MeasurementOutcome(result: .rejected(.inferenceFailed, detail: "segmentation model: \(error)"), timings: timings, distanceMm: nil)
+        }
+        let widths = WidthEstimator(config.geometry)
+        var views: [StandaloneAruco.View] = []
+        for kv in capture.views {
+            let img = kv.payload
+            guard !img.resizedArgb.isEmpty,
+                  case let .ok(arm) = ArmGeometry.frame(shoulder: kv.shoulder, elbow: kv.elbow, imageHeight: img.height, config: config.landmarks)
+            else { continue }
+            var t = Date()
+            let seg: SamResult
+            do {
+                seg = try sam.segment(resizedArgb: img.resizedArgb, width: img.width, height: img.height, arm: arm,
+                                      prompts: SamTransforms.armPrompts(arm: arm, config: config.landmarks))
+            } catch {
+                timings.totalMs = ms(t0)
+                return MeasurementOutcome(result: .rejected(.inferenceFailed, detail: "\(error)"), timings: timings, distanceMm: nil)
+            }
+            timings.segmentationMs += ms(t)
+            t = Date()
+            let v = StandaloneAruco.viewFrom(corners: kv.corners, mask: seg.softMask, arm: arm, widths: widths)
+            timings.widthMs += ms(t)
+            if let v { views.append(v) }
+        }
+        let t = Date()
+        let result = StandaloneMeasurement.run(views, capture.calibration, config: config)
+        timings.fitMs = ms(t)
+        timings.totalMs = ms(t0)
+        NSLog("MuacScan standalone measurement: \(timings), \(views.count)/\(capture.views.count) views")
+        return MeasurementOutcome(result: result, timings: timings, distanceMm: nil)
+    }
+
     private func measureSync(frames: [CapturedFrame], mode: MeasurementMode) -> MeasurementOutcome {
         let t0 = Date()
         func ms(_ from: Date) -> Int { Int(Date().timeIntervalSince(from) * 1000) }
         var timings = Timings()
-        let sam: SamSegmenter
-        do { sam = try SamSegmenter(config: config) } catch {
+        let sam: ArmSegmenter
+        do { sam = try VisionModels.armSegmenter(VisionModels.reference.armSegmentation, config: config) } catch {
             // As on Android: any model error is an inference failure, never a silently shorter capture.
             return MeasurementOutcome(result: .rejected(.inferenceFailed, detail: "segmentation model: \(error)"), timings: timings, distanceMm: nil)
         }

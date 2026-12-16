@@ -1,0 +1,15 @@
+SAM_MEMORY breakdown end: footprint 704 MB, peak 732 MB
+SAM_MEMORY step decoder run (masks output 1x4x1024x768 float32 = 12.0 MB): +48 MB (footprint 704 MB, peak 732 MB)
+SAM_MEMORY step decoder session (weights, fp16 file 8.4 MB): +14 MB (footprint 58 MB, peak 80 MB)
+SAM_MEMORY step encoder run (arena for activations; embeddings 1x256x64x64 = 4 MB): +294 MB (footprint 379 MB, peak 384 MB)
+SAM_MEMORY step encoder second run (arena reused): +276 MB (footprint 655 MB, peak 659 MB)
+SAM_MEMORY step encoder session (weights, fp16 file 16.6 MB): +14 MB (footprint 43 MB, peak 68 MB)
+SAM_MEMORY step input tensor 1x3x1024x1024 float32 (Swift array + NSData copy, 2 x 12.6 MB): +28 MB (footprint 86 MB, peak 86 MB)
+SAM_MEMORY step start: +0 MB (footprint 30 MB, peak 30 MB)
+SAM_MEMORY swift post-processing per image (computed): logits 3.0 MB, raw+clean masks 1.5 MB, soft mask 3.0 MB
+SAM_MEMORY variant baseline: load 74 ms, encoder median 399 ms, decoder median 23 ms, footprint start 30 / loaded 57 / end 704 MB, peak 782 MB, IoU vs PyTorch min raw 0.9989 clean 0.9997
+SAM_MEMORY variant default: load 74 ms, encoder median 420 ms, decoder median 24 ms, footprint start 30 / loaded 57 / end 108 MB, peak 451 MB, IoU vs PyTorch min raw 0.9989 clean 0.9997
+SAM_MEMORY variant shrink_arena_initializers: load 81 ms, encoder median 417 ms, decoder median 24 ms, footprint start 30 / loaded 57 / end 107 MB, peak 443 MB, IoU vs PyTorch min raw 0.9989 clean 0.9997
+SAM_MEMORY variant xnnpack: load 86 ms, encoder median 1051 ms, decoder median 73 ms, footprint start 30 / loaded 104 / end 737 MB, peak 815 MB, IoU vs PyTorch min raw 0.9989 clean 0.9997
+SamMemoryProfileTests.swift:151: Expected failure in -[MuacScanTests.SamMemoryProfileTests testVariantCoreML]: failed: caught error: "Error Domain=onnxruntime Code=1 "Non-zero status code returned while running 2625397932953268852_CoreML_2625397932953268852_0 node. Name:'CoreMLExecutionProvider_2625397932953268852_CoreML_2625397
+XCTExpectFailure: matcher accepted Thrown Error at SamMemoryProfileTests.swift:151: failed: caught error: "Error Domain=onnxruntime Code=1 "Non-zero status code returned while running 2625397932953268852_CoreML_2625397932953268852_0 node. Name:'CoreMLExecutionProvider_2625397932953268852_CoreML_2625397932953268852_0_0' Status Me

@@ -1,0 +1,21 @@
+# Extrait du logcat -b all, passage instrumenté du 16/12/2026 (horloge de l'émulateur), 20/20 PASS
+12-15 16:13:12.657 I/am_anr  (  593): [0,1407,com.google.android.as,818658885,No response to onStartJob for com.google.android.as/com.google.android.apps.miphone.aiai.echo.scheduler.EchoJobService]
+12-15 16:13:24.903 I/am_kill (  593): [0,1407,com.google.android.as,0,bg anr,343004]
+12-15 16:14:54.445 I/SAM_PARITY( 4654): android pss before sessions 115 MB
+12-15 16:14:56.760 I/SAM_PARITY( 4654): android synth_00: IoU raw=1.0000 clean=1.0000 score=0.986 enc=1354ms dec=77ms post=496ms pss=616MB
+12-15 16:14:58.468 I/SAM_PARITY( 4654): android synth_01: IoU raw=1.0000 clean=1.0000 score=0.982 enc=1236ms dec=75ms post=356ms pss=622MB
+12-15 16:15:00.217 I/SAM_PARITY( 4654): android synth_02: IoU raw=0.9995 clean=0.9997 score=0.989 enc=1262ms dec=78ms post=376ms pss=643MB
+12-15 16:15:01.904 I/SAM_PARITY( 4654): android synth_03: IoU raw=1.0000 clean=1.0000 score=0.998 enc=1250ms dec=75ms post=330ms pss=618MB
+12-15 16:15:03.542 I/SAM_PARITY( 4654): android synth_04: IoU raw=0.9998 clean=0.9999 score=0.996 enc=1202ms dec=75ms post=329ms pss=636MB
+12-15 16:15:05.181 I/SAM_PARITY( 4654): android synth_05: IoU raw=0.9989 clean=1.0000 score=1.001 enc=1190ms dec=71ms post=344ms pss=619MB
+12-15 16:15:06.829 I/SAM_PARITY( 4654): android synth_06: IoU raw=1.0000 clean=1.0000 score=0.977 enc=1219ms dec=73ms post=326ms pss=629MB
+12-15 16:15:08.414 I/SAM_PARITY( 4654): android synth_07: IoU raw=1.0000 clean=1.0000 score=0.998 enc=1157ms dec=70ms post=325ms pss=618MB
+12-15 16:15:10.058 I/SAM_PARITY( 4654): android synth_08: IoU raw=0.9999 clean=1.0000 score=1.001 enc=1213ms dec=74ms post=328ms pss=640MB
+12-15 16:15:11.670 I/SAM_PARITY( 4654): android synth_09: IoU raw=0.9997 clean=1.0000 score=0.988 enc=1175ms dec=75ms post=328ms pss=616MB
+12-15 16:15:11.674 I/SAM_PARITY( 4654): android min raw 0.9989, min clean 0.9997
+12-15 16:15:33.634 I/am_anr  (  593): [0,3465,com.google.android.tts,617332293,executing service com.google.android.tts/com.google.android.apps.speech.tts.googletts.service.GoogleTtsService, waited 20266ms]
+12-15 16:15:42.639 E/ActivityManager(  593): ANR in com.google.android.tts
+12-15 16:15:43.170 I/ActivityManager(  593): Killing 3465:com.google.android.tts/u0a171 (adj 0): bg anr
+12-15 16:15:43.314 I/am_kill (  593): [0,3465,com.google.android.tts,0,bg anr,214096]
+12-15 16:20:06.505 I/ActivityManager(  593): Killing 4654:mr.supnum.muacscan/u0a237 (adj 0): stop mr.supnum.muacscan due to finished inst
+12-15 16:20:08.287 I/ActivityManager(  593): Killing 4740:mr.supnum.muacscan.test/u0a238 (adj 900): stop mr.supnum.muacscan.test due to deletePackageX

@@ -1,0 +1,11 @@
+platform,runtime,device,image,iou_raw_vs_pytorch,iou_clean_vs_pytorch,area_px,area_pytorch_px,score,score_pytorch,encoder_ms,decoder_ms,peak_rss_mb
+python_onnxruntime,onnxruntime 1.32.0,Mac (CPU),synth_00,0.99996,0.99996,150196,150190,0.9855,0.9855,922,31,689
+python_onnxruntime,onnxruntime 1.32.0,Mac (CPU),synth_01,1.0,1.0,98936,98936,0.9821,0.9821,632,56,1015
+python_onnxruntime,onnxruntime 1.32.0,Mac (CPU),synth_02,0.99949,0.99974,134769,134704,0.9888,0.9888,319,21,1022
+python_onnxruntime,onnxruntime 1.32.0,Mac (CPU),synth_03,0.99997,0.99997,65352,65350,0.9984,0.9984,269,21,1024
+python_onnxruntime,onnxruntime 1.32.0,Mac (CPU),synth_04,0.99976,0.99995,180021,180016,0.9965,0.9965,422,20,1024
+python_onnxruntime,onnxruntime 1.32.0,Mac (CPU),synth_05,0.99889,0.99998,67792,67719,1.0013,1.0013,261,19,1024
+python_onnxruntime,onnxruntime 1.32.0,Mac (CPU),synth_06,0.99998,0.99998,174103,174102,0.9772,0.9772,270,20,1024
+python_onnxruntime,onnxruntime 1.32.0,Mac (CPU),synth_07,0.99996,0.99996,69776,69775,0.9982,0.9982,265,20,1024
+python_onnxruntime,onnxruntime 1.32.0,Mac (CPU),synth_08,0.99995,0.99999,127306,127299,1.0011,1.0011,281,22,1025
+python_onnxruntime,onnxruntime 1.32.0,Mac (CPU),synth_09,0.99973,1.0,120702,120734,0.9876,0.9876,242,16,1030

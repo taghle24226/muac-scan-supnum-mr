@@ -16,6 +16,7 @@ public struct MeasurementConfig: Equatable {
     public var classification = Classification()
     public var card = Card()
     public var guidance = Guidance()
+    public var standalone = Standalone()
     public var objectTest = ObjectTest()
 
     public init() {}
@@ -121,6 +122,8 @@ public struct MeasurementConfig: Equatable {
         public var coveragePenaltyMm = 3.0
         public var cardModePenaltyMm = 1.5
         public var denseDepthPenaltyMm = 1.5
+        /// EXPERIMENTAL standalone ArUco: uncertainty floor (worst simulated Monte Carlo RMSE at 40°). Not physical.
+        public var standaloneFloorMm = 3.0
     }
 
     /// WHO MUAC thresholds for children 6-59 months.
@@ -149,6 +152,26 @@ public struct MeasurementConfig: Equatable {
         public var edgeSamples = 12
         public var edgeSearchPx = 3.0
         public var maxCornerRefinementPx = 3.0
+    }
+
+    /// EXPERIMENTAL standalone ArUco capture (no ARKit): live acceptance of the views. From simulations only
+    /// (ARUCO_STANDALONE_REPORT.md), to confirm with series B of the physical campaign.
+    public struct Standalone: Equatable {
+        public init() {}
+        public var targetViews = 10
+        public var maxViews = 20
+        public var targetCoverageDeg = 40.0
+        public var minViewSeparationDeg = 4.0
+        public var maxLiveAxisResidualMm = 10.0
+        public var maxConsecutiveMotionRejections = 5
+        public var borderMarginFraction = 0.03
+        public var closerMarginFactor = 1.15
+        public var maxFocalChangeFraction = 0.005
+        public var maxPrincipalPointShiftPx = 2.0
+        public var timeoutMs: Int64 = 90_000
+        public var maxAnalysisWidthPx = 1920
+        public var maxSkewPx = 0.5
+        public var maxDistortionConversionErrorPx = 0.3
     }
 
     public struct Guidance: Equatable {

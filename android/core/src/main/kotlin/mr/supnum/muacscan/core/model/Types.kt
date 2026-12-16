@@ -123,7 +123,12 @@ data class KeyFrame(
     val timestampMs: Long = 0,
 )
 
-enum class MeasurementMode { ARCORE, CARD }
+/**
+ * ARCORE: ARCore depth (iOS: ARKit, same stored name). CARD: ARCore/ARKit tracking + ArUco card.
+ * STANDALONE_ARUCO: EXPERIMENTAL, camera only (no ARCore/ARKit): the card gives the camera pose, the arm is
+ * reconstructed from several views (StandaloneAruco).
+ */
+enum class MeasurementMode { ARCORE, CARD, STANDALONE_ARUCO }
 
 enum class PerimeterModel { ELLIPSE, CIRCLE }
 
@@ -134,6 +139,16 @@ enum class RejectionReason {
     INCONSISTENT_WIDTHS,
     FIT_FAILED,
     INFERENCE_FAILED,
+    /** Standalone ArUco: no usable factory camera calibration (no value is ever assumed). */
+    CALIBRATION_UNAVAILABLE,
+    /** Standalone ArUco: the views do not agree (the arm or the card moved during the capture). */
+    ARM_OR_CARD_MOVED,
+    /** Standalone ArUco: the card is too far from the arm. */
+    CARD_TOO_FAR,
+    /** Standalone ArUco: the phone did not turn enough around the arm. */
+    COVERAGE_TOO_SMALL,
+    /** Standalone ArUco: the reconstructed section is not a plausible child arm. */
+    IMPLAUSIBLE_SECTION,
 }
 
 sealed interface MeasurementResult {

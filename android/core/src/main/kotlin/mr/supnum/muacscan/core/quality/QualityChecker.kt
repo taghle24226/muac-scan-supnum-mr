@@ -116,7 +116,8 @@ class QualityChecker(private val config: MeasurementConfig) {
                         d < q.minDistanceMm -> { failed += QualityCheck.DISTANCE; messages += GuidanceMessage.MOVE_BACK }
                     }
                 }
-                MeasurementMode.CARD -> if (!input.markerDetected) {
+                // Standalone ArUco is checked by StandaloneCaptureSession; here the marker is required as in card mode.
+                MeasurementMode.CARD, MeasurementMode.STANDALONE_ARUCO -> if (!input.markerDetected) {
                     failed += QualityCheck.CARD
                     messages += GuidanceMessage.SHOW_CARD
                 }

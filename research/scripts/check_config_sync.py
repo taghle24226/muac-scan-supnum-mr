@@ -21,7 +21,11 @@ def snake(name: str) -> str:
 
 def main() -> int:
     kt = {}
-    for m in re.finditer(r"val (\w+): (?:Double|Int|Long) = ([-\d._e]+)", KT.read_text()):
+    text = KT.read_text()
+    # The standalone ArUco block (app-only, no Python twin) reuses names such as targetCoverageDeg with its own
+    # values: it is left out so it cannot shadow the pipeline values compared here.
+    text = re.sub(r"data class Standalone\(.*?\n    \)", "", text, flags=re.S)
+    for m in re.finditer(r"val (\w+): (?:Double|Int|Long) = ([-\d._e]+)", text):
         kt[snake(m.group(1))] = float(m.group(2).replace("_", ""))
     py_values = {}
     for group in (py.DEFAULT.landmarks, py.DEFAULT.segmentation, py.DEFAULT.geometry):

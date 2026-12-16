@@ -101,6 +101,23 @@ public struct WidthEstimator {
         return plus + minus
     }
 
+    /// The two silhouette points of the mask on the line through `c` along `normal`, with the same edge search as
+    /// `measure`; nil if c is outside the mask or an edge is not found. Used by the experimental standalone ArUco mode.
+    public func edgesAlongNormal(_ mask: FloatMask, _ c: Point2, _ normal: Point2) -> (Point2, Point2)? {
+        let n = normal.normalized()
+        let thr = config.edgeThreshold
+        let maxDist = hypot(Double(mask.width), Double(mask.height))
+        if mask.sample(c.x, c.y) < thr { return nil }
+        guard let plus = findEdge(mask, c, n, maxDist, thr),
+              let minus = findEdge(mask, c, n * -1.0, maxDist, thr) else { return nil }
+        func inside(_ p: Point2) -> Bool {
+            p.x >= 2 && p.x <= Double(mask.width) - 2 && p.y >= 2 && p.y <= Double(mask.height) - 2
+        }
+        let a = c - n * minus, b = c + n * plus
+        if !inside(a) || !inside(b) { return nil }
+        return (a, b)
+    }
+
     private func findEdge(_ mask: FloatMask, _ c: Point2, _ dir: Point2, _ maxDist: Double, _ thr: Double) -> Double? {
         let step = config.marchStepPx
         var sIn = 0.0

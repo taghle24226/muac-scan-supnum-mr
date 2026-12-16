@@ -8,6 +8,7 @@ import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.imagesegmenter.ImageSegmenter
 import mr.supnum.muacscan.core.config.MeasurementConfig
 import mr.supnum.muacscan.core.geometry.ArmFrame
+import mr.supnum.muacscan.core.models.ModelCatalog
 import mr.supnum.muacscan.core.quality.SleeveAnalyzer
 
 /**
@@ -15,7 +16,8 @@ import mr.supnum.muacscan.core.quality.SleeveAnalyzer
  * pixels among skin + clothes in a band of ± sleeveBandHalfHeightMm around M.
  * [arm] must be expressed in pixels of [bitmap].
  */
-class SleeveDetector(context: Context, private val config: MeasurementConfig.Quality) : AutoCloseable {
+class SleeveDetector(context: Context, private val config: MeasurementConfig.Quality) : ClothingDetector {
+    override val descriptor = ModelCatalog.byId(ModelCatalog.SELFIE_MULTICLASS)!!
     private val segmenter = ImageSegmenter.createFromOptions(
         context,
         ImageSegmenter.ImageSegmenterOptions.builder()
@@ -27,11 +29,11 @@ class SleeveDetector(context: Context, private val config: MeasurementConfig.Qua
     )
 
     /** Diagnostics of the last call: pixels per class in the band (0 bg, 1 hair, 2 body skin, 3 face, 4 clothes, 5 other). */
-    @Volatile var lastHistogram: IntArray? = null
-    @Volatile var lastMaskSize: String? = null
+    @Volatile override var lastHistogram: IntArray? = null
+    @Volatile override var lastMaskSize: String? = null
 
     /** @param pxPerMm scale at the arm in [bitmap] pixels (from depth or card). Null if nothing classified. */
-    fun clothesFraction(bitmap: Bitmap, arm: ArmFrame, pxPerMm: Double, armHalfWidthPx: Double): Double? {
+    override fun clothesFraction(bitmap: Bitmap, arm: ArmFrame, pxPerMm: Double, armHalfWidthPx: Double): Double? {
         bitmap.toOwnedMPImage().use { mpImage ->
             val result = segmenter.segment(mpImage)
             val categoryMask = result.categoryMask().orElse(null) ?: return null

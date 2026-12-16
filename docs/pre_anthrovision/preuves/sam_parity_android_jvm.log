@@ -1,0 +1,11 @@
+synth_00: IoU raw=1.0000 clean=1.0000 score=0.986 enc=271ms dec=23ms post=121ms
+synth_01: IoU raw=1.0000 clean=1.0000 score=0.982 enc=256ms dec=25ms post=49ms
+synth_02: IoU raw=0.9995 clean=0.9997 score=0.989 enc=217ms dec=17ms post=51ms
+synth_03: IoU raw=1.0000 clean=1.0000 score=0.998 enc=212ms dec=16ms post=46ms
+synth_04: IoU raw=0.9998 clean=0.9999 score=0.996 enc=214ms dec=15ms post=46ms
+synth_05: IoU raw=0.9989 clean=1.0000 score=1.001 enc=221ms dec=18ms post=45ms
+synth_06: IoU raw=1.0000 clean=1.0000 score=0.977 enc=215ms dec=18ms post=46ms
+synth_07: IoU raw=1.0000 clean=1.0000 score=0.998 enc=233ms dec=17ms post=45ms
+synth_08: IoU raw=0.9999 clean=1.0000 score=1.001 enc=218ms dec=16ms post=44ms
+synth_09: IoU raw=0.9997 clean=1.0000 score=0.988 enc=216ms dec=17ms post=46ms
+min IoU 0.9989, mean 0.9998, mean time 299 ms

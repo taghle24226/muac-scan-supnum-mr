@@ -1,0 +1,12 @@
+12-15 16:15:02.548 I/SAM_PARITY( 4664): android pss before sessions 115 MB
+12-15 16:15:05.041 I/SAM_PARITY( 4664): android synth_00: IoU raw=1.0000 clean=1.0000 score=0.986 enc=1360ms dec=82ms post=505ms pss=589MB
+12-15 16:15:06.811 I/SAM_PARITY( 4664): android synth_01: IoU raw=1.0000 clean=1.0000 score=0.982 enc=1286ms dec=77ms post=375ms pss=612MB
+12-15 16:15:08.619 I/SAM_PARITY( 4664): android synth_02: IoU raw=0.9995 clean=0.9997 score=0.989 enc=1291ms dec=75ms post=410ms pss=621MB
+12-15 16:15:10.432 I/SAM_PARITY( 4664): android synth_03: IoU raw=1.0000 clean=1.0000 score=0.998 enc=1341ms dec=78ms post=358ms pss=630MB
+12-15 16:15:12.107 I/SAM_PARITY( 4664): android synth_04: IoU raw=0.9998 clean=0.9999 score=0.996 enc=1193ms dec=77ms post=368ms pss=619MB
+12-15 16:15:16.353 I/SAM_PARITY( 4664): android synth_05: IoU raw=0.9989 clean=1.0000 score=1.001 enc=2869ms dec=182ms post=1106ms pss=636MB
+12-15 16:15:20.992 I/SAM_PARITY( 4664): android synth_06: IoU raw=1.0000 clean=1.0000 score=0.977 enc=3037ms dec=312ms post=1172ms pss=639MB
+12-15 16:15:25.084 I/SAM_PARITY( 4664): android synth_07: IoU raw=1.0000 clean=1.0000 score=0.998 enc=2782ms dec=160ms post=1053ms pss=619MB
+12-15 16:15:29.543 I/SAM_PARITY( 4664): android synth_08: IoU raw=0.9999 clean=1.0000 score=1.001 enc=2741ms dec=212ms post=1300ms pss=633MB
+12-15 16:15:33.793 I/SAM_PARITY( 4664): android synth_09: IoU raw=0.9997 clean=1.0000 score=0.988 enc=2890ms dec=208ms post=1061ms pss=625MB
+12-15 16:15:33.820 I/SAM_PARITY( 4664): android min raw 0.9989, min clean 0.9997

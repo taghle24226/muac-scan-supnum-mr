@@ -1,6 +1,10 @@
 # XcodeGen spec: run `xcodegen generate` in ios/ on a Mac (brew install xcodegen), then `pod install`.
 # The .xcodeproj is generated, never edited or committed.
 name: MuacScan
+settings:
+  base:
+    # The ONNX Runtime simulator slice is arm64 only (Apple Silicon Macs): no x86_64 simulator build.
+    "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
 options:
   bundleIdPrefix: mr.supnum
   deploymentTarget:
@@ -26,17 +30,21 @@ targets:
         type: folder
     scheme:
       testTargets:
+        - MuacScanTests
         - MuacScanUITests
     dependencies:
       - package: MuacCore
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: mr.supnum.muacscan
+        # Both come from ios/scripts/setup_ios.sh (MUAC_DEVELOPMENT_TEAM, MUAC_BUNDLE_ID) so that a regeneration keeps the
+        # signing: see docs/pre_anthrovision/REAL_DEVICE_INSTALLATION_GUIDE.md.
+        PRODUCT_BUNDLE_IDENTIFIER: ${MUAC_BUNDLE_ID}
         MARKETING_VERSION: 0.1.0
         CURRENT_PROJECT_VERSION: 1
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1"
-        DEVELOPMENT_TEAM: ""   # set your Apple team in Xcode (Signing & Capabilities)
+        DEVELOPMENT_TEAM: ${MUAC_DEVELOPMENT_TEAM}
+        CODE_SIGN_STYLE: Automatic
     info:
       path: MuacApp/Info.plist
       properties:
@@ -69,3 +77,23 @@ targets:
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
+  # App-hosted unit tests: MobileSAM through ONNX Runtime on the same reference images as Android
+  # (android/segmentation/src/test/resources/sam_reference, PyTorch masks from export_mobilesam_onnx.py).
+  MuacScanTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: MuacApp/Tests
+      - path: ../android/segmentation/src/test/resources/sam_reference
+        buildPhase: resources
+        type: folder
+    dependencies:
+      - target: MuacScan
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: mr.supnum.muacscan.tests
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/MuacScan.app/MuacScan
+        BUNDLE_LOADER: $(TEST_HOST)

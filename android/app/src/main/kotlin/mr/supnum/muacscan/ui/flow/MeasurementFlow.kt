@@ -29,6 +29,8 @@ import mr.supnum.muacscan.core.model.MeasurementResult
 import mr.supnum.muacscan.measure.MeasurementOutcome
 import mr.supnum.muacscan.measure.SimulatedCapture
 import mr.supnum.muacscan.ui.capture.CaptureScreen
+import mr.supnum.muacscan.ui.capture.StandaloneCaptureScreen
+import mr.supnum.muacscan.capture.StandaloneCapture
 import mr.supnum.muacscan.sync.SyncScheduler
 import mr.supnum.muacscan.ui.common.container
 import java.util.UUID
@@ -56,6 +58,8 @@ private sealed interface Step {
 fun MeasurementFlow(
     onExit: () -> Unit,
     forceCardMode: Boolean = false,
+    /** EXPERIMENTAL standalone ArUco mode chosen in the settings: its own screen; never replaced by another mode. */
+    standalone: Boolean = false,
     /** Debug builds only: replace the camera capture by a synthetic one (SimulatedCapture). */
     simulate: SimulatedCapture.Case? = null,
 ) {
@@ -65,6 +69,7 @@ fun MeasurementFlow(
     var step by remember { mutableStateOf<Step>(Step.Form) }
     var child by remember { mutableStateOf<ChildInfo?>(null) }
     var frames by remember { mutableStateOf<List<CapturedFrame>>(emptyList()) }
+    var standaloneCapture by remember { mutableStateOf<StandaloneCapture?>(null) }
     var mode by remember { mutableStateOf(MeasurementMode.ARCORE) }
     var outcome by remember { mutableStateOf<MeasurementOutcome?>(null) }
     var record by remember { mutableStateOf<MeasurementRecord?>(null) }
@@ -76,6 +81,8 @@ fun MeasurementFlow(
         val ch = child!!
         val r = outcome?.result
         return linkedMapOf(
+            // Standalone ArUco (experimental): the research archive keeps the measurement data, not the view images.
+            "images_archived" to (mode != MeasurementMode.STANDALONE_ARUCO),
             "child" to linkedMapOf("age_months" to ch.ageMonths, "sex" to ch.sex.name),
             "result" to (r as? MeasurementResult.Success)?.let {
                 linkedMapOf("raw_perimeter_mm" to it.rawPerimeterMm, "corrected_muac_mm" to it.correctedMuacMm, "uncertainty_mm" to it.uncertaintyMm,
@@ -99,6 +106,12 @@ fun MeasurementFlow(
         return { c.research.save(id, capture, captureMode, metadata) }
     }
 
+    // The phone's Back button does what the on-screen Back does (Instructions and Capture → child form), and it never
+    // throws away a capture being measured or a computed measurement not saved yet (oedema answer required). Before,
+    // it left the whole flow: child form and measurement were lost silently (FlowBackTest).
+    BackHandler(enabled = step == Step.Instructions || step == Step.Capture || step == Step.Computing || step == Step.Oedema) {
+        if (step == Step.Instructions || step == Step.Capture) step = Step.Form
+    }
     when (val current = step) {
         is Step.Saving -> {
             var attempt by remember(current) { mutableStateOf(0) }
@@ -127,8 +140,9 @@ fun MeasurementFlow(
             researchEnabled = c.research.enabled,
             onCancel = onExit,
             onNext = { info ->
-                // Simulated records are labelled so they can never be mistaken for real children.
-                child = if (simulate != null) info.copy(householdCode = info.householdCode ?: "SIMULATION") else info
+                // Simulated records are ALWAYS labelled so they can never be mistaken for real children, even when the
+                // household field was filled in (it used to keep the typed code and lose the label).
+                child = if (simulate != null) info.copy(householdCode = simulationLabel(info.householdCode)) else info
                 step = Step.Instructions
             },
         )
@@ -140,6 +154,11 @@ fun MeasurementFlow(
                 step = Step.Computing
             }
             ComputingScreen()
+        } else if (standalone) {
+            StandaloneCaptureScreen(
+                onBack = { step = Step.Form },
+                onCaptured = { cap -> standaloneCapture = cap; frames = emptyList(); mode = MeasurementMode.STANDALONE_ARUCO; step = Step.Computing },
+            )
         } else {
             CaptureScreen(
                 onBack = { step = Step.Form },
@@ -150,7 +169,11 @@ fun MeasurementFlow(
         Step.Computing -> {
             ComputingScreen()
             LaunchedEffect(frames) {
-                val out = c.orchestrator.measure(frames, mode)
+                val sa = standaloneCapture
+                val out = if (mode == MeasurementMode.STANDALONE_ARUCO && sa != null) c.orchestrator.measureStandalone(sa)
+                else c.orchestrator.measure(frames, mode)
+                // The images of the views are released as soon as they are measured (no photo kept).
+                standaloneCapture = null
                 outcome = out
                 val next = if (out.result is MeasurementResult.Success) Step.Oedema else Step.Rejected
                 archived = false
@@ -164,7 +187,8 @@ fun MeasurementFlow(
             val ok = outcome!!.result as MeasurementResult.Success
             val ch = child!!
             val cls = Classifier.classify(ok.correctedMuacMm, oedema, ok.uncertaintyMm, c.config, ch.ageMonths,
-                limitedFit = ok.boundActive || ok.coverageDeg < c.config.capture.minCoverageDeg)
+                // EXPERIMENTAL standalone ArUco: always a tape check (thresholds from simulations only).
+                limitedFit = ok.boundActive || ok.coverageDeg < c.config.capture.minCoverageDeg || ok.mode == MeasurementMode.STANDALONE_ARUCO)
             classification = cls
             val r = MeasurementRecord(
                 id = sessionId.value, timestampMs = System.currentTimeMillis(), ageMonths = ch.ageMonths, sex = ch.sex,
@@ -188,6 +212,7 @@ fun MeasurementFlow(
         Step.Result -> ResultScreen(
             record = record!!,
             classification = classification!!,
+            simulated = simulate != null,
             onSaveTape = { tape ->
                 val updated = record!!.copy(tapeMuacMm = tape)
                 val writeArchive = if (archived && researchOn()) archiveWrite(researchMeta(tape, updated.oedema)) else null
@@ -206,8 +231,14 @@ fun MeasurementFlow(
             result = outcome!!.result as MeasurementResult.Rejected,
             canExport = archived && researchOn(),
             onExport = { pin -> c.research.export(pin, sessionId.value) },
-            onRetry = { frames = emptyList(); outcome = null; sessionId.value = UUID.randomUUID().toString(); step = Step.Capture },
+            onRetry = { frames = emptyList(); standaloneCapture = null; outcome = null; sessionId.value = UUID.randomUUID().toString(); step = Step.Capture },
             onExit = { frames = emptyList(); onExit() },
         )
     }
+}
+
+/** Household code of a simulated record: always starts with "SIMULATION"; a typed code is kept after it. */
+internal fun simulationLabel(typed: String?): String {
+    val t = typed?.trim().orEmpty()
+    return if (t.isEmpty() || t == "SIMULATION" || t.startsWith("SIMULATION ")) t.ifEmpty { "SIMULATION" } else "SIMULATION $t"
 }

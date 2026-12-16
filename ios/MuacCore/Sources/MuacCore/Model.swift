@@ -128,7 +128,9 @@ public struct KeyFrame: Equatable {
     }
 }
 
-public enum MeasurementMode: String { case arkit = "ARCORE", card = "CARD" }
+/// arkit: ARKit depth (stored as "ARCORE", the Android name). card: ARKit tracking + ArUco card.
+/// standaloneAruco: EXPERIMENTAL, camera only (no ARKit): the card gives the camera pose, the arm comes from several views.
+public enum MeasurementMode: String { case arkit = "ARCORE", card = "CARD", standaloneAruco = "STANDALONE_ARUCO" }
 
 public enum PerimeterModel: String { case ellipse = "ELLIPSE", circle = "CIRCLE" }
 
@@ -139,6 +141,13 @@ public enum RejectionReason: String {
     case inconsistentWidths = "INCONSISTENT_WIDTHS"
     case fitFailed = "FIT_FAILED"
     case inferenceFailed = "INFERENCE_FAILED"
+    /// Standalone ArUco: no usable factory camera calibration (no value is ever assumed).
+    case calibrationUnavailable = "CALIBRATION_UNAVAILABLE"
+    /// Standalone ArUco: the views do not agree (the arm or the card moved).
+    case armOrCardMoved = "ARM_OR_CARD_MOVED"
+    case cardTooFar = "CARD_TOO_FAR"
+    case coverageTooSmall = "COVERAGE_TOO_SMALL"
+    case implausibleSection = "IMPLAUSIBLE_SECTION"
 }
 
 public struct MeasurementSuccess: Equatable {

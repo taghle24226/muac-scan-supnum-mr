@@ -1,0 +1,76 @@
+===== run_c99
+E2_couverture: ref 200 rows, new 200 rows, same row identities: False
+   n_acceptees                n= 200 max|diff|=1.0000  rows>0.01=1  NaN-mismatch=0
+   n_rejets_algorithmiques    n= 200 max|diff|=1.0000  rows>0.01=1  NaN-mismatch=0
+   biais_avant_rejet_mm       n= 200 max|diff|=0.0776  rows>0.01=2  NaN-mismatch=0
+   mae_avant_rejet_mm         n= 200 max|diff|=0.0775  rows>0.01=2  NaN-mismatch=0
+   p95_abs_avant_rejet_mm     n= 200 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   mae_apres_rejet_mm         n= 152 max|diff|=0.0771  rows>0.01=2  NaN-mismatch=0
+   solution_a_la_borne_pct    n= 200 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+E9_diagnostic_scipy_depot: ref 40 rows, new 40 rows, same row identities: False
+   n_acceptees                n=  40 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   n_rejets_algorithmiques    n=  40 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   biais_avant_rejet_mm       n=  40 max|diff|=0.0011  rows>0.01=0  NaN-mismatch=0
+   mae_avant_rejet_mm         n=  40 max|diff|=0.0019  rows>0.01=0  NaN-mismatch=0
+   p95_abs_avant_rejet_mm     n=  40 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   mae_apres_rejet_mm         n=  40 max|diff|=0.0019  rows>0.01=0  NaN-mismatch=0
+   solution_a_la_borne_pct    n=  40 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+E12_marqueur_aruco: ref 216 rows, new 216 rows, same row identities: False
+   n_acceptees                n= 216 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   n_rejets_algorithmiques    n= 216 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   biais_avant_rejet_mm       n= 216 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   mae_avant_rejet_mm         n= 216 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   p95_abs_avant_rejet_mm     n= 216 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   mae_apres_rejet_mm         n= 189 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   solution_a_la_borne_pct    n= 216 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+E7_perspective: ref 18 rows, new 18 rows, same row identities: False
+   erreur_P_ellipse_mm        n=  18 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+===== run_main
+E2_couverture: ref 200 rows, new 200 rows, same row identities: False
+   n_acceptees                n= 200 max|diff|=12.0000  rows>0.01=6  NaN-mismatch=0
+   n_rejets_algorithmiques    n= 200 max|diff|=12.0000  rows>0.01=6  NaN-mismatch=0
+   biais_avant_rejet_mm       n= 200 max|diff|=3.8511  rows>0.01=23  NaN-mismatch=0
+   mae_avant_rejet_mm         n= 200 max|diff|=5.1873  rows>0.01=23  NaN-mismatch=0
+   p95_abs_avant_rejet_mm     n= 200 max|diff|=11.3363  rows>0.01=18  NaN-mismatch=0
+   mae_apres_rejet_mm         n= 152 max|diff|=4.9926  rows>0.01=23  NaN-mismatch=0
+   solution_a_la_borne_pct    n= 200 max|diff|=100.0000  rows>0.01=22  NaN-mismatch=0
+               forme              methode   cov        param   val  mae_ref  mae_main  acc_ref  acc_main  borne_ref  borne_main
+         cercle r=20      Ellipse (SciPy)  30.0 coverage_deg  30.0   5.6443    5.5801    200.0       200        9.0         9.0
+         cercle r=20 Ellipse (port dépôt)  30.0 coverage_deg  30.0   6.2713    6.9800    200.0       200        9.0         0.0
+         cercle r=20 Ellipse (port dépôt)  45.0 coverage_deg  45.0   6.2008    6.4321    200.0       200        5.5         0.0
+       ellipse 23x17 Ellipse (port dépôt)  30.0 coverage_deg  30.0  10.2072   11.5385    200.0       200       16.5         0.0
+       ellipse 23x17 Ellipse (port dépôt)  45.0 coverage_deg  45.0   5.6901    6.6860    200.0       200       18.5         0.0
+       ellipse 23x17 Ellipse (port dépôt)  60.0 coverage_deg  60.0   3.3876    3.6775    200.0       200        8.0         0.0
+       ellipse 23x17 Ellipse (port dépôt)  90.0 coverage_deg  90.0   1.4139    1.4264    200.0       200        1.0         0.0
+ellipse 26x13 (b<15)      Ellipse (SciPy)  30.0 coverage_deg  30.0  20.9396   21.0171    130.0       131       33.5        33.5
+ellipse 26x13 (b<15) Ellipse (port dépôt)  30.0 coverage_deg  30.0  19.1050   16.5226    136.0       147       40.0         0.0
+ellipse 26x13 (b<15) Ellipse (port dépôt)  45.0 coverage_deg  45.0  10.4491    5.2618    188.0       200       87.5         0.0
+ellipse 26x13 (b<15) Ellipse (port dépôt)  60.0 coverage_deg  60.0   7.5715    3.3768    189.0       200       96.0         0.0
+ellipse 26x13 (b<15) Ellipse (port dépôt)  90.0 coverage_deg  90.0   4.1016    1.4496    195.0       200       99.5         0.0
+ellipse 26x13 (b<15) Ellipse (port dépôt) 120.0 coverage_deg 120.0   3.6716    0.8651    200.0       200      100.0         0.0
+ellipse 26x13 (b<15) Ellipse (port dépôt) 150.0 coverage_deg 150.0   3.6160    0.7895    199.0       200      100.0         0.0
+ellipse 26x13 (b<15) Ellipse (port dépôt) 180.0 coverage_deg 180.0   3.6869    0.8074    200.0       200      100.0         0.0
+ellipse 26x13 (b<15) Ellipse (port dépôt) 360.0 coverage_deg 360.0   3.7036    0.7262    200.0       200      100.0         0.0
+    superellipse n=3 Ellipse (port dépôt)  30.0 coverage_deg  30.0  11.7543   12.9699    200.0       200       13.5         0.0
+    superellipse n=3 Ellipse (port dépôt)  45.0 coverage_deg  45.0  10.0605   11.8463    200.0       200       30.0         0.0
+    superellipse n=3 Ellipse (port dépôt)  60.0 coverage_deg  60.0   9.1681    9.9922    200.0       200       17.5         0.0
+    superellipse n=3 Ellipse (port dépôt)  90.0 coverage_deg  90.0   5.7134    5.7263    200.0       200        2.5         0.0
+ non convexe (creux) Ellipse (port dépôt)  30.0 coverage_deg  30.0  10.1614   11.7390    200.0       200       16.5         0.0
+ non convexe (creux) Ellipse (port dépôt)  45.0 coverage_deg  45.0   6.3105    6.8990    200.0       200       13.0         0.0
+ non convexe (creux) Ellipse (port dépôt)  60.0 coverage_deg  60.0   3.7428    3.8017    200.0       200        2.5         0.0
+E9_diagnostic_scipy_depot: ref 40 rows, new 40 rows, same row identities: False
+   n_acceptees                n=  40 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   n_rejets_algorithmiques    n=  40 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   biais_avant_rejet_mm       n=  40 max|diff|=0.0011  rows>0.01=0  NaN-mismatch=0
+   mae_avant_rejet_mm         n=  40 max|diff|=0.0019  rows>0.01=0  NaN-mismatch=0
+   p95_abs_avant_rejet_mm     n=  40 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   mae_apres_rejet_mm         n=  40 max|diff|=0.0019  rows>0.01=0  NaN-mismatch=0
+   solution_a_la_borne_pct    n=  40 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+E12_marqueur_aruco: ref 216 rows, new 216 rows, same row identities: False
+   n_acceptees                n= 216 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   n_rejets_algorithmiques    n= 216 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   biais_avant_rejet_mm       n= 216 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   mae_avant_rejet_mm         n= 216 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   p95_abs_avant_rejet_mm     n= 216 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   mae_apres_rejet_mm         n= 189 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0
+   solution_a_la_borne_pct    n= 216 max|diff|=0.0000  rows>0.01=0  NaN-mismatch=0

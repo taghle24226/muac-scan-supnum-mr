@@ -10,6 +10,7 @@ import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarkerResult
 import mr.supnum.muacscan.core.config.MeasurementConfig
+import mr.supnum.muacscan.core.models.ModelCatalog
 import mr.supnum.muacscan.core.model.Landmark
 import mr.supnum.muacscan.core.model.Point2
 
@@ -34,7 +35,8 @@ data class ArmLandmarks(
 class PoseDetector private constructor(
     private val landmarker: PoseLandmarker,
     val mode: RunningMode,
-) : AutoCloseable {
+) : PoseEstimator {
+    override val descriptor = ModelCatalog.byId(ModelCatalog.BLAZEPOSE_FULL)!!
 
     /** LIVE_STREAM only: timestamps must increase. */
     fun detectAsync(bitmap: Bitmap, timestampMs: Long) {
@@ -43,7 +45,7 @@ class PoseDetector private constructor(
     }
 
     /** IMAGE only. */
-    fun detect(bitmap: Bitmap): ArmLandmarks? {
+    override fun detect(bitmap: Bitmap): ArmLandmarks? {
         check(mode == RunningMode.IMAGE)
         return bitmap.toOwnedMPImage().use { mpImage ->
             extract(landmarker.detect(mpImage), bitmap.width, bitmap.height)

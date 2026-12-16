@@ -151,7 +151,7 @@ struct HomeScreen: View {
     }
 
     private var modeText: String {
-        s.forceCard ? s.t("home_mode_card") : s.depthSupported == true ? s.t("home_mode_arcore") : s.t("home_mode_unknown")
+        s.mode == .standalone ? s.t("home_mode_standalone") : s.forceCard ? s.t("home_mode_card") : s.depthSupported == true ? s.t("home_mode_arcore") : s.t("home_mode_unknown")
     }
 }
 
@@ -178,6 +178,19 @@ struct SettingsScreen: View {
                     HStack {
                         ChoiceChip(title: s.t("settings_mode_auto"), selected: s.mode == .auto) { s.mode = .auto }
                         ChoiceChip(title: s.t("settings_mode_card"), selected: s.mode == .card) { s.mode = .card }
+                    }
+                    // The experimental mode is offered only when this iPhone really can use it.
+                    let modes = ModeTexts.detect()
+                    if modes.first(where: { $0.mode == .standaloneAruco })?.available == true || s.mode == .standalone {
+                        ChoiceChip(title: s.t("settings_mode_standalone"), selected: s.mode == .standalone) { s.mode = .standalone }
+                        Text(s.t("mode_standalone_warning")).font(Fonts.bodyMedium).foregroundColor(Brand.error)
+                    }
+                    Text(s.t("settings_modes_title")).font(Fonts.titleMedium)
+                    ForEach(modes, id: \.mode) { o in
+                        Text(s.t(ModeTexts.nameKey(o.mode)) + " — " + (o.available ? s.t("mode_available")
+                            : s.t("mode_unavailable", o.reasons.map { s.t(ModeTexts.reasonKey($0)) }.joined(separator: " "))))
+                            .font(Fonts.bodyMedium).foregroundColor(o.available ? Brand.green : Brand.inkSoft)
+                            .accessibilityIdentifier("mode_" + o.mode.rawValue)
                     }
                     Text(s.depthSupported == true ? s.t("settings_depth_yes") : s.depthSupported == false ? s.t("settings_depth_no") : s.t("settings_depth_unknown"))
                         .font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
@@ -223,6 +236,7 @@ struct ToolsScreen: View {
             ToolTile(symbol: "cylinder", title: s.t("menu_object_test")) { model.go(.objectTest) }
             ToolTile(symbol: "camera.viewfinder", title: s.t("menu_capture")) { model.go(.capture) }
             ToolTile(symbol: "rectangle.portrait", title: s.t("menu_capture_card")) { model.go(.captureCard) }
+            ActionTile(symbol: "cpu", title: s.t("tools_models"), subtitle: s.t("tools_models_sub")) { model.go(.models) }
         }
     }
 }

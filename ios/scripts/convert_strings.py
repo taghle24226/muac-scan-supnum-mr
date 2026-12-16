@@ -23,6 +23,7 @@ PLATFORM_WORDS = [
     ("ARCore", "ARKit"),
     ("paramètres Android", "Réglages de l'iPhone"),
     ("Personne non détectée par MediaPipe", "Personne non détectée par Vision"),
+    ("لم يكتشف MediaPipe", "لم يكتشف Vision"),
 ]
 
 
@@ -35,6 +36,11 @@ def convert_value(v: str) -> str:
     v = re.sub(r"(?<![%\d$])%s", "%@", v)
     v = v.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
     return v
+
+
+def untranslatable(path: Path) -> set:
+    """Keys marked translatable="false" (brand name, number formats): same text in every language, never "missing"."""
+    return {el.get("name") for el in ET.parse(path).getroot() if el.get("translatable") == "false"}
 
 
 def parse(path: Path):
@@ -60,8 +66,10 @@ def main():
         (OUT / f"{lang}.lproj" / "Localizable.strings").write_text("\n".join(lines) + "\n", encoding="utf-8")
     fr = parse(SOURCES["fr"])
     ar = parse(SOURCES["ar"])
-    missing = sorted(set(fr) - set(ar))
-    print(f"fr: {counts['fr']} strings, ar: {counts['ar']} strings; missing in ar: {len(missing)}")
+    fixed = untranslatable(SOURCES["fr"])
+    missing = sorted(set(fr) - set(ar) - fixed)
+    print(f"fr: {counts['fr']} strings, ar: {counts['ar']} strings; missing in ar: {len(missing)}"
+          f" (not translatable by design: {', '.join(sorted(fixed))})")
     if missing:
         print("  e.g. " + ", ".join(missing[:8]))
 

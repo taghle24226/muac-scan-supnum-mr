@@ -57,6 +57,8 @@ final class GuidanceAudio: NSObject {
 
     /// Result messages: result_normal, result_mam, result_sam, result_oedema.
     func speakResult(stem: String, text: String) { play(stem: stem, text: text) }
+    /// Standalone ArUco instructions: recording `stem` if one exists, else the phone voice reads `text` (FR/AR).
+    func speak(stem: String, text: String) { play(stem: stem, text: text) }
 
     /// Voice availability for the settings screen (Android GuidanceAudio.VoiceStatus).
     enum VoiceStatus { case recorded, ready, missing }

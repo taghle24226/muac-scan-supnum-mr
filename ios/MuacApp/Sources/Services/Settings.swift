@@ -41,7 +41,8 @@ enum AudioLanguage: String, CaseIterable, Identifiable {
     }
 }
 
-enum ModePreference: String { case auto, card }
+/// standalone = EXPERIMENTAL ArUco card without ARKit; only chosen explicitly, never picked automatically.
+enum ModePreference: String { case auto, card, standalone }
 
 /// User settings (UserDefaults). Observed by every screen so the language switch is immediate.
 final class SettingsStore: ObservableObject {

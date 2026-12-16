@@ -129,7 +129,8 @@ public struct QualityChecker {
                     failed.insert(.distance)
                     messages.append(.noDepth)
                 }
-            case .card:
+            // Standalone ArUco is checked by StandaloneCaptureSession; here the marker is required as in card mode.
+            case .card, .standaloneAruco:
                 if !input.markerDetected { failed.insert(.card); messages.append(.showCard) }
             }
             // 6. Angle.

@@ -1,0 +1,11 @@
+android synth_00: IoU raw=1.0000 clean=1.0000 score=0.986 enc=4842ms dec=514ms post=3402ms
+android synth_01: IoU raw=1.0000 clean=1.0000 score=0.982 enc=5123ms dec=307ms post=1250ms
+android synth_02: IoU raw=0.9995 clean=0.9997 score=0.989 enc=3918ms dec=233ms post=1315ms
+android synth_03: IoU raw=1.0000 clean=1.0000 score=0.998 enc=4989ms dec=456ms post=1516ms
+android synth_04: IoU raw=0.9998 clean=0.9999 score=0.996 enc=4929ms dec=457ms post=1541ms
+android synth_05: IoU raw=0.9989 clean=1.0000 score=1.001 enc=128364ms dec=731ms post=4270ms
+android synth_06: IoU raw=1.0000 clean=1.0000 score=0.977 enc=35295ms dec=430ms post=2305ms
+android synth_07: IoU raw=1.0000 clean=1.0000 score=0.998 enc=5997ms dec=336ms post=1975ms
+android synth_08: IoU raw=0.9999 clean=1.0000 score=1.001 enc=5562ms dec=405ms post=2443ms
+android synth_09: IoU raw=0.9997 clean=1.0000 score=0.988 enc=5937ms dec=390ms post=2152ms
+android min raw 0.9989, min clean 0.9997

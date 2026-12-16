@@ -1,0 +1,19 @@
+condition,true_perimeter_mm,trials,accepted,rejection_rate_pct,rejection_reasons,bias_mm,mae_mm,rmse_mm,p95_abs_mm,max_abs_mm
+ellipse_125_card_coplanar,125.98,200,200,0.0,,-0.22,1.336,1.661,3.251,4.402
+ellipse_125_card_30mm_behind,125.98,200,200,0.0,,-0.038,1.089,1.427,2.618,5.3
+ellipse_125_card_30mm_front,125.98,200,200,0.0,,0.04,1.316,1.617,3.11,5.038
+circle_115,114.98,200,200,0.0,,0.004,1.317,1.698,3.262,5.529
+circle_125,125.04,200,200,0.0,,-0.014,1.242,1.578,3.16,4.67
+ellipse_115_flat,113.88,200,200,0.0,,-0.028,1.021,1.287,2.459,3.91
+distance_500,125.98,200,200,0.0,,0.179,1.187,1.453,2.865,3.647
+distance_700,125.98,200,200,0.0,,-0.064,1.52,1.881,3.506,5.234
+coverage_40,125.98,200,200,0.0,,-0.034,2.425,3.044,6.013,8.455
+coverage_90,125.98,200,200,0.0,,-0.136,0.981,1.262,2.473,4.214
+focal_plus_1pct,125.98,200,200,0.0,,-0.05,1.367,1.73,3.421,5.355
+focal_minus_1pct,125.98,200,200,0.0,,0.191,1.417,1.759,3.41,4.683
+coverage_25_must_reject,125.98,200,0,100.0,COVERAGE_TOO_SMALL:200,,,,,
+card_alone_single_view_card_depth_+30mm_vs_arm_axis,125.04,1,1,0.0,width 38.42 mm for a true diameter of 39.80 mm,-4.35,,,,
+card_alone_single_view_card_depth_+10mm_vs_arm_axis,125.04,1,1,0.0,width 39.74 mm for a true diameter of 39.80 mm,-0.2,,,,
+card_alone_single_view_card_depth_-0mm_vs_arm_axis,125.04,1,1,0.0,width 40.40 mm for a true diameter of 39.80 mm,1.88,,,,
+card_alone_single_view_card_depth_-10mm_vs_arm_axis,125.04,1,1,0.0,width 41.06 mm for a true diameter of 39.80 mm,3.95,,,,
+card_alone_single_view_card_depth_-30mm_vs_arm_axis,125.04,1,1,0.0,width 42.38 mm for a true diameter of 39.80 mm,8.1,,,,

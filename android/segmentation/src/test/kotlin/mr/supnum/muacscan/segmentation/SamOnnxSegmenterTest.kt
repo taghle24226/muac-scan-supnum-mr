@@ -67,6 +67,32 @@ class SamOnnxSegmenterTest {
     }
 
     @Test
+    fun `arena shrinkage gives the same masks pixel for pixel`() {
+        val cases = Json.parseToJsonElement(File(refDir, "index.json").readText()).jsonObject.getValue("cases").jsonArray
+        SamOnnxSegmenter(
+            File(modelsDir, "mobile_sam_encoder.onnx").readBytes(),
+            File(modelsDir, "mobile_sam_decoder.onnx").readBytes(),
+            shrinkArenaAfterRun = false,
+        ).use { baseline ->
+            for (c in cases.take(3)) {
+                val o = c.jsonObject
+                val name = o.getValue("name").jsonPrimitive.content
+                val img = ImageIO.read(File(refDir, "$name.png"))
+                val w = img.width; val h = img.height
+                val argb = img.getRGB(0, 0, w, h, null, 0, w)
+                fun pt(key: String) = o.getValue(key).jsonArray.map { it.jsonPrimitive.double }.let { Point2(it[0], it[1]) }
+                val arm = (ArmGeometry.frame(Landmark(pt("shoulder"), 1.0), Landmark(pt("elbow"), 1.0), h, MeasurementConfig.Landmarks()) as ArmFrameResult.Ok).frame
+                val before = baseline.segment(argb, w, h, arm)
+                val after = segmenter.segment(argb, w, h, arm)
+                val diffRaw = before.rawMask.indices.count { before.rawMask[it] != after.rawMask[it] }
+                val diffClean = before.mask.indices.count { before.mask[it] != after.mask[it] }
+                println("$name: arena shrinkage vs baseline: $diffRaw raw / $diffClean cleaned differing pixels")
+                assertTrue(diffRaw == 0 && diffClean == 0, "$name: masks differ ($diffRaw raw, $diffClean cleaned)")
+            }
+        }
+    }
+
+    @Test
     fun `onnx runtime reproduces pytorch masks`() {
         val cases = Json.parseToJsonElement(File(refDir, "index.json").readText()).jsonObject.getValue("cases").jsonArray
         val ious = ArrayList<Double>()

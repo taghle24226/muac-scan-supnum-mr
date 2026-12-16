@@ -20,6 +20,7 @@ data class MeasurementConfig(
     val classification: Classification = Classification(),
     val card: Card = Card(),
     val guidance: Guidance = Guidance(),
+    val standalone: Standalone = Standalone(),
     val objectTest: ObjectTest = ObjectTest(),
     val sync: Sync = Sync(),
 ) {
@@ -174,6 +175,11 @@ data class MeasurementConfig(
         val cardModePenaltyMm: Double = 1.5,
         /** Extra uncertainty when the scale comes from ARCore's smoothed depth (initial, to calibrate). */
         val denseDepthPenaltyMm: Double = 1.5,
+        /**
+         * EXPERIMENTAL standalone ArUco mode: uncertainty floor. Worst RMSE of the simulated Monte Carlo study at the
+         * accepted coverage (3.04 mm at 40°, docs/pre_anthrovision/ARUCO_STANDALONE_REPORT.md). Simulated, not physical.
+         */
+        val standaloneFloorMm: Double = 3.0,
     )
 
     /** WHO MUAC thresholds for children 6–59 months (§2.3). */
@@ -217,6 +223,42 @@ data class MeasurementConfig(
     )
 
     /** Live guidance (§2.2, T4.5). */
+    /**
+     * EXPERIMENTAL standalone ArUco capture (no ARCore / ARKit): live acceptance of the views. Values chosen from
+     * simulations only (ARUCO_STANDALONE_REPORT.md), to be confirmed by series B of the physical campaign.
+     * The geometric rejections of the final measurement are in StandaloneAruco.Config (parity with Python).
+     */
+    data class Standalone(
+        /** Views kept before the capture can end (more than StandaloneAruco.Config.minViews, as views can fail later). */
+        val targetViews: Int = 10,
+        /** No more views are kept beyond this number. */
+        val maxViews: Int = 20,
+        /** Coverage around the arm axis required to end the capture (the measurement itself refuses below 30°). */
+        val targetCoverageDeg: Double = 40.0,
+        /** A new view must be at least this far (degrees around the arm axis) from every kept view. */
+        val minViewSeparationDeg: Double = 4.0,
+        /** Live check: the candidate view must keep the triangulated shoulder/elbow within this RMS (mm). */
+        val maxLiveAxisResidualMm: Double = 10.0,
+        /** This many views refused in a row because the arm or the card moved → the capture fails. */
+        val maxConsecutiveMotionRejections: Int = 5,
+        /** Shoulder and elbow must stay this fraction of the image size away from the border (else: move back). */
+        val borderMarginFraction: Double = 0.03,
+        /** Marker side below this many times StandaloneAruco.Config.minMarkerSidePx → "move closer". */
+        val closerMarginFactor: Double = 1.15,
+        /** Two calibrations differing by more than this relative focal length cannot be combined (focus change). */
+        val maxFocalChangeFraction: Double = 0.005,
+        /** ... or by more than this principal point shift (pixels). */
+        val maxPrincipalPointShiftPx: Double = 2.0,
+        /** Capture abandoned after this time without enough views (ms). */
+        val timeoutMs: Long = 90_000,
+        /** Largest analysis image width: bounds the pure-Kotlin marker search and the memory of the kept views. */
+        val maxAnalysisWidthPx: Int = 1920,
+        /** A camera calibration with |skew| above this many pixels is not used (the model has no skew). */
+        val maxSkewPx: Double = 0.5,
+        /** iOS: largest error of the lens table → Brown-Conrady conversion over the image (pixels). */
+        val maxDistortionConversionErrorPx: Double = 0.3,
+    )
+
     data class Guidance(
         /** Minimum interval between two audio messages. */
         val minAudioIntervalMs: Long = 2000,

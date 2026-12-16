@@ -22,8 +22,11 @@ enum class AudioLanguage(val code: String, val ttsFallback: String) {
     val hasPhoneVoice get() = code == ttsFallback
 }
 
-/** Measurement mode preference (E9): automatic = ARCore depth when supported, else card. */
-enum class ModePreference { AUTO, CARD }
+/**
+ * Measurement mode preference (E9): automatic = ARCore depth when supported, else card.
+ * STANDALONE = EXPERIMENTAL ArUco card without ARCore; only chosen explicitly, never picked automatically.
+ */
+enum class ModePreference { AUTO, CARD, STANDALONE }
 
 /** Persistent app settings (E0, E9). Everything stays on the phone. */
 class AppSettings(context: Context) {
@@ -92,6 +95,9 @@ class AppSettings(context: Context) {
     fun installId(): String = prefs.getString(INSTALL_ID, null) ?: java.util.UUID.randomUUID().toString().also { id ->
         prefs.edit(commit = true) { putString(INSTALL_ID, id) }
     }
+
+    /** True when the EXPERIMENTAL standalone ArUco mode was chosen (it is never selected automatically). */
+    fun standalone(): Boolean = _state.value.mode == ModePreference.STANDALONE
 
     /** True when the capture must use the ArUco card. */
     fun forceCard(): Boolean = _state.value.mode == ModePreference.CARD || _state.value.depthSupported == false

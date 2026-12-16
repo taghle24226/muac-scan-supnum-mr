@@ -1,0 +1,9 @@
+Passage final QA — 16/12/2026 (émulateur Android API 37 arm64, simulateur iPhone 18 Pro, JVM, Python)
+Android core 232/232 ; segmentation 3/3 ; app unitaires 11/11 ; lint 0 erreur (4 avertissements anciens)
+Android instrumentés 33/33 : AudioTest 4, EncryptedDatabaseTest 1, FlowBackTest 3, MigrationTest 1,
+  SamParityInstrumentedTest 1, StandaloneUiTest 8, UiTest 13, VisionSmokeTest 2
+Avant correction : FlowBackTest 2 échecs (instructions, œdème) puis 1 échec (premier lancement), "expected:<0> but was:<1>"
+Swift MuacCore 75/75 ; app iOS 14/14 (CoreML : échec attendu XCTExpectFailure) ; UI iOS 9/9
+Mémoire iOS (testRepeatedCapturesAreStable) : dérive même session 9,6 Mo, nouvelles sessions -1,6 Mo (seuil 40 Mo)
+Python 65/65 ; entraînement 4/4 ; config iOS 115 identiques ; config Python 48 ; catalogue 10 ; textes FR 316 / AR 314, 0 manquant
+APK offline debug : 92084245 octets, SHA-256 3ce13484e952b3b04feea66c5249135ab9af05e5713d51992c057a6e8db2d8ae

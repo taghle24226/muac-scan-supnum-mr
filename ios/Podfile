@@ -1,12 +1,40 @@
 # MediaPipe (sleeve segmentation) and ONNX Runtime (MobileSAM) come from CocoaPods.
-# Order on a Mac:  xcodegen generate  &&  pod install  &&  open MuacScan.xcworkspace
+# Order on a Mac:  xcodegen generate  &&  LANG=en_US.UTF-8 pod install  &&  open MuacScan.xcworkspace
 platform :ios, '16.0'
 use_frameworks!
 
+# ONNX Runtime 1.32.0 for MobileSAM. The official binary pod cannot be downloaded (15 Dec 2026: the archive server
+# download.onnxruntime.ai presents a TLS certificate for *.azureedge.net; certificate checks stay ON). So the pods are
+# built from the official sources (tag v1.32.0) with tools/ci_build/github/apple/build_and_assemble_apple_pods.py,
+# settings ios/scripts/ort/ort_ios_build_settings.json (iphoneos arm64 + iphonesimulator arm64, CoreML, XNNPACK,
+# --no_telemetry). They are too large for git: point MUAC_ORT_PODS at the staging folder (default below, relative to ios/).
+# Without them SamSegmenter.swift compiles its fallback: segmentation unavailable, no crash.
+# Relative to ios/ (default: an ort-build folder next to the repository), so no personal path is written to Podfile.lock.
+ORT_PODS = ENV.fetch('MUAC_ORT_PODS', '../../ort-build/pods')
+USE_LOCAL_ORT = File.exist?(File.join(__dir__, ORT_PODS, 'onnxruntime-objc', 'onnxruntime-objc.podspec')) ||
+                File.exist?(File.join(ORT_PODS, 'onnxruntime-objc', 'onnxruntime-objc.podspec'))
+puts(USE_LOCAL_ORT ? "ONNX Runtime: local pods from #{ORT_PODS}" : "ONNX Runtime: not found in #{ORT_PODS}, MobileSAM disabled")
+
 target 'MuacScan' do
   pod 'MediaPipeTasksVision'
-  # ONNX Runtime (MobileSAM). Official pod, but on 15 Dec 2026 its archive server download.onnxruntime.ai
-  # served a TLS certificate for *.azureedge.net (name mismatch), so `pod install` failed. Uncomment when it
-  # downloads again. Without it SamSegmenter.swift compiles its fallback: segmentation unavailable, no crash.
-  # pod 'onnxruntime-objc', '~> 1.30'
+  if USE_LOCAL_ORT
+    pod 'onnxruntime-c', :path => File.join(ORT_PODS, 'onnxruntime-c')
+    pod 'onnxruntime-objc', :path => File.join(ORT_PODS, 'onnxruntime-objc')
+  end
+
+  target 'MuacScanTests' do
+    inherit! :search_paths
+  end
+end
+
+# Same rule for the pods: the ONNX Runtime simulator slice is arm64 only (Apple Silicon Macs).
+post_install do |installer|
+  installer.pods_project.targets.each do |t|
+    t.build_configurations.each { |c| c.build_settings['EXCLUDED_ARCHS[sdk=iphonesimulator*]'] = 'x86_64' }
+  end
+  # The unit-test bundle runs inside the app (TEST_HOST), which already force-loads MediaPipe's static graph library.
+  # Loading it a second time from the test bundle aborts at launch ("FlowLimiterCalculator already registered").
+  Dir.glob(File.join(installer.sandbox.target_support_files_root, 'Pods-MuacScanTests', '*.xcconfig')).each do |f|
+    File.write(f, File.read(f).gsub(/^OTHER_LDFLAGS\[sdk=.*\n/, ''))
+  end
 end

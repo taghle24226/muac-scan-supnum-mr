@@ -127,6 +127,9 @@ public struct LiveFrameEvaluator {
             if let mm = o.cardMmPerPx { zM = f * mm }
             zS = zM
             zE = zM
+        case .standaloneAruco:
+            // Never assumes the arm in the card plane: no single-view scale (StandaloneCaptureSession).
+            zM = nil; zS = nil; zE = nil
         }
         let pxPerMm = zM.map { f / $0 }
         var start: Point3?, end: Point3?, obliquity: Double?

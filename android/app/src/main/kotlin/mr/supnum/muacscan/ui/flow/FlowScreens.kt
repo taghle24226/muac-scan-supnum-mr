@@ -188,7 +188,11 @@ private fun classTexts(c: Classification): Pair<Int, Int> = when {
 
 /** E7 — result (§2.3): big MUAC, WHO colour, class, advice, tape gauge, audio, tape check and entry (T5.3). */
 @Composable
-fun ResultScreen(record: MeasurementRecord, classification: Classification, onSaveTape: (Double?) -> Unit, onFinish: () -> Unit) {
+fun ResultScreen(
+    record: MeasurementRecord, classification: Classification, onSaveTape: (Double?) -> Unit, onFinish: () -> Unit,
+    /** Synthetic arm (team tools): said on the result itself, so a screenshot can never pass for a real measurement. */
+    simulated: Boolean = false,
+) {
     val context = LocalContext.current
     val (titleRes, adviceRes) = classTexts(classification)
     val bg = colorOf(classification.color)
@@ -211,6 +215,13 @@ fun ResultScreen(record: MeasurementRecord, classification: Classification, onSa
         ) {
             StepDots(5, FLOW_STEPS, onDark = classification.color != ResultColor.YELLOW)
             Text(stringResource(R.string.result_title), style = MaterialTheme.typography.titleMedium, color = fg.copy(alpha = 0.85f))
+            if (simulated) {
+                Text(
+                    stringResource(R.string.result_simulated), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                    color = Brand.Ink, textAlign = TextAlign.Center,
+                    modifier = Modifier.clip(MaterialTheme.shapes.medium).background(Color.White).padding(horizontal = 14.dp, vertical = 6.dp),
+                )
+            }
             Text(stringResource(R.string.muac_mm_value, record.correctedMuacMm), fontSize = 76.sp, fontWeight = FontWeight.Black, color = fg)
             Text(stringResource(titleRes), style = MaterialTheme.typography.headlineSmall, color = fg, textAlign = TextAlign.Center)
             Text(stringResource(adviceRes), style = MaterialTheme.typography.bodyLarge, color = fg, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
@@ -222,6 +233,9 @@ fun ResultScreen(record: MeasurementRecord, classification: Classification, onSa
         ) {
             if (classification.needsTapeCheck) {
                 Notice("📏 " + stringResource(R.string.tape_check), MaterialTheme.colorScheme.error)
+            }
+            if (record.mode == mr.supnum.muacscan.core.model.MeasurementMode.STANDALONE_ARUCO) {
+                Notice(stringResource(R.string.result_standalone_note), MaterialTheme.colorScheme.error)
             }
             SectionCard(title = stringResource(R.string.result_gauge_label)) {
                 if (classification.color != ResultColor.NEUTRAL) {
@@ -261,6 +275,11 @@ fun RejectedScreen(result: MeasurementResult.Rejected, canExport: Boolean, onExp
         RejectionReason.INCONSISTENT_WIDTHS -> R.string.rejected_inconsistent
         RejectionReason.FIT_FAILED -> R.string.rejected_fit
         RejectionReason.INFERENCE_FAILED -> R.string.rejected_inference
+        RejectionReason.CALIBRATION_UNAVAILABLE -> R.string.rejected_calibration
+        RejectionReason.ARM_OR_CARD_MOVED -> R.string.rejected_moved
+        RejectionReason.CARD_TOO_FAR -> R.string.rejected_card_far
+        RejectionReason.COVERAGE_TOO_SMALL -> R.string.rejected_coverage
+        RejectionReason.IMPLAUSIBLE_SECTION -> R.string.rejected_section
     }
     ScreenScaffold(
         title = stringResource(R.string.rejected_title),

@@ -69,20 +69,20 @@ final class MuacScanUITests: XCTestCase {
 
     private struct L {
         let start, settings, tools, simulate, no, unknown, incomplete, finish, back, history, export, newMeasurement: String
-        let formTitle, next, instrStart: String
+        let formTitle, next, instrStart, girl: String
         let cases: [(button: String, mm: String, result: String)]
     }
 
     private let fr = L(start: "Commencer", settings: "Paramètres", tools: "Outils de test (équipe)", simulate: "Mesure simulée (sans caméra)",
                        no: "Non", unknown: "Je ne sais pas", incomplete: "Évaluation incomplète", finish: "Terminer", back: "Retour", history: "Historique", export: "Exporter (CSV)",
-                       newMeasurement: "Nouvelle mesure", formTitle: "Fiche de l'enfant", next: "Continuer", instrStart: "Commencer la mesure",
+                       newMeasurement: "Nouvelle mesure", formTitle: "Fiche de l'enfant", next: "Continuer", instrStart: "Commencer la mesure", girl: "Fille",
                        cases: [("Bras fin (≈ 110 mm)", "110,0 mm", "Malnutrition aiguë sévère (MAS)"),
                                ("Bras moyen (≈ 120 mm)", "120,0 mm", "Malnutrition aiguë modérée (MAM)"),
                                ("Bras normal (≈ 138 mm)", "138,0 mm", "Normal")])
 
     private let ar = L(start: "ابدأ", settings: "الإعدادات", tools: "أدوات الاختبار (الفريق)", simulate: "قياس محاكى (بدون كاميرا)",
                        no: "لا", unknown: "لا أعرف", incomplete: "التقييم غير مكتمل", finish: "إنهاء", back: "رجوع", history: "السجل", export: "تصدير (CSV)",
-                       newMeasurement: "قياس جديد", formTitle: "بطاقة الطفل", next: "متابعة", instrStart: "ابدأ القياس",
+                       newMeasurement: "قياس جديد", formTitle: "بطاقة الطفل", next: "متابعة", instrStart: "ابدأ القياس", girl: "بنت",
                        cases: [("ذراع نحيفة (≈ 110 مم)", "110.0 مم", "سوء تغذية حاد شديد"),
                                ("ذراع متوسطة (≈ 120 مم)", "120.0 مم", "سوء تغذية حاد متوسط"),
                                ("ذراع طبيعية (≈ 138 مم)", "138.0 مم", "طبيعي")])
@@ -238,14 +238,19 @@ final class MuacScanUITests: XCTestCase {
         XCTAssertTrue(age.waitForExistence(timeout: 5))
         age.tap(); age.typeText("24")
         app.staticTexts["Fiche de l'enfant"].firstMatch.tap()   // hide the number pad
-        // Consent is mandatory: "Continuer" stays disabled until the switch is on.
+        // Consent and sex are mandatory: "Continuer" stays disabled until both are given (nothing is pre-selected).
+        XCTAssertFalse(app.buttons["✓ Fille"].exists, "no sex may be pre-selected")
         let next = button("Continuer")
         for _ in 0..<4 where !next.isHittable { app.swipeUp() }
         XCTAssertFalse(next.isEnabled, "Continuer must be disabled without consent")
         let consent = app.switches.firstMatch
         XCTAssertTrue(consent.exists)
         consent.switches.firstMatch.exists ? consent.switches.firstMatch.tap() : consent.tap()
-        XCTAssertTrue(next.isEnabled, "Continuer must be enabled once consent is given")
+        XCTAssertFalse(next.isEnabled, "Continuer must be disabled while the sex is not chosen")
+        for _ in 0..<4 where !app.buttons["Fille"].isHittable { app.swipeDown() }
+        app.buttons["Fille"].tap()
+        for _ in 0..<4 where !next.isHittable { app.swipeUp() }
+        XCTAssertTrue(next.isEnabled, "Continuer must be enabled once consent is given and the sex chosen")
         next.tap()
         expectText("Avant la mesure")
         shot("fr-10-instructions")
@@ -254,6 +259,28 @@ final class MuacScanUITests: XCTestCase {
         shot("fr-11-capture-no-arkit")
         back(fr.back)
         expectText("Avant la mesure")
+    }
+
+    /// Settings list the three capture modes with availability and the reason, in French and in Arabic. The simulator
+    /// has no camera: the experimental standalone ArUco mode is unavailable ("no back camera") and is NOT offered as a
+    /// choice; nothing switches to another mode by itself.
+    func testSettingsListModesWithReasons() {
+        for (code, title, noCamera, standaloneChoice) in [
+            ("fr", "Paramètres", "Aucune caméra arrière trouvée.", "ArUco autonome (expérimental)"),
+            ("ar", "الإعدادات", "لم يتم العثور على كاميرا خلفية.", "ArUco مستقل (تجريبي)"),
+        ] {
+            app.terminate()
+            app.launchArguments = ["-onboarding_done", "YES", "-ui_language", code, "-audio_language", code, "-mode", "auto"]
+            app.launch()
+            tap(title)
+            let standalone = app.staticTexts["mode_STANDALONE_ARUCO"]
+            for _ in 0..<6 where !standalone.exists || !standalone.isHittable { app.swipeUp() }
+            XCTAssertTrue(standalone.waitForExistence(timeout: 5), "standalone mode row missing (\(code))")
+            XCTAssertTrue(standalone.label.contains(noCamera), "reason missing (\(code)): \(standalone.label)")
+            XCTAssertTrue(app.staticTexts["mode_ARCORE"].exists && app.staticTexts["mode_CARD"].exists)
+            XCTAssertFalse(button(standaloneChoice).exists, "an unavailable mode must not be offered (\(code))")
+            shot("settings-modes-\(code)")
+        }
     }
 
     /// Relaunching the app keeps the onboarding done and the history (encrypted store reopened).
@@ -299,6 +326,8 @@ final class MuacScanUITests: XCTestCase {
             tap(l.no)
             expectText(c.mm)
             expectText(c.result)
+            // A simulated result says so on the result itself (not only in the history).
+            XCTAssertTrue(app.staticTexts["result_simulated"].waitForExistence(timeout: 3), "simulated result not labelled")
             shot("\(code)-07-result-\(c.mm.prefix(3))")
             tap(l.finish)
             // Finish goes back to the tools screen: open the simulation again for the next case.
@@ -344,6 +373,7 @@ final class MuacScanUITests: XCTestCase {
         XCTAssertTrue(age.waitForExistence(timeout: 5), file: file, line: line)
         age.tap(); age.typeText("24")
         app.staticTexts[l.formTitle].firstMatch.tap()   // hide the number pad
+        tap(l.girl, file: file, line: line)   // the sex is never pre-selected
         toggle(app.switches.element(boundBy: 0))
         if researchConsent { toggle(app.switches.element(boundBy: 1)) }
         tap(l.next, file: file, line: line)

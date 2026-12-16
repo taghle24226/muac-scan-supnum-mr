@@ -38,6 +38,7 @@ import mr.supnum.muacscan.ui.home.AboutScreen
 import mr.supnum.muacscan.ui.home.HomeScreen
 import mr.supnum.muacscan.ui.home.OnboardingScreen
 import mr.supnum.muacscan.ui.home.SettingsScreen
+import mr.supnum.muacscan.ui.home.ModelDiagnosticScreen
 import mr.supnum.muacscan.ui.home.ToolsScreen
 import mr.supnum.muacscan.ui.phase1.DistanceScreen
 import mr.supnum.muacscan.ui.phase1.ObjectTestScreen
@@ -74,6 +75,7 @@ object Routes {
     const val CAPTURE = "tools/capture"
     const val CAPTURE_CARD = "tools/capture_card"
     const val SIMULATE = "tools/simulate"
+    const val MODELS = "tools/models"
     val CAMERA = setOf(MEASURE, DISTANCE, OBJECT_TEST, CAPTURE, CAPTURE_CARD)
 }
 
@@ -106,7 +108,7 @@ fun MuacScanNav(nav: NavHostController = rememberNavController()) {
         composable(Routes.HOME) {
             HomeScreen(onMeasure = { go(Routes.MEASURE) }, onHistory = { go(Routes.HISTORY) }, onSettings = { go(Routes.SETTINGS) })
         }
-        composable(Routes.MEASURE) { MeasurementFlow(onExit = back, forceCardMode = c.settings.forceCard()) }
+        composable(Routes.MEASURE) { MeasurementFlow(onExit = back, forceCardMode = c.settings.forceCard(), standalone = c.settings.standalone()) }
         composable(Routes.HISTORY) { HistoryScreen(onBack = back) }
         composable(Routes.SETTINGS) {
             SettingsScreen(onResearch = { go(Routes.RESEARCH) }, onAbout = { go(Routes.ABOUT) }, onTools = { go(Routes.TOOLS) }, onBack = back)
@@ -117,9 +119,10 @@ fun MuacScanNav(nav: NavHostController = rememberNavController()) {
             ToolsScreen(
                 onDistance = { go(Routes.DISTANCE) }, onObjectTest = { go(Routes.OBJECT_TEST) },
                 onCapture = { go(Routes.CAPTURE) }, onCaptureCard = { go(Routes.CAPTURE_CARD) },
-                onSimulate = { go(Routes.SIMULATE) }, onBack = back,
+                onSimulate = { go(Routes.SIMULATE) }, onModels = { go(Routes.MODELS) }, onBack = back,
             )
         }
+        composable(Routes.MODELS) { ModelDiagnosticScreen(onBack = back) }
         composable(Routes.DISTANCE) { DistanceScreen(onBack = back) }
         composable(Routes.OBJECT_TEST) { ObjectTestScreen(onBack = back) }
         composable(Routes.CAPTURE) { CaptureScreen(onBack = back) }

@@ -1,0 +1,41 @@
+platform,runtime,device,image,iou_raw_vs_pytorch,iou_clean_vs_pytorch,score,encoder_ms,decoder_ms,memory_mb
+python,onnxruntime 1.32.0,Mac (CPU),synth_00,0.99996,0.99996,0.9855,922,31,689
+python,onnxruntime 1.32.0,Mac (CPU),synth_01,1.0,1.0,0.9821,632,56,1015
+python,onnxruntime 1.32.0,Mac (CPU),synth_02,0.99949,0.99974,0.9888,319,21,1022
+python,onnxruntime 1.32.0,Mac (CPU),synth_03,0.99997,0.99997,0.9984,269,21,1024
+python,onnxruntime 1.32.0,Mac (CPU),synth_04,0.99976,0.99995,0.9965,422,20,1024
+python,onnxruntime 1.32.0,Mac (CPU),synth_05,0.99889,0.99998,1.0013,261,19,1024
+python,onnxruntime 1.32.0,Mac (CPU),synth_06,0.99998,0.99998,0.9772,270,20,1024
+python,onnxruntime 1.32.0,Mac (CPU),synth_07,0.99996,0.99996,0.9982,265,20,1024
+python,onnxruntime 1.32.0,Mac (CPU),synth_08,0.99995,0.99999,1.0011,281,22,1025
+python,onnxruntime 1.32.0,Mac (CPU),synth_09,0.99973,1.0,0.9876,242,16,1030
+android_jvm,onnxruntime-java 1.32.0 (CPU),"Mac, JVM (same Kotlin code as the app)",synth_00,1.0000,1.0000,0.986,271,23,
+android_jvm,onnxruntime-java 1.32.0 (CPU),"Mac, JVM (same Kotlin code as the app)",synth_01,1.0000,1.0000,0.982,256,25,
+android_jvm,onnxruntime-java 1.32.0 (CPU),"Mac, JVM (same Kotlin code as the app)",synth_02,0.9995,0.9997,0.989,217,17,
+android_jvm,onnxruntime-java 1.32.0 (CPU),"Mac, JVM (same Kotlin code as the app)",synth_03,1.0000,1.0000,0.998,212,16,
+android_jvm,onnxruntime-java 1.32.0 (CPU),"Mac, JVM (same Kotlin code as the app)",synth_04,0.9998,0.9999,0.996,214,15,
+android_jvm,onnxruntime-java 1.32.0 (CPU),"Mac, JVM (same Kotlin code as the app)",synth_05,0.9989,1.0000,1.001,221,18,
+android_jvm,onnxruntime-java 1.32.0 (CPU),"Mac, JVM (same Kotlin code as the app)",synth_06,1.0000,1.0000,0.977,215,18,
+android_jvm,onnxruntime-java 1.32.0 (CPU),"Mac, JVM (same Kotlin code as the app)",synth_07,1.0000,1.0000,0.998,233,17,
+android_jvm,onnxruntime-java 1.32.0 (CPU),"Mac, JVM (same Kotlin code as the app)",synth_08,0.9999,1.0000,1.001,218,16,
+android_jvm,onnxruntime-java 1.32.0 (CPU),"Mac, JVM (same Kotlin code as the app)",synth_09,0.9997,1.0000,0.988,216,17,
+android,onnxruntime-android 1.32.0 (XNNPACK),Android emulator arm64 API 37 (NOT a physical phone),synth_00,1.0000,1.0000,0.986,4842,514,
+android,onnxruntime-android 1.32.0 (XNNPACK),Android emulator arm64 API 37 (NOT a physical phone),synth_01,1.0000,1.0000,0.982,5123,307,
+android,onnxruntime-android 1.32.0 (XNNPACK),Android emulator arm64 API 37 (NOT a physical phone),synth_02,0.9995,0.9997,0.989,3918,233,
+android,onnxruntime-android 1.32.0 (XNNPACK),Android emulator arm64 API 37 (NOT a physical phone),synth_03,1.0000,1.0000,0.998,4989,456,
+android,onnxruntime-android 1.32.0 (XNNPACK),Android emulator arm64 API 37 (NOT a physical phone),synth_04,0.9998,0.9999,0.996,4929,457,
+android,onnxruntime-android 1.32.0 (XNNPACK),Android emulator arm64 API 37 (NOT a physical phone),synth_05,0.9989,1.0000,1.001,128364,731,
+android,onnxruntime-android 1.32.0 (XNNPACK),Android emulator arm64 API 37 (NOT a physical phone),synth_06,1.0000,1.0000,0.977,35295,430,
+android,onnxruntime-android 1.32.0 (XNNPACK),Android emulator arm64 API 37 (NOT a physical phone),synth_07,1.0000,1.0000,0.998,5997,336,
+android,onnxruntime-android 1.32.0 (XNNPACK),Android emulator arm64 API 37 (NOT a physical phone),synth_08,0.9999,1.0000,1.001,5562,405,
+android,onnxruntime-android 1.32.0 (XNNPACK),Android emulator arm64 API 37 (NOT a physical phone),synth_09,0.9997,1.0000,0.988,5937,390,
+ios,onnxruntime-objc 1.32.0 built from source (CPU),iPhone 18 Pro simulator (NOT a physical iPhone),synth_00,1.0000,1.0000,0.986,543,53,413
+ios,onnxruntime-objc 1.32.0 built from source (CPU),iPhone 18 Pro simulator (NOT a physical iPhone),synth_01,1.0000,1.0000,0.982,561,39,717
+ios,onnxruntime-objc 1.32.0 built from source (CPU),iPhone 18 Pro simulator (NOT a physical iPhone),synth_02,0.9995,0.9997,0.989,439,37,721
+ios,onnxruntime-objc 1.32.0 built from source (CPU),iPhone 18 Pro simulator (NOT a physical iPhone),synth_03,1.0000,1.0000,0.998,453,33,720
+ios,onnxruntime-objc 1.32.0 built from source (CPU),iPhone 18 Pro simulator (NOT a physical iPhone),synth_04,0.9998,0.9999,0.996,423,33,720
+ios,onnxruntime-objc 1.32.0 built from source (CPU),iPhone 18 Pro simulator (NOT a physical iPhone),synth_05,0.9989,1.0000,1.001,439,32,720
+ios,onnxruntime-objc 1.32.0 built from source (CPU),iPhone 18 Pro simulator (NOT a physical iPhone),synth_06,1.0000,1.0000,0.977,437,32,720
+ios,onnxruntime-objc 1.32.0 built from source (CPU),iPhone 18 Pro simulator (NOT a physical iPhone),synth_07,1.0000,1.0000,0.998,418,32,720
+ios,onnxruntime-objc 1.32.0 built from source (CPU),iPhone 18 Pro simulator (NOT a physical iPhone),synth_08,0.9999,1.0000,1.001,437,31,720
+ios,onnxruntime-objc 1.32.0 built from source (CPU),iPhone 18 Pro simulator (NOT a physical iPhone),synth_09,0.9997,1.0000,0.988,425,32,720

@@ -19,7 +19,7 @@ Projet de l'Institut Supérieur du Numérique (SupNum), Nouakchott, Mauritanie.
 - Android 7.0 (API 24) ou plus récent, processeur **ARM 64 bits**.
 - **Mode sans carte** : téléphone de la [liste ARCore](https://developers.google.com/ar/devices) avec la **Depth API**, et « Google Play Services for AR » installé (le premier lancement le propose ; connexion nécessaire une seule fois).
 - **Mode carte** (téléphone ARCore sans Depth API, ou choix dans les paramètres) : imprimer [docs/carte_aruco_50mm.pdf](docs/carte_aruco_50mm.pdf) **à 100 %**, vérifier la règle de contrôle (10 cm), poser la carte à plat contre le bras pendant la mesure.
-- Limite actuelle : un téléphone **sans ARCore** ne peut pas mesurer (ARCore fournit les positions du téléphone, même en mode carte).
+- **Mode ArUco autonome (expérimental)** : un téléphone **sans ARCore** peut mesurer avec la carte ArUco si sa caméra arrière publie son étalonnage d'usine (Paramètres → mode de mesure ; la raison s'affiche s'il est indisponible). Seuils issus de simulations, jamais validé : [docs/pre_anthrovision/ARUCO_STANDALONE_REPORT.md](docs/pre_anthrovision/ARUCO_STANDALONE_REPORT.md).
 
 L'écran de premier lancement vérifie la compatibilité et choisit le mode automatiquement.
 
@@ -71,6 +71,23 @@ cd .. && research/.venv/bin/python -m pytest research/tests              # port 
 research/.venv/bin/python research/scripts/check_config_sync.py          # seuils Python = Kotlin
 ```
 
+iPhone (Mac Apple Silicon, Xcode) :
+
+```bash
+ios/scripts/setup_ios.sh                  # xcodegen + pod install ; dit si ONNX Runtime (MobileSAM) est présent
+cd ios/MuacCore && swift test             # logique de mesure en Swift
+cd ios && xcodebuild test -workspace MuacScan.xcworkspace -scheme MuacScan -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
+```
+
+ONNX Runtime iOS se compile depuis les sources : [docs/pre_anthrovision/ORT_IOS_BUILD_GUIDE.md](docs/pre_anthrovision/ORT_IOS_BUILD_GUIDE.md).
+Installer sur un vrai téléphone (APK de recherche, iPhone avec votre identifiant Apple) :
+[docs/pre_anthrovision/REAL_DEVICE_INSTALLATION_GUIDE.md](docs/pre_anthrovision/REAL_DEVICE_INSTALLATION_GUIDE.md).
+État technique avant AnthroVision (PASS / FAIL / BLOCKED / NOT TESTED) :
+[docs/pre_anthrovision/FINAL_TECHNICAL_READINESS.md](docs/pre_anthrovision/FINAL_TECHNICAL_READINESS.md).
+
+Bilan qualité final (tests, navigation, sécurité, publication) : [docs/pre_anthrovision/FINAL_QA_REPORT.md](docs/pre_anthrovision/FINAL_QA_REPORT.md) ;
+premiers essais sur téléphones (objets seulement) : [docs/pre_anthrovision/TOMORROW_PHYSICAL_TEST_GUIDE.md](docs/pre_anthrovision/TOMORROW_PHYSICAL_TEST_GUIDE.md).
+
 **Guide pour l'équipe** (installer sur un Samsung, ouvrir le projet, quoi tester) : [docs/Guide_equipe_MUAC-Scan.pdf](docs/Guide_equipe_MUAC-Scan.pdf).
 
 Tests sur téléphone (humains) : [docs/TEST_PROCEDURES.md](docs/TEST_PROCEDURES.md) ; protocole de mesure : [docs/PROTOCOLE_MESURE.md](docs/PROTOCOLE_MESURE.md).
@@ -99,6 +116,7 @@ Les notebooks sont générés par `research/scripts/build_notebooks.py` (modifie
 | `android/core` | Kotlin pur, sans Android : géométrie, échelle, ellipse, qualité, classification, capture, ArUco, CSV, sessions. Tous les seuils sont dans `MeasurementConfig.kt`. |
 | `android/segmentation` | Inférence MobileSAM via ONNX Runtime (JVM, testée contre PyTorch). |
 | `android/app` | Application (Compose, ARCore, MediaPipe, ONNX Runtime, Room + SQLCipher). `src/offline` : aucun code réseau ; `src/sync` : synchronisation optionnelle. |
+| `ios/` | Application iPhone (SwiftUI, ARKit, Apple Vision, MediaPipe, ONNX Runtime) et `MuacCore`, port Swift de `android/core`. |
 | `research/` | Paquet Python `muac` (port du §5, calibration, évaluation), notebooks, scripts, tests. |
 | `docs/` | Cahier des charges, avancement, décisions techniques, procédures de test, protocole, messages audio, synchronisation, licences. |
 
