@@ -231,3 +231,118 @@ CHECKLIST_ITEMS = [
     "storage_encrypted_access_restricted",
     "deletion_or_retention_rule_known",
 ]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Annotation (after `prepare`, signed checklist only)
+# ---------------------------------------------------------------------------------------------------------------------
+
+LANDMARKS = ["shoulder", "elbow", "acromion", "olecranon"]
+ANNOTATION_COLUMNS = (["image_path", "child_id", "split", "image_width", "image_height"]
+                      + [f"{k}_{a}" for k in LANDMARKS for a in ("x", "y")]
+                      + ["mask_path", "to_annotate", "annotator", "date", "reviewed_by", "comment"])
+MUAC_REFERENCE_COLUMNS = ["child_id", "split", "age_months", "sex", "arm_side", "muac_tape_mm_dataset", "muac_tape_mm_1",
+                          "muac_tape_mm_2", "muac_tape_mm_3", "measurer", "date", "tape_model", "comment"]
+
+
+def check_pseudonymised_and_split(manifest: pd.DataFrame) -> list[str]:
+    """Blocking problems before any annotation export: name-like ids, missing ids, a child in two splits."""
+    problems = []
+    ids = manifest["child_id"]
+    if ids.isna().any():
+        problems.append(f"{int(ids.isna().sum())} rows without child_id")
+    named = ids.dropna().astype(str).str.match(_NAME_LIKE)
+    if named.any():
+        problems.append(f"{int(named.sum())} child_id look like names (pseudonymise first)")
+    if "split" not in manifest:
+        problems.append("no split column (run prepare)")
+    elif manifest.groupby("child_id")["split"].nunique().max() > 1:
+        problems.append("a child appears in several splits")
+    return problems
+
+
+def annotation_tasks(manifest: pd.DataFrame, image_sizes: dict) -> pd.DataFrame:
+    """One row per image: existing landmarks copied, missing ones empty, expected mask file name, what is missing."""
+    rows = []
+    for _, r in manifest.iterrows():
+        img = str(r["image_path"])
+        w, h = image_sizes.get(img, (None, None))
+        row = {c: "" for c in ANNOTATION_COLUMNS}
+        row.update(image_path=img, child_id=r["child_id"], split=r["split"], image_width=w, image_height=h)
+        todo = []
+        for k in LANDMARKS:
+            x, y = r.get(f"{k}_x"), r.get(f"{k}_y")
+            if pd.notna(x) and pd.notna(y):
+                row[f"{k}_x"], row[f"{k}_y"] = x, y
+            else:
+                todo.append(k)
+        mask = r.get("mask_path")
+        if pd.notna(mask):
+            row["mask_path"] = mask
+        else:
+            row["mask_path"] = f"masks/{r['split']}/{Path(img).stem}_mask.png"
+            todo.append("mask")
+        row["to_annotate"] = ";".join(todo)
+        rows.append(row)
+    return pd.DataFrame(rows, columns=ANNOTATION_COLUMNS)
+
+
+def muac_reference_sheet(manifest: pd.DataFrame) -> pd.DataFrame:
+    """One row per child for the reference MUAC (tape) measured by trained staff, three repetitions."""
+    first = manifest.sort_values("image_path").groupby("child_id", as_index=False).first()
+    out = pd.DataFrame({c: "" for c in MUAC_REFERENCE_COLUMNS}, index=first.index)
+    for c in ("child_id", "split", "age_months", "sex", "arm_side"):
+        out[c] = first[c]
+    out["muac_tape_mm_dataset"] = first["muac_tape_mm"]
+    return out[MUAC_REFERENCE_COLUMNS]
+
+
+def coco_annotation_template(tasks: pd.DataFrame) -> dict:
+    """COCO keypoints file for an annotation tool (CVAT, Label Studio): images + existing points, 4 named keypoints."""
+    images, anns = [], []
+    for i, r in enumerate(tasks.itertuples(index=False), start=1):
+        images.append({"id": i, "file_name": r.image_path, "width": r.image_width, "height": r.image_height})
+        kp, n = [], 0
+        for k in LANDMARKS:
+            x, y = getattr(r, f"{k}_x"), getattr(r, f"{k}_y")
+            if x != "" and pd.notna(x):
+                kp += [float(x), float(y), 2]
+                n += 1
+            else:
+                kp += [0.0, 0.0, 0]
+        anns.append({"id": i, "image_id": i, "category_id": 1, "keypoints": kp, "num_keypoints": n,
+                     "bbox": [0, 0, r.image_width or 0, r.image_height or 0], "iscrowd": 0})
+    return {"images": images, "annotations": anns,
+            "categories": [{"id": 1, "name": "upper_arm", "keypoints": LANDMARKS, "skeleton": [[3, 4], [1, 2]]}]}
+
+
+def check_annotations(tasks: pd.DataFrame, root) -> dict:
+    """Validates a filled annotation CSV: points inside the image, masks present, binary and of the image size."""
+    from PIL import Image
+    import numpy as np
+    root = Path(root)
+    problems = []
+    for r in tasks.itertuples(index=False):
+        w, h = float(r.image_width), float(r.image_height)
+        for k in LANDMARKS:
+            x, y = getattr(r, f"{k}_x"), getattr(r, f"{k}_y")
+            if pd.isna(x) or x == "":
+                continue
+            if not (0 <= float(x) < w and 0 <= float(y) < h):
+                problems.append(f"{r.image_path}: {k} outside the image")
+        given = all(pd.notna(v) and v != "" for v in (r.shoulder_x, r.shoulder_y, r.elbow_x, r.elbow_y))
+        if given and (float(r.shoulder_x), float(r.shoulder_y)) == (float(r.elbow_x), float(r.elbow_y)):
+            problems.append(f"{r.image_path}: shoulder and elbow at the same point")
+        m = root / str(r.mask_path)
+        if not m.exists():
+            problems.append(f"{r.image_path}: mask missing ({r.mask_path})")
+            continue
+        with Image.open(m) as im:
+            a = np.asarray(im.convert("L"))
+        if a.shape != (int(h), int(w)):
+            problems.append(f"{r.image_path}: mask size {a.shape[1]}x{a.shape[0]} != image {int(w)}x{int(h)}")
+        elif not set(np.unique(a)).issubset({0, 255}):
+            problems.append(f"{r.image_path}: mask not binary (0/255)")
+        elif not a.any():
+            problems.append(f"{r.image_path}: empty mask")
+    return {"images": len(tasks), "problems": problems, "ok": not problems}

@@ -76,3 +76,46 @@ def test_prepare_refused_without_checklist_then_runs(tmp_path):
     assert kp[3 * 5 + 2] == 2 and kp[3 * 7 + 2] == 2 and kp[3 * 6 + 2] == 0  # left shoulder/elbow only
     manifest = pd.read_csv(os.path.join(out, "manifest.csv"))
     assert manifest.groupby("child_id")["split"].nunique().max() == 1
+
+
+def test_annotate_refused_then_package_then_check(tmp_path):
+    root = str(tmp_path / "ds")
+    make_fake_dataset(root)
+    prepared = str(tmp_path / "prepared")
+    checklist = tmp_path / "checklist.json"
+    checklist.write_text(json.dumps({k: True for k in ds.CHECKLIST_ITEMS}))
+    subprocess.run([sys.executable, SCRIPT, "prepare", root, "--mapping", os.path.join(root, "mapping.json"),
+                    "--checklist", str(checklist), "--out", prepared], check=True, capture_output=True)
+    ann = str(tmp_path / "ann")
+    r = subprocess.run([sys.executable, SCRIPT, "annotate", prepared, root, "--out", ann], capture_output=True, text=True)
+    assert r.returncode != 0 and "REFUSED" in r.stderr
+    r = subprocess.run([sys.executable, SCRIPT, "annotate", prepared, root, "--checklist", str(checklist), "--out", ann],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    tasks = pd.read_csv(os.path.join(ann, "annotation_tasks.csv"))
+    assert set(tasks["to_annotate"]) == {"acromion;olecranon;mask"}  # shoulder/elbow given, no masks in the fake set
+    assert tasks.groupby("child_id")["split"].nunique().max() == 1
+    ref = pd.read_csv(os.path.join(ann, "muac_reference.csv"))
+    assert ref["child_id"].is_unique and len(ref) == tasks["child_id"].nunique()
+    coco = json.load(open(os.path.join(ann, "coco_landmarks_template.json")))
+    assert coco["categories"][0]["keypoints"] == ["shoulder", "elbow", "acromion", "olecranon"]
+    assert coco["annotations"][0]["keypoints"][2] == 2 and coco["annotations"][0]["keypoints"][8] == 0
+    # Not annotated yet: masks missing -> check fails.
+    r = subprocess.run([sys.executable, SCRIPT, "check-annotations", os.path.join(ann, "annotation_tasks.csv"), "--root", ann],
+                       capture_output=True, text=True)
+    assert r.returncode == 1 and "mask missing" in r.stdout
+    # Masks drawn: binary, right size -> check passes.
+    for t in tasks.itertuples():
+        m = np.zeros((t.image_height, t.image_width), np.uint8)
+        m[5:30, 8:20] = 255
+        Image.fromarray(m).save(os.path.join(ann, t.mask_path))
+    r = subprocess.run([sys.executable, SCRIPT, "check-annotations", os.path.join(ann, "annotation_tasks.csv"), "--root", ann],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout
+
+
+def test_annotation_refuses_name_like_ids():
+    m = pd.DataFrame({"child_id": ["K001", "Fatou Diallo"], "split": ["train", "val"], "image_path": ["a", "b"]})
+    assert any("names" in p for p in ds.check_pseudonymised_and_split(m))
+    m = pd.DataFrame({"child_id": ["K001", "K001"], "split": ["train", "val"], "image_path": ["a", "b"]})
+    assert any("several splits" in p for p in ds.check_pseudonymised_and_split(m))

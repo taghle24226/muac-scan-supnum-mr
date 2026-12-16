@@ -9,7 +9,12 @@
   # 3. audit + clean + split by child + COCO export (refused while the checklist is not all true)
   python research/scripts/anthrovision.py prepare /path/AnthroVision --mapping mapping.json \
       --checklist checklist.json --out research/data/anthrovision/prepared
-Outputs stay in research/data/ (never committed).
+  # 4. annotation package (landmarks, masks, reference MUAC) for the images that lack them (signed checklist only)
+  python research/scripts/anthrovision.py annotate research/data/anthrovision/prepared /path/AnthroVision \
+      --checklist checklist.json --out research/data/anthrovision/annotation
+  # 5. check the filled annotation CSV and masks before training
+  python research/scripts/anthrovision.py check-annotations annotation/annotation_tasks.csv --root annotation
+Outputs stay in research/data/ (never committed). Formats: docs/pre_anthrovision/ANTHROVISION_DATASET_REQUIREMENTS.md.
 """
 import argparse
 import json
@@ -70,6 +75,41 @@ def cmd_prepare(a):
         print(f"{split}: {g['child_id'].nunique()} children, {len(g)} images, {n} with landmarks")
 
 
+def cmd_annotate(a):
+    ok, missing = ds.checklist_ok(a.checklist)
+    if not ok:
+        sys.exit(f"REFUSED: checklist incomplete ({', '.join(missing)}). No annotation package without authorisation.")
+    import pandas as pd
+    from PIL import Image
+    manifest = pd.read_csv(Path(a.prepared) / "manifest.csv")
+    problems = ds.check_pseudonymised_and_split(manifest)
+    if problems:
+        sys.exit("REFUSED: " + "; ".join(problems))
+    sizes = {}
+    for p in manifest["image_path"].astype(str):
+        with Image.open(Path(a.root) / p) as im:
+            sizes[p] = (im.width, im.height)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    tasks = ds.annotation_tasks(manifest, sizes)
+    tasks.to_csv(out / "annotation_tasks.csv", index=False)
+    ds.muac_reference_sheet(manifest).to_csv(out / "muac_reference.csv", index=False)
+    with open(out / "coco_landmarks_template.json", "w", encoding="utf-8") as f:
+        json.dump(ds.coco_annotation_template(tasks), f)
+    for split in sorted(manifest["split"].unique()):
+        (out / "masks" / split).mkdir(parents=True, exist_ok=True)
+    todo = tasks["to_annotate"].str.len().gt(0).sum()
+    print(f"{len(tasks)} images ({manifest['child_id'].nunique()} children), {todo} with something to annotate -> {out}")
+
+
+def cmd_check_annotations(a):
+    import pandas as pd
+    report = ds.check_annotations(pd.read_csv(a.csv), a.root)
+    print(json.dumps(report, ensure_ascii=False, indent=1))
+    if not report["ok"]:
+        sys.exit(1)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -78,6 +118,10 @@ def main():
     p = sub.add_parser("prepare"); p.add_argument("root"); p.add_argument("--mapping", required=True)
     p.add_argument("--checklist"); p.add_argument("--out", required=True); p.add_argument("--audit-only", action="store_true")
     p.set_defaults(f=cmd_prepare)
+    p = sub.add_parser("annotate"); p.add_argument("prepared"); p.add_argument("root"); p.add_argument("--checklist")
+    p.add_argument("--out", required=True); p.set_defaults(f=cmd_annotate)
+    p = sub.add_parser("check-annotations"); p.add_argument("csv"); p.add_argument("--root", required=True)
+    p.set_defaults(f=cmd_check_annotations)
     a = ap.parse_args()
     a.f(a)
 
