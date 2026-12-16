@@ -1,0 +1,9 @@
+SAM_MEMORY repeated captures: drift from capture 2 to the last 0.1 MB
+SAM_MEMORY repeated new-session capture 1: footprint 137 MB, peak 538 MB
+SAM_MEMORY repeated new-session capture 2: footprint 137 MB, peak 545 MB
+SAM_MEMORY repeated new-session capture 3: footprint 137 MB, peak 545 MB
+SAM_MEMORY repeated same-session capture 1: footprint 137 MB, peak 484 MB
+SAM_MEMORY repeated same-session capture 2: footprint 137 MB, peak 484 MB
+SAM_MEMORY repeated same-session capture 3: footprint 137 MB, peak 484 MB
+SAM_MEMORY repeated same-session capture 4: footprint 137 MB, peak 484 MB
+SAM_MEMORY repeated same-session capture 5: footprint 137 MB, peak 484 MB

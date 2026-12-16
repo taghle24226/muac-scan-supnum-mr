@@ -164,6 +164,47 @@ final class SamMemoryProfileTests: XCTestCase {
         XCTAssertGreaterThan(clean.min()!, 0.95, "T3.5 \(name)")
     }
 
+    /// Stability over successive captures (default options): 5 captures of the 10 reference images with one segmenter,
+    /// then 3 captures each with a new segmenter (as after closing and reopening the capture screen). The footprint after
+    /// each capture must not drift and the masks must be identical from one capture to the next.
+    func testRepeatedCapturesAreStable() throws {
+        guard SamSegmenter.runtimeAvailable else { throw XCTSkip("ONNX Runtime not in this build") }
+        let config = MeasurementConfig.default
+        let inputs = try cases().map { c -> ([UInt32], Int, Int, ArmFrame) in
+            let (w, h, px) = try argb("\(c.name).png")
+            guard case .ok(let arm) = ArmGeometry.frame(shoulder: Landmark(point: Point2(c.shoulder[0], c.shoulder[1]), visibility: 1),
+                                                        elbow: Landmark(point: Point2(c.elbow[0], c.elbow[1]), visibility: 1), imageHeight: h, config: config.landmarks)
+            else { throw XCTSkip("arm frame \(c.name)") }
+            return (px, w, h, arm)
+        }
+        func capture(_ sam: SamSegmenter) throws -> [[Bool]] {
+            try inputs.map { px, w, h, arm in
+                try sam.segment(resizedArgb: px, width: w, height: h, arm: arm, prompts: SamTransforms.armPrompts(arm: arm, config: config.landmarks)).rawMask
+            }
+        }
+        var ends: [Double] = []
+        var reference: [[Bool]]? = nil
+        let shared = try SamSegmenter(config: config, runtime: .default)
+        for n in 1...5 {
+            let masks = try autoreleasepool { try capture(shared) }
+            if let r = reference { XCTAssertEqual(masks, r, "capture \(n) masks differ") } else { reference = masks }
+            ends.append(footprintMb())
+            log(String(format: "repeated same-session capture %d: footprint %.0f MB, peak %.0f MB", n, footprintMb(), peakMb()))
+        }
+        for n in 1...3 {
+            let masks = try autoreleasepool { () -> [[Bool]] in
+                let sam = try SamSegmenter(config: config, runtime: .default)
+                return try capture(sam)
+            }
+            XCTAssertEqual(masks, reference, "new-session capture \(n) masks differ")
+            ends.append(footprintMb())
+            log(String(format: "repeated new-session capture %d: footprint %.0f MB, peak %.0f MB", n, footprintMb(), peakMb()))
+        }
+        let drift = ends.last! - ends[1]
+        log(String(format: "repeated captures: drift from capture 2 to the last %.1f MB", drift))
+        XCTAssertLessThan(drift, 40, "footprint keeps growing over captures")
+    }
+
     func testVariantBaseline() throws { try runVariant("baseline", .baseline) }
     func testVariantDefault() throws { try runVariant("default", .default) }
     func testVariantShrinkArenaInitializers() throws {
