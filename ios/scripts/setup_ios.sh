@@ -4,6 +4,8 @@
 #
 #   ios/scripts/setup_ios.sh
 #   MUAC_ORT_PODS=/path/to/pods ios/scripts/setup_ios.sh
+#   MUAC_DEVELOPMENT_TEAM=ABCDE12345 MUAC_BUNDLE_ID=mr.supnum.muacscan.monnom ios/scripts/setup_ios.sh   # iPhone physique
+# The team and bundle id are remembered in ios/signing.local (not committed) for the next runs.
 set -euo pipefail
 IOS="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$IOS"
@@ -11,6 +13,23 @@ export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8   # CocoaPods refuses a non-UTF-8 ter
 
 command -v xcodegen >/dev/null || { echo "ERREUR : xcodegen manque : brew install xcodegen" >&2; exit 1; }
 command -v pod >/dev/null || { echo "ERREUR : CocoaPods manque : brew install cocoapods" >&2; exit 1; }
+
+SIGNING="$IOS/signing.local"
+TEAM_ARG="${MUAC_DEVELOPMENT_TEAM:-}"
+BUNDLE_ARG="${MUAC_BUNDLE_ID:-}"
+if [ -f "$SIGNING" ]; then
+  # shellcheck disable=SC1090
+  . "$SIGNING"
+fi
+# Values given on the command line win over the remembered ones.
+export MUAC_DEVELOPMENT_TEAM="${TEAM_ARG:-${MUAC_DEVELOPMENT_TEAM:-}}"
+export MUAC_BUNDLE_ID="${BUNDLE_ARG:-${MUAC_BUNDLE_ID:-mr.supnum.muacscan}}"
+if [ -n "$MUAC_DEVELOPMENT_TEAM" ]; then
+  printf 'MUAC_DEVELOPMENT_TEAM=%q\nMUAC_BUNDLE_ID=%q\n' "$MUAC_DEVELOPMENT_TEAM" "$MUAC_BUNDLE_ID" > "$SIGNING"
+  echo "Signature : équipe $MUAC_DEVELOPMENT_TEAM, identifiant $MUAC_BUNDLE_ID (gardés dans ios/signing.local)"
+else
+  echo "Signature : aucune équipe Apple (simulateur seulement). Pour un iPhone : voir REAL_DEVICE_INSTALLATION_GUIDE.md"
+fi
 
 echo "== xcodegen generate"
 xcodegen generate

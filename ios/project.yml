@@ -36,12 +36,15 @@ targets:
       - package: MuacCore
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: mr.supnum.muacscan
+        # Both come from ios/scripts/setup_ios.sh (MUAC_DEVELOPMENT_TEAM, MUAC_BUNDLE_ID) so that a regeneration keeps the
+        # signing: see docs/pre_anthrovision/REAL_DEVICE_INSTALLATION_GUIDE.md.
+        PRODUCT_BUNDLE_IDENTIFIER: ${MUAC_BUNDLE_ID}
         MARKETING_VERSION: 0.1.0
         CURRENT_PROJECT_VERSION: 1
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1"
-        DEVELOPMENT_TEAM: ""   # set your Apple team in Xcode (Signing & Capabilities)
+        DEVELOPMENT_TEAM: ${MUAC_DEVELOPMENT_TEAM}
+        CODE_SIGN_STYLE: Automatic
     info:
       path: MuacApp/Info.plist
       properties:

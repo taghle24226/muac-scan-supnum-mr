@@ -43,3 +43,4 @@ research/models/
 
 # Simulated demo outputs of the notebooks (never committed, never reported)
 research/output/*DEMO*
+ios/signing.local
