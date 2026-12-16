@@ -378,9 +378,10 @@ fun SettingsScreen(onResearch: () -> Unit, onAbout: () -> Unit, onTools: () -> U
             }
             Text(stringResource(R.string.settings_modes_title), style = MaterialTheme.typography.titleSmall)
             modes.forEach { o ->
+                val reasons = o.reasons.map { r -> stringResource(modeReasonText(r)) }.joinToString(" ")
                 Text(
                     stringResource(modeNameText(o.mode)) + " — " + if (o.available) stringResource(R.string.mode_available)
-                    else stringResource(R.string.mode_unavailable, o.reasons.joinToString(" ") { r -> context.getString(modeReasonText(r)) }),
+                    else stringResource(R.string.mode_unavailable, reasons),
                     style = MaterialTheme.typography.bodyMedium, color = if (o.available) Brand.GreenDark else Brand.InkSoft,
                     modifier = Modifier.testTag("mode_" + o.mode.name),
                 )

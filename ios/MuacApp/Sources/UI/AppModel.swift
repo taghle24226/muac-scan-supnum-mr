@@ -17,7 +17,7 @@ final class AppModel: ObservableObject {
     func home() { path.removeAll() }
 
     /// Measurement mode: card when forced (user choice or no LiDAR), depth otherwise.
-    var measurementMode: MeasurementMode { settings.forceCard ? .card : .arkit }
+    var measurementMode: MeasurementMode { settings.mode == .standalone ? .standaloneAruco : settings.forceCard ? .card : .arkit }
 
     var appVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0" }
 }

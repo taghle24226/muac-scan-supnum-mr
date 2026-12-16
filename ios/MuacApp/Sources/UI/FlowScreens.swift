@@ -44,6 +44,15 @@ struct MeasurementFlow: View {
                 ComputingScreen().onAppear {
                     finishComputing(SimulatedMeasurement.run(simulate, config: config), frames: [], mode: .arkit)
                 }
+            } else if model.measurementMode == .standaloneAruco {
+                StandaloneCaptureScreen(config: config, onBack: { stage = .instructions }, onCaptured: { capture in
+                    stage = .computing
+                    Task {
+                        let o = await MeasurementOrchestrator(config: config).measureStandalone(capture)
+                        // Standalone (experimental): the research archive keeps the measurement data, not the view images.
+                        await MainActor.run { finishComputing(o, frames: [], mode: .standaloneAruco) }
+                    }
+                }).id(captureKey)
             } else {
                 CaptureScreen(mode: model.measurementMode, config: config, onBack: { stage = .instructions }, onCaptured: { frames in
                     stage = .computing
@@ -239,7 +248,7 @@ struct ResultFlow: View {
     /// classification.
     private func classify(_ r: MeasurementSuccess, _ oedema: Oedema) -> Classification {
         Classifier.classify(muacMm: r.correctedMuacMm, oedema: oedema, uncertaintyMm: r.uncertaintyMm, config: config,
-                            ageMonths: child.ageMonths, limitedFit: r.boundActive || r.coverageDeg < config.capture.minCoverageDeg)
+                            ageMonths: child.ageMonths, limitedFit: r.boundActive || r.coverageDeg < config.capture.minCoverageDeg || r.mode == .standaloneAruco)
     }
 
     private func answer(_ o: Oedema, _ r: MeasurementSuccess) {
@@ -336,6 +345,7 @@ struct ResultScreen: View {
                     Text(s.t(texts.title)).font(Fonts.title)
                     Text(s.t(texts.advice)).font(Fonts.body).foregroundColor(Brand.inkSoft)
                     if c.needsTapeCheck { Label(s.t("tape_check"), systemImage: "exclamationmark.triangle.fill").font(Fonts.label).foregroundColor(Brand.error) }
+                    if r.mode == .standaloneAruco { Text(s.t("result_standalone_note")).font(Fonts.bodyMedium).foregroundColor(Brand.error) }
                     // No WHO colour (incomplete, age out of range): no position on the tape.
                     if c.color != .neutral {
                         Text(s.t("result_gauge_label")).font(Fonts.bodyMedium).foregroundColor(Brand.inkSoft)
@@ -406,6 +416,11 @@ struct RejectedScreen: View {
             case .inconsistentWidths: return "rejected_inconsistent"
             case .fitFailed: return "rejected_fit"
             case .inferenceFailed: return "rejected_inference"
+            case .calibrationUnavailable: return "rejected_calibration"
+            case .armOrCardMoved: return "rejected_moved"
+            case .cardTooFar: return "rejected_card_far"
+            case .coverageTooSmall: return "rejected_coverage"
+            case .implausibleSection: return "rejected_section"
             }
         }()
         Screen(title: s.t("rejected_title"), symbol: "exclamationmark.triangle.fill") {

@@ -256,6 +256,28 @@ final class MuacScanUITests: XCTestCase {
         expectText("Avant la mesure")
     }
 
+    /// Settings list the three capture modes with availability and the reason, in French and in Arabic. The simulator
+    /// has no camera: the experimental standalone ArUco mode is unavailable ("no back camera") and is NOT offered as a
+    /// choice; nothing switches to another mode by itself.
+    func testSettingsListModesWithReasons() {
+        for (code, title, noCamera, standaloneChoice) in [
+            ("fr", "Paramètres", "Aucune caméra arrière trouvée.", "ArUco autonome (expérimental)"),
+            ("ar", "الإعدادات", "لم يتم العثور على كاميرا خلفية.", "ArUco مستقل (تجريبي)"),
+        ] {
+            app.terminate()
+            app.launchArguments = ["-onboarding_done", "YES", "-ui_language", code, "-audio_language", code, "-mode", "auto"]
+            app.launch()
+            tap(title)
+            let standalone = app.staticTexts["mode_STANDALONE_ARUCO"]
+            for _ in 0..<6 where !standalone.exists || !standalone.isHittable { app.swipeUp() }
+            XCTAssertTrue(standalone.waitForExistence(timeout: 5), "standalone mode row missing (\(code))")
+            XCTAssertTrue(standalone.label.contains(noCamera), "reason missing (\(code)): \(standalone.label)")
+            XCTAssertTrue(app.staticTexts["mode_ARCORE"].exists && app.staticTexts["mode_CARD"].exists)
+            XCTAssertFalse(button(standaloneChoice).exists, "an unavailable mode must not be offered (\(code))")
+            shot("settings-modes-\(code)")
+        }
+    }
+
     /// Relaunching the app keeps the onboarding done and the history (encrypted store reopened).
     func testRelaunchKeepsState() {
         launch(language: "fr")
