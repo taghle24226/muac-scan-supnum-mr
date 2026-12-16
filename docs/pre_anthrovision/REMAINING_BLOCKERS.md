@@ -88,7 +88,17 @@ affiche une fenêtre « ne répond pas » par-dessus l'activité de test, qui pa
 de l'échec. C'est une explication **plausible, pas démontrée** : la cause exacte reste inconnue. Le test n'a été ni supprimé ni ralenti. À faire : relancer la suite complète sur un émulateur 4 cœurs /
 4 Go et sur un vrai téléphone, en gardant `adb logcat -b all` ; si l'échec revient sur téléphone, c'est un vrai défaut.
 
-## 9. Divers
+## 9. Assurance qualité finale (16/12/2026) — limites restantes
+
+- Pas de bouton « supprimer une mesure » (Android et iOS) : seule la désinstallation efface les données. À ajouter
+  avant une campagne avec de vraies personnes.
+- Revenir à la fiche enfant (Retour depuis consignes ou capture) la vide : âge, sexe et accord à ressaisir.
+- Retour depuis la capture : fiche sur Android, consignes sur iOS (sûr dans les deux cas, à harmoniser).
+- Mode sombre iOS non vérifié (aucun thème imposé) ; Android impose le thème clair.
+- Écran du mode recherche Android et changement de langue Android sans test d'écran (logique testée).
+- Sur iPhone, l'indication du champ « MUAC mesuré au ruban (mm) » est coupée sur l'écran de résultat.
+
+## 10. Divers
 
 - Les pods MediaPipe CocoaPods sont « deprecated » au profit de Swift Package Manager : migration à prévoir.
 - Toujours préparer le projet iOS avec `ios/scripts/setup_ios.sh` (xcodegen puis pod install, signature conservée).

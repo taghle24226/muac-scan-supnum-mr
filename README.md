@@ -19,7 +19,7 @@ Projet de l'Institut Supérieur du Numérique (SupNum), Nouakchott, Mauritanie.
 - Android 7.0 (API 24) ou plus récent, processeur **ARM 64 bits**.
 - **Mode sans carte** : téléphone de la [liste ARCore](https://developers.google.com/ar/devices) avec la **Depth API**, et « Google Play Services for AR » installé (le premier lancement le propose ; connexion nécessaire une seule fois).
 - **Mode carte** (téléphone ARCore sans Depth API, ou choix dans les paramètres) : imprimer [docs/carte_aruco_50mm.pdf](docs/carte_aruco_50mm.pdf) **à 100 %**, vérifier la règle de contrôle (10 cm), poser la carte à plat contre le bras pendant la mesure.
-- Limite actuelle : un téléphone **sans ARCore** ne peut pas mesurer (ARCore fournit les positions du téléphone, même en mode carte).
+- **Mode ArUco autonome (expérimental)** : un téléphone **sans ARCore** peut mesurer avec la carte ArUco si sa caméra arrière publie son étalonnage d'usine (Paramètres → mode de mesure ; la raison s'affiche s'il est indisponible). Seuils issus de simulations, jamais validé : [docs/pre_anthrovision/ARUCO_STANDALONE_REPORT.md](docs/pre_anthrovision/ARUCO_STANDALONE_REPORT.md).
 
 L'écran de premier lancement vérifie la compatibilité et choisit le mode automatiquement.
 
@@ -84,6 +84,9 @@ Installer sur un vrai téléphone (APK de recherche, iPhone avec votre identifia
 [docs/pre_anthrovision/REAL_DEVICE_INSTALLATION_GUIDE.md](docs/pre_anthrovision/REAL_DEVICE_INSTALLATION_GUIDE.md).
 État technique avant AnthroVision (PASS / FAIL / BLOCKED / NOT TESTED) :
 [docs/pre_anthrovision/FINAL_TECHNICAL_READINESS.md](docs/pre_anthrovision/FINAL_TECHNICAL_READINESS.md).
+
+Bilan qualité final (tests, navigation, sécurité, publication) : [docs/pre_anthrovision/FINAL_QA_REPORT.md](docs/pre_anthrovision/FINAL_QA_REPORT.md) ;
+premiers essais sur téléphones (objets seulement) : [docs/pre_anthrovision/TOMORROW_PHYSICAL_TEST_GUIDE.md](docs/pre_anthrovision/TOMORROW_PHYSICAL_TEST_GUIDE.md).
 
 **Guide pour l'équipe** (installer sur un Samsung, ouvrir le projet, quoi tester) : [docs/Guide_equipe_MUAC-Scan.pdf](docs/Guide_equipe_MUAC-Scan.pdf).
 

@@ -1,4 +1,9 @@
-# FINAL_TECHNICAL_READINESS — État technique avant AnthroVision (16/12/2026, mise à jour : ArUco autonome)
+# FINAL_TECHNICAL_READINESS — État technique avant AnthroVision (16/12/2026, mise à jour : assurance qualité finale)
+
+> **Mise à jour QA finale (16/12/2026)** : 446 tests lancés, 446 réussis ; 5 anomalies corrigées avec tests
+> (retour système Android, fiche enfant iOS, test mémoire iOS, étiquette SIMULATION sur le résultat).
+> Détail : `FINAL_QA_REPORT.md`, `NAVIGATION_AUDIT.md`, `FEATURE_COMPLETENESS_MATRIX.md`, `SECURITY_PRIVACY_AUDIT.md`.
+> Les chiffres de la §1 ci-dessous sont ceux du passage précédent (gel 5decbb5).
 
 **L'application n'est pas prête pour un usage médical.** Aucun modèle n'est validé chez l'enfant. Aucune mesure n'a
 été faite sur un téléphone physique, sur un objet réel ou sur un enfant. Les PASS ci-dessous veulent dire : « la
