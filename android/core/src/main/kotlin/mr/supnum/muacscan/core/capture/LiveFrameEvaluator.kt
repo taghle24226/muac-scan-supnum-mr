@@ -144,6 +144,12 @@ class LiveFrameEvaluator(private val config: MeasurementConfig, private val mode
                 zS = zM
                 zE = zM
             }
+            // Standalone ArUco never assumes the arm in the card plane: no single-view scale (StandaloneCaptureSession).
+            MeasurementMode.STANDALONE_ARUCO -> {
+                zM = null
+                zS = null
+                zE = null
+            }
         }
         val pxPerMm = zM?.let { f / it }
         var start: Point3? = null

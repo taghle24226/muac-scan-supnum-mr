@@ -250,7 +250,7 @@ object StandaloneAruco {
 
     // ------------------------------------------------------------------------------------------ multi-view geometry
 
-    private fun rayInCard(pose: Pose, p: Point2, k: Calibration): Pair<DoubleArray, DoubleArray> {
+    internal fun rayInCard(pose: Pose, p: Point2, k: Calibration): Pair<DoubleArray, DoubleArray> {
         val xn = undistort(p, k)
         val d = mtv(pose.r, doubleArrayOf(xn[0], xn[1], 1.0))
         return pose.cameraCentre to scale(d, 1 / norm(d))
