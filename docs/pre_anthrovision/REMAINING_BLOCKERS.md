@@ -36,7 +36,7 @@ vérification des certificats n'a jamais été désactivée.**
 **Ce qui a été fait (15/12/2026).**
 - Compilation d'ONNX Runtime **1.32.0** depuis les sources officielles (tag v1.32.0, sources non modifiées) avec
   `tools/ci_build/github/apple/build_and_assemble_apple_pods.py`. Réglages versionnés dans
-  `ios/scripts/ort_ios_build_settings.json` : iPhone arm64 et simulateur arm64, CoreML, XNNPACK, iOS 16 minimum,
+  `ios/scripts/ort/ort_ios_build_settings.json` : iPhone arm64 et simulateur arm64, CoreML, XNNPACK, iOS 16 minimum,
   `--no_telemetry`, `CMAKE_POLICY_VERSION_MINIMUM=3.5` (exigé par cmake 4 pour une dépendance, psimd).
 - Une seule compilation à la fois. Résultat : `BUILD SUCCEEDED` pour les deux architectures, `exit=0`.
 - **Télémétrie : désactivée et vérifiée.** Le journal contient `-Donnxruntime_USE_TELEMETRY=OFF`. Les deux
@@ -79,7 +79,7 @@ vérification des certificats n'a jamais été désactivée.**
   mémoire de travail de l'encodeur 1024×1024). C'est beaucoup pour un iPhone d'entrée de gamme : à mesurer sur
   appareil (Instruments). Pistes si nécessaire : désactiver l'arène mémoire, ou fermer les sessions après la mesure.
 - **Pods non versionnés** (98 Mo) : chaque Mac de l'équipe doit recompiler (environ 1 h) avec
-  `ios/scripts/ort_ios_build_settings.json`, ou récupérer le dossier `ort-build/pods` par un canal interne. Quand le
+  `ios/scripts/ort/ort_ios_build_settings.json`, ou récupérer le dossier `ort-build/pods` par un canal interne. Quand le
   pod officiel sera de nouveau téléchargeable, on pourra y revenir ; il faudra alors revérifier la télémétrie.
 - Mac Intel : le simulateur n'est plus supporté (arm64 seulement).
 

@@ -6,7 +6,7 @@ use_frameworks!
 # ONNX Runtime 1.32.0 for MobileSAM. The official binary pod cannot be downloaded (15 Dec 2026: the archive server
 # download.onnxruntime.ai presents a TLS certificate for *.azureedge.net; certificate checks stay ON). So the pods are
 # built from the official sources (tag v1.32.0) with tools/ci_build/github/apple/build_and_assemble_apple_pods.py,
-# settings ios/scripts/ort_ios_build_settings.json (iphoneos arm64 + iphonesimulator arm64, CoreML, XNNPACK,
+# settings ios/scripts/ort/ort_ios_build_settings.json (iphoneos arm64 + iphonesimulator arm64, CoreML, XNNPACK,
 # --no_telemetry). They are too large for git: point MUAC_ORT_PODS at the staging folder (default below, relative to ios/).
 # Without them SamSegmenter.swift compiles its fallback: segmentation unavailable, no crash.
 # Relative to ios/ (default: an ort-build folder next to the repository), so no personal path is written to Podfile.lock.
