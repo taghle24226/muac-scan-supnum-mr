@@ -71,6 +71,20 @@ cd .. && research/.venv/bin/python -m pytest research/tests              # port 
 research/.venv/bin/python research/scripts/check_config_sync.py          # seuils Python = Kotlin
 ```
 
+iPhone (Mac Apple Silicon, Xcode) :
+
+```bash
+ios/scripts/setup_ios.sh                  # xcodegen + pod install ; dit si ONNX Runtime (MobileSAM) est présent
+cd ios/MuacCore && swift test             # logique de mesure en Swift
+cd ios && xcodebuild test -workspace MuacScan.xcworkspace -scheme MuacScan -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
+```
+
+ONNX Runtime iOS se compile depuis les sources : [docs/pre_anthrovision/ORT_IOS_BUILD_GUIDE.md](docs/pre_anthrovision/ORT_IOS_BUILD_GUIDE.md).
+Installer sur un vrai téléphone (APK de recherche, iPhone avec votre identifiant Apple) :
+[docs/pre_anthrovision/REAL_DEVICE_INSTALLATION_GUIDE.md](docs/pre_anthrovision/REAL_DEVICE_INSTALLATION_GUIDE.md).
+État technique avant AnthroVision (PASS / FAIL / BLOCKED / NOT TESTED) :
+[docs/pre_anthrovision/FINAL_TECHNICAL_READINESS.md](docs/pre_anthrovision/FINAL_TECHNICAL_READINESS.md).
+
 **Guide pour l'équipe** (installer sur un Samsung, ouvrir le projet, quoi tester) : [docs/Guide_equipe_MUAC-Scan.pdf](docs/Guide_equipe_MUAC-Scan.pdf).
 
 Tests sur téléphone (humains) : [docs/TEST_PROCEDURES.md](docs/TEST_PROCEDURES.md) ; protocole de mesure : [docs/PROTOCOLE_MESURE.md](docs/PROTOCOLE_MESURE.md).
@@ -99,6 +113,7 @@ Les notebooks sont générés par `research/scripts/build_notebooks.py` (modifie
 | `android/core` | Kotlin pur, sans Android : géométrie, échelle, ellipse, qualité, classification, capture, ArUco, CSV, sessions. Tous les seuils sont dans `MeasurementConfig.kt`. |
 | `android/segmentation` | Inférence MobileSAM via ONNX Runtime (JVM, testée contre PyTorch). |
 | `android/app` | Application (Compose, ARCore, MediaPipe, ONNX Runtime, Room + SQLCipher). `src/offline` : aucun code réseau ; `src/sync` : synchronisation optionnelle. |
+| `ios/` | Application iPhone (SwiftUI, ARKit, Apple Vision, MediaPipe, ONNX Runtime) et `MuacCore`, port Swift de `android/core`. |
 | `research/` | Paquet Python `muac` (port du §5, calibration, évaluation), notebooks, scripts, tests. |
 | `docs/` | Cahier des charges, avancement, décisions techniques, procédures de test, protocole, messages audio, synchronisation, licences. |
 

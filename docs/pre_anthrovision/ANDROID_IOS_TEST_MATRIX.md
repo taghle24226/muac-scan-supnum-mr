@@ -1,65 +1,64 @@
 # ANDROID_IOS_TEST_MATRIX — Ce qui a été vérifié, et comment
 
-Date : 15/12/2026, branche `feature/pre-anthrovision-readiness` (mise à jour après l'intégration d'ONNX Runtime iOS). Chaque ligne PASS
-correspond à une commande lancée et à un résultat vu. « Appareil réel » veut dire un téléphone physique : **aucun
-n'a été utilisé dans cette session**.
+Date : 16/12/2026, branche `feature/pre-anthrovision-readiness`. Chaque ligne PASS correspond à une commande lancée et à
+un résultat vu le 16/12/2026. **Aucun téléphone physique n'a été utilisé.**
 
-## 1. Commandes automatiques
+## 1. Commandes automatiques (passage final du 16/12/2026)
 
 | Vérification | Commande | Résultat | Statut |
 |---|---|---|---|
-| Tests Kotlin core | `./gradlew :core:test` | 191 tests, 0 échec (dont `ModelCatalogTest` : 4) | PASS |
-| Tests segmentation | `./gradlew :segmentation:test` | 2 tests, 0 échec | PASS |
-| Tests unitaires de l'app (offline) | `./gradlew :app:testOfflineDebugUnitTest` | 8 tests, 0 échec | PASS |
-| Compilation de l'APK offline | `./gradlew :app:assembleOfflineDebug` | BUILD SUCCESSFUL | PASS |
-| Lint Android | `./gradlew :app:lintOfflineDebug` | 0 erreur ; 4 avertissements déjà présents avant cette session, aucun dans les nouveaux fichiers | PASS |
-| Tests Swift MuacCore | `swift test` (ios/MuacCore) | 59 tests, 0 échec (dont `ModelCatalogTests` : 4) | PASS |
-| Compilation iOS (simulateur) | `xcodebuild … build` | BUILD SUCCEEDED, avec ONNX Runtime | PASS |
-| Compilation iOS (iPhone arm64, sans signature) | `xcodebuild -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO build` | BUILD SUCCEEDED ; binaire arm64 | PASS (compilation seulement) |
-| Parité MobileSAM iOS | `xcodebuild test -only-testing:MuacScanTests` (simulateur) | 10 images : IoU brut min 0,9989, nettoyé min 0,9997 | PASS (simulateur) |
-| Parité MobileSAM Python | `research/scripts/sam_parity.py` (Python 3.12) | idem, IoU identiques | PASS |
-| Parité MobileSAM Android (JVM) | `./gradlew :segmentation:test` | idem | PASS |
-| Tests instrumentés Android | `./gradlew :app:connectedOfflineDebugAndroidTest` (émulateur arm64 API 37) | 20 tests : parité MobileSAM, modèles, audio, migration, UI. 1 échec isolé de `UiTest` (émulateur saturé), puis 12/12 en relance | PASS (voir les blocages §4) |
-| Télémétrie ONNX Runtime iOS | journal de compilation, `CMakeCache.txt`, `strings` sur les binaires | `onnxruntime_USE_TELEMETRY=OFF` ; 0 adresse de télémétrie | PASS |
-| Tests UI iOS | `xcodebuild test` sur le simulateur iPhone 18 Pro | 8/8 : parcours simulé FR et AR, changement de langue, relance, mode recherche (archive chiffrée + export), échec d'enregistrement puis réessai, outils et voix, capture sans ARKit | PASS |
+| Tests Kotlin core | `./gradlew :core:test` | 209 tests, 0 échec (dont ArUco autonome : 18) | PASS |
+| Tests segmentation | `./gradlew :segmentation:test` | 3 tests, 0 échec (dont arène rendue : 0 pixel différent) | PASS |
+| Tests unitaires de l'app (offline) | `./gradlew :app:testOfflineDebugUnitTest` | 11 tests, 0 échec (dont étiquette SIMULATION : 3) | PASS |
+| Lint Android | `./gradlew :app:lintOfflineDebug` | 0 erreur ; 4 avertissements anciens, aucun dans le nouveau code ni dans les traductions | PASS |
+| APK de recherche hors ligne | `./gradlew :app:assembleOfflineDebug` | 92 Mo ; permissions caméra + vibration, **aucune permission Internet** (`aapt2`) | PASS (compilation) |
+| Tests instrumentés Android | `./gradlew :app:connectedOfflineDebugAndroidTest` (émulateur arm64 API 37, 1 cœur, 2 Go) | 20/20 : parité MobileSAM sur l'appareil (IoU min 0,9989 / 0,9997), UI (dont arabe de droite à gauche, consentement, œdème), audio, migration, vision ; + `EncryptedDatabaseTest` 1/1 (base SQLCipher chiffrée) | PASS (émulateur) |
+| Tests Swift MuacCore | `swift test` (ios/MuacCore) | 63 tests, 0 échec (dont ArUco autonome : 4) | PASS |
+| Tests de l'app iOS | `xcodebuild test` (simulateur iPhone 18 Pro), `MuacScanTests` | 12 tests, 0 échec : parité MobileSAM, mémoire (5 variantes + captures successives ; CoreML = échec attendu et signalé), absence d'ONNX Runtime, étiquette SIMULATION | PASS (simulateur) |
+| Tests UI iOS | idem, `MuacScanUITests` | 8/8 : parcours simulé FR et AR (droite à gauche), changement de langue, relance, mode recherche (archive chiffrée + export), échec d'enregistrement puis réessai, outils et voix, capture sans ARKit | PASS (simulateur) |
+| Compilation iPhone (arm64, Release, sans signature) | `xcodebuild build -sdk iphoneos -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO` | BUILD SUCCEEDED | PASS (compilation seulement) |
+| Signature conservée après régénération | `MUAC_DEVELOPMENT_TEAM=… ios/scripts/setup_ios.sh` puis `-showBuildSettings` | équipe et identifiant présents, puis retirés sans `signing.local` | PASS |
+| Tests Python research | `research/.venv/bin/python -m pytest research/tests --ignore=research/tests/test_training.py` | 65 tests, 0 échec | PASS |
+| Pipeline d'entraînement | `test_training.py` avec Python 3.12 (torch, onnxruntime) | 4 tests, 0 échec | PASS (données synthétiques) |
 | Parité de configuration Swift/Kotlin | `python3 ios/scripts/check_ios_config.py` | « 100 values identical » | PASS |
 | Parité de configuration Python/Kotlin | `research/scripts/check_config_sync.py` | « checked 48 values » | PASS |
-| Parité des catalogues de modèles | `python3 research/scripts/check_model_catalog.py` | « 10 models, catalogues identical » | PASS |
-| Textes FR/AR vers iOS | `python3 ios/scripts/convert_strings.py` | fr : 251, ar : 232. Il manque 19 traductions arabes, déjà manquantes avant (`app_name`, `diag_*`…) ; tous les nouveaux textes `models_*` sont traduits | PASS (alerte, voir les blocages) |
-| Tests Python research | `pytest research/tests` | voir `REMAINING_BLOCKERS.md` §0 pour le dernier comptage | PASS |
+| Parité des catalogues de modèles | `research/scripts/check_model_catalog.py` | « 10 models, catalogues identical » | PASS |
+| Parité ArUco autonome Python/Kotlin/Swift | tests de parité sur `aruco_standalone_cases.json` | 15 cas : mêmes statuts, motifs, vues rejetées ; périmètre à 1e-3 mm | PASS (simulé) |
+| Textes FR/AR vers iOS | `python3 ios/scripts/convert_strings.py` | fr 251, ar 249, **0 manquant** (`app_name`, `muac_number` non traduisibles) | PASS |
+| ONNX Runtime iOS : intégrité et télémétrie | `ios/scripts/ort/verify_onnxruntime_ios.sh --strict` | 9 PASS, SHA-256 identiques (91 fichiers), télémétrie OFF | PASS |
 
-## 2. Vérifications manuelles faites (émulateur et simulateur)
+Non-régression : les **309 tests de référence** du 15/12/2026 (Android 191 + 2 + 8, Swift 59, UI iOS 8, Python 41)
+sont toujours présents et passent ; aucun n'a été supprimé ni assoupli. Les comptes ont augmenté avec les nouveaux tests.
+
+## 2. Vérifications manuelles faites (émulateur et simulateur, phases précédentes)
 
 | Fonction | Android (émulateur API 37) | iOS (simulateur iPhone 18 Pro) |
 |---|---|---|
-| Écran Outils → Modèles d'IA : catalogue, statuts, licences, fichiers | PASS (capture `preuves/android_ecran_modeles.png`) | PASS (`preuves/ios_ecran_modeles.png`) |
-| Test de vitesse des modèles de référence | PASS : BlazePose 8 ms, Selfie 127 ms, MobileSAM 1614 ms | PASS : Vision 36 ms, Selfie 390 ms ; MobileSAM : encodeur ≈ 440 ms, décodeur ≈ 33 ms (test de parité, simulateur) |
+| Écran Outils → Modèles d'IA | PASS (`preuves/android_ecran_modeles.png`) | PASS (`preuves/ios_ecran_modeles.png`) |
 | Les candidats (RTMPose, EdgeSAM) ne sont pas sélectionnables | PASS | PASS |
-| Le parcours normal reste sur les références | PASS (code : `VisionModels.reference` dans `CaptureController` et `AppContainer`) | PASS (code : `CaptureController` et `MeasurementOrchestrator`) |
-| Design conservé (couleurs, bandeau ruban, cartes, boutons) | PASS (capture) | PASS (capture) |
+| Design conservé | PASS | PASS |
 
-## 3. Non vérifié dans cette session
+## 3. Non vérifié
 
 | Fonction | Android | iOS | Pourquoi |
 |---|---|---|---|
-| Capture caméra réelle, ARCore / ARKit, profondeur | NOT TESTED | NOT TESTED | pas de téléphone physique ; le simulateur iOS n'a pas de caméra |
-| Mode carte ArUco | NOT TESTED | NOT TESTED | demande la caméra |
-| Segmentation MobileSAM sur iPhone **physique** | — | NOT TESTED | fonctionne sur simulateur (parité PASS) ; pas d'iPhone disponible |
-| ArUco sans ARCore/ARKit | NOT DONE | NOT DONE | analyse dans `REMAINING_BLOCKERS.md` |
-| Messages audio dans les 6 langues | NOT TESTED | partiel (test UI « voix ») | écoute humaine nécessaire |
-| Fonctionnement hors ligne (mode avion) | NOT TESTED dans cette session | NOT TESTED | à refaire sur téléphone |
-| Variante `sync` | NOT TESTED | — | hors du périmètre de cette session |
-| Énergie (mJ) par modèle | NOT TESTED | NOT TESTED | demande Battery Historian / Instruments sur un téléphone réel |
+| Capture caméra réelle, ARCore / ARKit, profondeur | NOT TESTED | NOT TESTED | pas de téléphone physique |
+| Mode carte ArUco (avec ARCore/ARKit) | NOT TESTED | NOT TESTED | demande la caméra |
+| ArUco autonome dans l'app | BLOCKED | BLOCKED | calcul prêt ; capture sans ARCore/ARKit non écrite (`ARUCO_STANDALONE_REPORT.md` §8) |
+| MobileSAM sur téléphone physique (mémoire, vitesse) | NOT TESTED | NOT TESTED | protocole prêt (`MOBILE_MEMORY_OPTIMIZATION.md`) |
+| Messages audio enregistrés | BLOCKED | BLOCKED | 125 fichiers à enregistrer |
+| Hors ligne en mode avion | NOT TESTED | NOT TESTED | à faire sur téléphone (l'APK n'a pas la permission Internet) |
+| Variante `sync` | NOT TESTED | — | hors périmètre |
+| Énergie | NOT TESTED | NOT TESTED | demande un téléphone |
 
-## 4. Matrice à exécuter sur téléphones (procédure : `docs/TEST_PROCEDURES.md`)
+## 4. Matrice à exécuter sur téléphones (procédure : `REAL_DEVICE_INSTALLATION_GUIDE.md` partie C)
 
-| Test | Tecno/Infinix (entrée de gamme) | Samsung A | iPhone sans LiDAR | iPhone avec LiDAR |
+| Test | Tecno/Infinix | Samsung A | iPhone sans LiDAR | iPhone avec LiDAR |
 |---|---|---|---|---|
-| TP-T0.2 installation | ☐ | ☐ | ☐ | ☐ |
-| TP-T1.2 distance | ☐ | ☐ | — | ☐ |
-| TP-T1.3 test objet | ☐ | ☐ | ☐ | ☐ |
+| Installation | ☐ | ☐ | ☐ | ☐ |
+| Mode avion pendant tout le parcours | ☐ | ☐ | ☐ | ☐ |
 | Outils → Modèles d'IA (exporter le CSV) | ☐ | ☐ | ☐ | ☐ |
-| `PHYSICAL_TEST_PROTOCOL.md` séries A à F | ☐ | ☐ | ☐ | ☐ |
-| TP-T5 mesure complète + recherche | ☐ | ☐ | ☐ | ☐ |
-| TP-T6 FR/AR, accessibilité | ☐ | ☐ | ☐ | ☐ |
-| Mode avion pendant toute la mesure | ☐ | ☐ | ☐ | ☐ |
+| Mémoire (Profiler / Instruments) | ☐ | ☐ | ☐ | ☐ |
+| Pilote `PHYSICAL_TEST_PILOT.csv` | — | ☐ | — | — |
+| Campagne `PHYSICAL_TEST_CAMPAIGN.csv` | ☐ | ☐ | ☐ | ☐ |
+| FR / AR, accessibilité | ☐ | ☐ | ☐ | ☐ |

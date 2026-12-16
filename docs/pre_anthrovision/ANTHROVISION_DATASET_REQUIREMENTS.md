@@ -55,8 +55,31 @@ python research/scripts/anthrovision.py prepare ... --audit-only
 - **Usages possibles** : `quality_report` indique, champ par champ, si le jeu permet la calibration, le multivue,
   la pose, la segmentation et les mesures en mm.
 
-Tests : `research/tests/test_dataset.py`, 3 tests PASS (jeu synthétique avec âges en années, doublons et noms
-simulés).
+### Paquet d'annotation (ajouté le 16/12/2026)
+
+```bash
+# 4. Paquet d'annotation pour les images qui n'ont pas tout (refusé sans checklist signée)
+python research/scripts/anthrovision.py annotate research/data/anthrovision/prepared /chemin/AnthroVision \
+    --checklist checklist.json --out research/data/anthrovision/annotation
+# 5. Contrôle des annotations remplies, avant tout entraînement
+python research/scripts/anthrovision.py check-annotations annotation/annotation_tasks.csv --root annotation
+```
+
+`annotate` refuse aussi si un `child_id` ressemble à un nom, s'il manque, ou si un enfant est dans deux lots. Il écrit :
+
+| Fichier | Format | Contenu |
+|---|---|---|
+| `annotation_tasks.csv` | une ligne par image | `image_path`, `child_id` (pseudonyme), `split`, taille de l'image, `shoulder_x/y`, `elbow_x/y`, `acromion_x/y`, `olecranon_x/y` (pixels de l'image d'origine, vides si à annoter), `mask_path`, `to_annotate` (ce qui manque), `annotator`, `date`, `reviewed_by`, `comment` |
+| `coco_landmarks_template.json` | COCO keypoints, à importer dans CVAT ou Label Studio | 4 points nommés `shoulder`, `elbow`, `acromion`, `olecranon` (visibilité 2 = annoté, 0 = à faire) |
+| `masks/<split>/<image>_mask.png` | PNG 8 bits, **même taille que l'image**, 255 = peau du bras (de l'épaule au coude), 0 = le reste | masques à dessiner |
+| `muac_reference.csv` | une ligne par enfant | MUAC au ruban du jeu, plus 3 mesures de référence à refaire par du personnel formé (`muac_tape_mm_1..3`, mesureur, date, modèle de ruban) |
+
+`check-annotations` refuse : un point hors de l'image, épaule et coude confondus, un masque absent, vide, non binaire
+(0/255) ou d'une autre taille que l'image.
+
+Tests : `research/tests/test_dataset.py`, 5 tests PASS (jeu synthétique avec âges en années, doublons et noms
+simulés ; refus sans checklist ; paquet d'annotation ; contrôle avant et après dessin des masques). Aucune donnée n'a
+été téléchargée.
 
 ## 3. Ce qu'on fera avec le jeu, selon ce qu'il contient
 

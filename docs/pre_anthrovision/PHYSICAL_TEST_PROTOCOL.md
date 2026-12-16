@@ -81,3 +81,37 @@ mémoire de l'app pendant la segmentation (Xcode → Instruments). Sur simulateu
   l'incertitude).
 - Si la série C montre une erreur nettement plus grande que les simulations M7, il faut chercher la cause dans
   l'échelle ou le contour, pas dans la géométrie, avant de toucher à `EllipseFitter`.
+
+## 7. Fichiers de campagne, pilote et faisabilité (16/12/2026)
+
+Outil : `research/scripts/physical_campaign.py` (tests : `research/tests/test_physical_campaign.py`, 5 PASS).
+**Aucune mesure n'est inventée** : les colonnes de résultat des CSV sont vides et se remplissent sur place.
+
+| Fichier | Lignes | Captures physiques | Rôle |
+|---|---|---|---|
+| `PHYSICAL_TEST_PILOT.csv` | 40 | 20 | **à faire d'abord**, un seul téléphone (Samsung A) : C125 et E125 en conditions de référence, C125 à 50 cm, C125 en mode carte ; 5 répétitions |
+| `PHYSICAL_TEST_CAMPAIGN.csv` | 720 | 360 | campagne complète, 4 téléphones, séries S1 à S5 |
+
+Une ligne `geometrie_isolee` **réutilise l'export de recherche** de la capture `pipeline_complet` de même identifiant :
+il n'y a pas de seconde capture.
+
+Quatre analyses, jamais mélangées :
+
+| Analyse | Données | Ce qu'elle isole |
+|---|---|---|
+| `geometrie_isolee` | silhouettes **dessinées à la main** sur l'export, périmètre recalculé hors ligne | angles et ellipse, sans erreur de segmentation |
+| `echelle_metrique` | `largeur_estimee_mm` contre `diametre_reel_mm` (objets circulaires) | profondeur ARCore/ARKit ou carte seule |
+| `segmentation` | `iou_masque_median` (MobileSAM contre masques dessinés) | segmentation seule |
+| `pipeline_complet` | le nombre affiché par l'app | tout le pipeline |
+
+Analyse : `python3 research/scripts/physical_campaign.py analyze fichier_rempli.csv --out resultats.csv` (biais, MAE,
+RMSE, p95, répétabilité, limites de Bland-Altman, taux de refus ; échelle et segmentation dans un second fichier).
+
+**Faisabilité (estimation, à corriger après le pilote).**
+- Une capture complète (placement, balayage, export, saisie) : 2 à 4 minutes, donc 20 captures du pilote ≈ 1 h 30 et
+  360 captures ≈ 12 à 24 h de travail, soit 3 à 5 demi-journées à deux personnes.
+- Le coût principal est le **dessin des masques** de `geometrie_isolee` : environ 6 images clés par capture, 1 à
+  2 minutes par masque, soit 36 à 72 h pour toute la campagne. Recommandation : dessiner les masques du pilote, puis
+  seulement de la série S1 (120 captures) et d'une répétition sur 5 pour les autres séries.
+- Le pilote sert à mesurer ces durées, vérifier que l'export de recherche contient bien tout, et voir le taux de refus
+  réel avant d'engager les 360 captures.

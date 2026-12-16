@@ -1,137 +1,93 @@
-# REMAINING_BLOCKERS — Ce qui empêche d'aller plus loin
+# REMAINING_BLOCKERS — Ce qui empêche d'aller plus loin (mise à jour 16/12/2026)
 
-L'application **n'est pas prête pour un usage médical**. Aucun modèle n'est validé chez l'enfant.
+L'application **n'est pas prête pour un usage médical**. Aucun modèle n'est validé chez l'enfant. Aucun téléphone
+physique n'a été utilisé. Le bilan fonction par fonction est dans `FINAL_TECHNICAL_READINESS.md`.
 
-## 0. Bilan des tâches demandées
+## 1. Téléphones physiques (bloque : mémoire réelle, vitesse, capture, ArUco réel, audio)
 
-| # | Tâche | Statut | Preuve ou raison |
-|---|---|---|---|
-| 1 | Décisions scientifiques appliquées (références conservées, candidats préparés) | PASS | `MODEL_SELECTION_REPORT.md`, `ModelCatalog` Kotlin et Swift |
-| 2 | Analyse M7 et reproduction des simulations | PASS | `M7_INTEGRATION_AUDIT.md`, `preuves/m7_reproduction_comparaison.txt` |
-| 3 | Interfaces IA interchangeables et écran de diagnostic | PASS (Android et iOS) | tests, captures dans `preuves/` |
-| 4 | Benchmark pose : scripts et format | PASS (scripts) ; NOT TESTED (données) | `research/scripts/pose_benchmark.py`, `POSE_BENCHMARK.csv` |
-| 5 | Benchmark segmentation : scripts et format | PASS (scripts) ; NOT TESTED (données) ; EdgeSAM BLOCKED | `SEGMENTATION_BENCHMARK.csv` |
-| 5b | ONNX Runtime iOS, sans désactiver la vérification des certificats | **PASS sur simulateur** ; iPhone physique NOT TESTED | §1 ci-dessous, `preuves/sam_parity_*` |
-| 6 | Protocole d'essais physiques | PASS (rédigé) ; NOT TESTED (essais) | `PHYSICAL_TEST_PROTOCOL.md` |
-| 7 | Préparation AnthroVision | PASS (outils et tests) | `ANTHROVISION_DATASET_REQUIREMENTS.md` |
-| 8 | Pipelines d'entraînement | DeepLabV3 PASS (synthétique) ; RTMPose, PP-LiteSeg et EdgeSAM BLOCKED | `PEDIATRIC_TRAINING_PIPELINE.md` |
-| 9 | Finalisation Android/iOS | partiel | `ANDROID_IOS_TEST_MATRIX.md` ; capture réelle NOT TESTED |
-| 10 | 9 livrables | PASS | ce dossier |
+- **Aucun test sur téléphone.** Tout est vérifié sur émulateur Android, simulateur iOS, JVM ou Python.
+- Prêt pour l'équipe : APK de recherche hors ligne, projet iPhone signable avec un identifiant Apple, guide pas à pas
+  (`REAL_DEVICE_INSTALLATION_GUIDE.md`), protocole Instruments (`MOBILE_MEMORY_OPTIMIZATION.md` §5), pilote de
+  40 lignes (`PHYSICAL_TEST_PILOT.csv`).
+- Il faut fabriquer les objets du protocole (cylindres et ellipses de 115 et 125 mm, objet irrégulier) et imprimer la
+  carte ArUco.
 
-Tests Python (`research/.venv`, Python 3.15) : 41 PASS. `test_training.py` a aussi été lancé avec Python 3.12 et
-onnxruntime : 4 PASS. Sous Python 3.15, onnxruntime n'existe pas encore, donc la comparaison ONNX y est sautée.
-Parité MobileSAM (`research/scripts/sam_parity.py`, Python 3.12) : PASS, 10 images.
+## 2. ONNX Runtime iOS — PASS sur simulateur
 
-Non-régression (15/12/2026, après l'intégration d'ONNX Runtime iOS) : **les 309 tests de référence passent**
-(Android 191 + 2 + 8, Swift MuacCore 59, UI iOS 8, Python 41). S'y ajoutent : parité MobileSAM iOS (1),
-tests instrumentés Android sur émulateur (20, dont la parité MobileSAM), `test_training.py` sous Python 3.12 (4).
+- Compilé depuis les sources officielles 1.32.0, télémétrie désactivée et vérifiée, guide de reproduction :
+  `ORT_IOS_BUILD_GUIDE.md`. La vérification des certificats n'a jamais été désactivée.
+- Les pods (98 Mo) ne sont pas dans Git : chaque Mac doit recompiler (≈ 1 h) ou recevoir `ort-build/pods` par un canal
+  interne puis lancer `verify_onnxruntime_ios.sh --strict`.
+- Sans ONNX Runtime, l'app refuse toute mesure par caméra (testé) ; une simulation reste étiquetée SIMULATION.
+- Mac Intel : simulateur non pris en charge (arm64 seulement).
 
-## 1. ONNX Runtime iOS (segmentation sur iPhone) — PASS sur simulateur, iPhone physique NOT TESTED
+## 3. Mémoire de MobileSAM — optimisée, à mesurer sur iPhone
 
-**Pourquoi il a fallu compiler.** Le pod officiel `onnxruntime-objc` télécharge
-`https://download.onnxruntime.ai/pod-archive-onnxruntime-objc-1.30.0.zip`. Le 15/12/2026, ce serveur présentait un
-certificat TLS pour `CN=*.azureedge.net` (mauvais nom) : le téléchargement est refusé, à juste titre. **La
-vérification des certificats n'a jamais été désactivée.**
+- Arène ONNX Runtime rendue après chaque image (iOS et Android) : sur simulateur, pic 782 → 451 Mo, empreinte au repos
+  704 → 108 Mo, **masques identiques au pixel près**. Stable sur 8 captures successives (dérive 0,1 Mo).
+- CoreML (Neural Engine) échoue sur l'encodeur avec ONNX Runtime 1.32.0 : à réessayer sur iPhone physique.
+- Reste : mémoire et durée réelles sur iPhone d'entrée de gamme (Instruments) et sur Android (Profiler).
 
-**Ce qui a été fait (15/12/2026).**
-- Compilation d'ONNX Runtime **1.32.0** depuis les sources officielles (tag v1.32.0, sources non modifiées) avec
-  `tools/ci_build/github/apple/build_and_assemble_apple_pods.py`. Réglages versionnés dans
-  `ios/scripts/ort/ort_ios_build_settings.json` : iPhone arm64 et simulateur arm64, CoreML, XNNPACK, iOS 16 minimum,
-  `--no_telemetry`, `CMAKE_POLICY_VERSION_MINIMUM=3.5` (exigé par cmake 4 pour une dépendance, psimd).
-- Une seule compilation à la fois. Résultat : `BUILD SUCCEEDED` pour les deux architectures, `exit=0`.
-- **Télémétrie : désactivée et vérifiée.** Le journal contient `-Donnxruntime_USE_TELEMETRY=OFF`. Les deux
-  `CMakeCache.txt` (iphoneos et iphonesimulator) contiennent `onnxruntime_USE_TELEMETRY:BOOL=OFF`. Les binaires
-  ne contiennent aucune adresse de télémétrie Microsoft (`events.data.microsoft.com`, `vortex`, `aria`, 1DS : 0).
-  Sans `--no_telemetry`, la compilation par défaut active la télémétrie 1DS.
-- Intégration : `ios/Podfile` pointe vers les pods compilés (`MUAC_ORT_PODS`, par défaut `../../ort-build/pods`,
-  chemin relatif). L'app compile pour le simulateur **et** pour l'iPhone (arm64, sans signature).
-- Corrections faites à cette occasion, sans toucher aux modèles, seuils ou design :
-  - `SamSegmenter.swift` : conflit de nom (`tensor`) ; recherche des `.onnx` dans le dossier `models/` de l'app
-    (ils n'étaient jamais trouvés) ; `autoreleasepool` autour de chaque segmentation (sans lui, +32 Mo par image) ;
-  - `ModelDiagnosticScreen.swift` : même correction pour la taille des fichiers ;
-  - simulateur x86_64 exclu (la tranche simulateur d'ONNX Runtime est arm64 : Mac Apple Silicon requis) ;
-  - cible de tests unitaires iOS `MuacScanTests` (sans charger MediaPipe deux fois).
+## 4. ArUco sans ARCore/ARKit — calcul prêt, capture non écrite
 
-**Preuves : mêmes 10 images de référence, mêmes points et boîte, mêmes seuils que les tests Android.**
+- Calcul porté et identique en Python, Kotlin et Swift sur 15 cas simulés (`ARUCO_STANDALONE_REPORT.md`).
+- **Pas encore utilisable dans l'app** : il manque la capture sans ARCore/ARKit (CameraX/Camera2, AVFoundation) et la
+  lecture des intrinsèques d'usine. C'est un nouvel écran (design à autoriser) qui ne peut être vérifié qu'avec un
+  téléphone. Sur iPhone, la distorsion d'usine est une table radiale : conversion à écrire et tester.
+- Seuils proposés, à confirmer par la série B de la campagne physique.
 
-| Plateforme | Exécution | IoU brut min vs PyTorch | IoU nettoyé min | Encodeur (médiane) | Décodeur | Mémoire |
-|---|---|---|---|---|---|---|
-| Python (Mac) | onnxruntime 1.32.0 CPU | 0,9989 | 0,9997 | 281 ms | 21 ms | ≈ 1 Go (pic du processus) |
-| Android, JVM du Mac | onnxruntime-java 1.32.0 | 0,9989 | 0,9997 | 218 ms | 17 ms | — |
-| Android, **émulateur** arm64 | onnxruntime-android 1.32.0, XNNPACK | 0,9989 | 0,9997 | 5562 ms | 430 ms | — |
-| iOS, **simulateur** iPhone 18 Pro | ONNX Runtime compilé, CPU | 0,9989 | 0,9997 | 439 ms | 33 ms | ≈ 720 Mo, stable |
+## 5. Licences et autorisations
 
-- Les quatre exécutions donnent le même IoU, image par image, à 4 décimales. Écart maximal de score entre
-  plateformes : 0,0005. Seuils des tests : IoU brut > 0,99 (T3.4), nettoyé > 0,95 (T3.5).
-- Tenseurs vérifiés : encodeur `image` [1,3,1024,1024] → `image_embeddings` [1,256,64,64] ; décodeur
-  `point_coords` [1,N,2], `point_labels` [1,N], `mask_input` [1,1,256,256], `has_mask_input` [1],
-  `orig_im_size` [2] → `masks` [1,4,H,W], `iou_predictions` [1,4].
-- Fichiers : `preuves/sam_parity_cross_platform.csv` (tableau complet) et les journaux
-  `sam_parity_python.csv`, `sam_parity_android_jvm.log`, `sam_parity_android_emulator.log`,
-  `sam_parity_ios_simulator.log`.
-- Les durées sur émulateur et simulateur **ne disent rien** de la vitesse sur téléphone (l'émulateur Android est
-  très lent et irrégulier ; le simulateur iOS utilise le processeur du Mac).
+- **RTMPose** : licence des poids non publiée. Rien de téléchargé tant que les auteurs (OpenMMLab) n'ont pas confirmé.
+- **EdgeSAM** : licence S-Lab 1.0, non commerciale : permission écrite des auteurs nécessaire. Sinon MobileSAM reste.
+- **AnthroVision** : jeu non reçu ; checklist (licence, accord d'utilisation, éthique, consentement, stockage chiffré)
+  non signée. Les outils refusent de préparer ou d'annoter sans elle.
 
-**Ce qui reste.**
-- **iPhone physique : NOT TESTED** (aucun iPhone disponible). À faire : installer l'app, écran **Outils → Modèles
-  d'IA**, exporter le CSV ; une mesure complète ; noter la latence et la mémoire.
-- **Mémoire** : environ 720 Mo pendant la segmentation sur le simulateur (même ordre de grandeur en Python : la
-  mémoire de travail de l'encodeur 1024×1024). C'est beaucoup pour un iPhone d'entrée de gamme : à mesurer sur
-  appareil (Instruments). Pistes si nécessaire : désactiver l'arène mémoire, ou fermer les sessions après la mesure.
-- **Pods non versionnés** (98 Mo) : chaque Mac de l'équipe doit recompiler (environ 1 h) avec
-  `ios/scripts/ort/ort_ios_build_settings.json`, ou récupérer le dossier `ort-build/pods` par un canal interne. Quand le
-  pod officiel sera de nouveau téléchargeable, on pourra y revenir ; il faudra alors revérifier la télémétrie.
-- Mac Intel : le simulateur n'est plus supporté (arm64 seulement).
+## 6. Données et validation scientifique
 
-## 2. Licences
+- Sans AnthroVision : pas de précision de pose ni de segmentation chez l'enfant, pas d'entraînement réel
+  (DeepLabV3 MobileNetV3 prêt, testé sur données synthétiques), pas de calibration α/β.
+- `Contrat_M5_provisoire.json` : tolérances et définition de la largeur toujours à `null`.
+- Validation pédiatrique (comparaison au ruban par du personnel formé, comité d'éthique) : entièrement à faire.
 
-- **RTMPose** : la licence des poids n'est pas publiée. M5 doit écrire aux auteurs d'OpenMMLab, ou trouver une
-  mention officielle. Tant que ce n'est pas fait : rien de téléchargé, statut CANDIDATE_LICENCE_PENDING.
-- **EdgeSAM** : S-Lab License 1.0, non commerciale. MUAC-Scan est gratuit, mais destiné à un déploiement par des
-  ONG ou l'État : il faut une **permission écrite** des auteurs. Sinon EdgeSAM est abandonné et MobileSAM reste.
+## 7. Langues et audio
 
-## 3. Données
+- Les 17 textes de l'écran Diagnostic sont traduits en arabe (16/12/2026) ; `app_name` et `muac_number` restent
+  volontairement non traduits. **Relecture par un arabophone recommandée.**
+- **125 enregistrements audio manquent** (25 messages × 5 langues), sur Android et sur iPhone. Aucune traduction en
+  hassaniya, pulaar, soninké ou wolof n'a été écrite par l'équipe technique. Les **30 lignes médicales** (résultats)
+  doivent être validées par un professionnel de santé, avec rétro-traduction. Guide : `AUDIO_RECORDING_GUIDE.md`.
 
-- AnthroVision n'est pas reçu. La checklist (licence, DUA, éthique, consentement) n'est pas signée.
-- `Contrat_M5_provisoire.json` : tous les champs sont à `null` (tolérances, définition de la largeur).
-- Sans ces deux éléments : pas de benchmark de précision, pas d'entraînement réel, pas de calibration α/β.
+## 8. Test Android instable sur émulateur — cause système, origine exacte inconnue
 
-## 4. Matériel
+Faits (journaux de la session du 15/12/2026) :
+- `UiTest.normalResultWithoutTapeCheck` a échoué une fois : « Activity never becomes requested state [DESTROYED]
+  (last lifecycle transition = PAUSED) », après 300 s, pendant un passage complet de 20 tests qui a duré 19 min 59 s.
+- Au même moment, un encodage MobileSAM a pris 128 s (contre 1,2 à 3 s habituellement sur cet émulateur).
+- À la fin du même passage, Gradle n'a pas pu lire le stockage de l'émulateur (« Transport endpoint is not
+  connected ») ni désinstaller l'app (« cmd: Can't find service: package ») : **le service système des paquets
+  d'Android n'était plus joignable**. L'émulateur lui-même était donc en panne, au-delà de l'app.
+- L'émulateur a 1 cœur et 2 Go de RAM (`hw.cpu.ncore=1`, `hw.ramSize=2048`) ; MobileSAM y occupe ≈ 620 Mo de PSS.
+- Relancés : `UiTest` seul 12/12 ; deux passages complets le 16/12/2026 : 20/20, aucun échec.
+- Pendant le passage complet du 16/12/2026, journal système complet gardé (`adb logcat -b all`,
+  extrait : `preuves/android_instrumented_logcat_extract.txt`) : **deux applications système de l'émulateur se sont
+  bloquées** (« ANR ») et ont été tuées par Android, juste avant et juste après le test MobileSAM :
+  `com.google.android.as` (aucune réponse à une tâche planifiée) et `com.google.android.tts` (service de synthèse
+  vocale bloqué 20 s). Ce sont des blocages « en arrière-plan », sans fenêtre affichée : nos tests ont passé.
 
-- Aucun téléphone physique dans cette session. Restent à faire : capture réelle, ARCore/ARKit, carte ArUco, hors
-  ligne, audio, énergie et latence réelle. Matrice dans `ANDROID_IOS_TEST_MATRIX.md` §4.
-- Il faut fabriquer les objets du protocole physique.
+Ce qu'on peut conclure : le test n'a pas échoué sur une vérification de l'app (aucune assertion fausse), mais parce
+que l'activité de test n'a pas pu être détruite pendant que le système Android de l'émulateur se dégradait.
+Ce qu'on **ne peut pas** prouver : pourquoi le système s'est dégradé lors de l'échec (le journal système complet de
+ce passage-là n'a pas été conservé). Les blocages d'applications système observés le 16/12 montrent que cet émulateur
+(1 cœur, 2 Go) est à la limite pendant MobileSAM ; si un tel blocage touche une application au premier plan, Android
+affiche une fenêtre « ne répond pas » par-dessus l'activité de test, qui passe alors en PAUSED — c'est exactement l'état
+de l'échec. C'est une explication **plausible, pas démontrée** : la cause exacte reste inconnue. Le test n'a été ni supprimé ni ralenti. À faire : relancer la suite complète sur un émulateur 4 cœurs /
+4 Go et sur un vrai téléphone, en gardant `adb logcat -b all` ; si l'échec revient sur téléphone, c'est un vrai défaut.
 
-## 5. ArUco sans ARCore/ARKit — NOT DONE (analyse)
+## 9. Divers
 
-Aujourd'hui, le mode carte utilise ARCore/ARKit pour deux choses :
-- les images de la caméra et leurs intrinsèques ;
-- l'angle θ de chaque vue autour du bras, nécessaire à l'ellipse multivue.
-
-Pour s'en passer, il faudrait :
-1. la caméra par CameraX / AVFoundation, avec les intrinsèques (`LENS_INTRINSIC_CALIBRATION`, et sur iOS
-   `cameraIntrinsicMatrixDeliveryEnabled`) ;
-2. la pose de la carte par `solvePnP` sur les 4 coins du marqueur à chaque image, d'où θ ;
-3. de nouveaux tests de parité, puis la série B du protocole physique.
-
-C'est un nouveau chemin de capture, qui ne peut pas être validé sans téléphone et sans caméra : il n'a pas été
-écrit, pour ne pas livrer du code jamais vérifié. Ce serait utile pour les téléphones sans ARCore.
-
-## 6. Traductions
-
-19 textes n'ont pas de traduction arabe (`app_name`, `diag_*`, …). Ils l'étaient déjà avant cette session ; ils
-s'affichent en français. Il faut une relecture par un arabophone de l'équipe.
-
-## 7. Divers
-
-- Les pods MediaPipe CocoaPods sont marqués « deprecated » au profit de Swift Package Manager. Ils fonctionnent
-  aujourd'hui ; il faudra prévoir la migration.
-- Après chaque `xcodegen generate`, il faut relancer `pod install` (avec `LANG=en_US.UTF-8`). Sinon MediaPipe
-  disparaît du projet : l'écran de diagnostic l'affiche alors comme absent.
-
-## 4. Point d'attention tests Android sur émulateur
-
-Lors du passage complet des tests instrumentés (20 tests), `UiTest.normalResultWithoutTapeCheck` a échoué une fois :
-l'activité ne s'est pas fermée en 300 s, pendant que l'émulateur était saturé (un encodage MobileSAM a pris 128 s au
-même moment). Relancé seul, `UiTest` passe 12/12. Probablement une lenteur de l'émulateur, pas un défaut de
-l'app ; à surveiller sur téléphone réel.
+- Les pods MediaPipe CocoaPods sont « deprecated » au profit de Swift Package Manager : migration à prévoir.
+- Toujours préparer le projet iOS avec `ios/scripts/setup_ios.sh` (xcodegen puis pod install, signature conservée).
+- L'APK de recherche est signé avec la clé de débogage : une clé de publication sera nécessaire pour Google Play.
+- 4 avertissements lint Android anciens (aucun dans le nouveau code) : `ApplySharedPref`, `UnusedResources`
+  (`research_write_failed`), `UsableSpace`, `UseKtx`.
