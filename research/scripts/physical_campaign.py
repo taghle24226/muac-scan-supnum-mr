@@ -1,6 +1,7 @@
 """Metrology campaign on objects of known perimeter (BEFORE any use on children).
 
     python3 research/scripts/physical_campaign.py plan --out docs/pre_anthrovision/PHYSICAL_TEST_CAMPAIGN.csv
+    python3 research/scripts/physical_campaign.py pilot --out docs/pre_anthrovision/PHYSICAL_TEST_PILOT.csv
     python3 research/scripts/physical_campaign.py analyze PHYSICAL_TEST_CAMPAIGN_rempli.csv --out resultats.csv
 
 `plan` writes one row per capture to perform (empty result columns, to fill on site).
@@ -8,10 +9,15 @@
 number of captures, rejection rate, bias, MAE, RMSE, p95 of |error|, repeatability (pooled SD of the repetitions and
 repeatability coefficient 2.77 x SD), Bland-Altman limits (bias +/- 1.96 SD).
 
-Two test types, never mixed in one statistic:
-- `geometrie_isolee`: perimeter recomputed offline from the research export with HAND-DRAWN silhouettes
-  (research/scripts/segmentation_benchmark.py): tests scale, angles and ellipse fit without segmentation errors;
-- `pipeline_complet`: the number shown by the app (segmentation + geometry + fit).
+Four analyses, never mixed in one statistic:
+- `pipeline_complet` (rows of that type): the number shown by the app (segmentation + scale + geometry + fit);
+- `geometrie_isolee` (rows of that type): perimeter recomputed offline from the research export with HAND-DRAWN
+  silhouettes (research/scripts/segmentation_benchmark.py): angles and ellipse fit without segmentation errors.
+  It reuses the research export of the pipeline_complet capture with the same id: no second capture is needed;
+- `echelle_metrique` (columns diametre_reel_mm / largeur_estimee_mm of circular objects): median width of the keyframes
+  in mm against the real diameter: tests the depth or card scale alone;
+- `segmentation` (column iou_masque_median): MobileSAM masks against the hand-drawn ones of the same export.
+`pilot` writes a 40-capture subset (one phone) to find practical problems before the 720 captures.
 """
 from __future__ import annotations
 
@@ -39,7 +45,8 @@ PHONES = {  # code: (description, default scale mode of the app)
 }
 REPS = 5
 RESULT_COLUMNS = ["date", "operateur", "os_version", "app_version", "perimetre_ruban_mm", "perimetre_estime_mm",
-                  "statut", "motif_refus", "incertitude_mm", "nb_vues", "duree_capture_s", "remarques"]
+                  "statut", "motif_refus", "incertitude_mm", "nb_vues", "duree_capture_s",
+                  "diametre_reel_mm", "largeur_estimee_mm", "iou_masque_median", "remarques"]
 
 
 def plan_rows():
@@ -70,17 +77,44 @@ def plan_rows():
     return rows
 
 
-def cmd_plan(a):
-    rows = plan_rows()
-    a.out.parent.mkdir(parents=True, exist_ok=True)
-    with a.out.open("w", newline="", encoding="utf-8") as f:
+def pilot_rows():
+    """40 captures on ONE phone: reference conditions, one distance change, card mode; 5 repetitions each.
+    Goal: find practical problems (time per capture, research export, refusals, mask drawing) before the campaign."""
+    keep = {("S1_reference", "C125"), ("S1_reference", "E125"), ("S2_distance", "C125"), ("S5_carte", "C125")}
+    rows = []
+    for r in plan_rows():
+        if r["telephone"] != "AND_SAMSUNG_A" or (r["serie"], r["objet"]) not in keep:
+            continue
+        if r["serie"] == "S2_distance" and r["distance_cm"] != 50:
+            continue
+        rows.append({**r, "id": "PILOT-" + r["id"], "serie": "P_" + r["serie"]})
+    return rows
+
+
+def _write(rows, out):
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
+
+
+def cmd_pilot(a):
+    rows = pilot_rows()
+    _write(rows, a.out)
+    physical = sum(r["type_test"] == "pipeline_complet" for r in rows)
+    print(f"pilote : {len(rows)} lignes, dont {physical} captures physiques (les lignes geometrie_isolee réutilisent leur export)")
+    return 0
+
+
+def cmd_plan(a):
+    rows = plan_rows()
+    _write(rows, a.out)
     by = defaultdict(int)
     for r in rows:
         by[r["serie"]] += 1
-    print(f"{len(rows)} captures planifiées : " + ", ".join(f"{k} {v}" for k, v in sorted(by.items())))
+    physical = sum(r["type_test"] == "pipeline_complet" for r in rows)
+    print(f"{len(rows)} lignes ({physical} captures physiques) : " + ", ".join(f"{k} {v}" for k, v in sorted(by.items())))
     return 0
 
 
@@ -126,6 +160,27 @@ def summarize(rows, keys):
     return out
 
 
+def summarize_scale_and_segmentation(rows):
+    """echelle_metrique: width error (mm) on circular objects; segmentation: IoU of the MobileSAM masks."""
+    out = []
+    groups = defaultdict(list)
+    for r in rows:
+        if r.get("type_test") == "pipeline_complet":
+            groups[(r["telephone"], r["mode_echelle"])].append(r)
+    for (phone, mode), rs in sorted(groups.items()):
+        w = [(_num(r.get("largeur_estimee_mm", "")), _num(r.get("diametre_reel_mm", ""))) for r in rs]
+        errs = [e - t for e, t in w if e is not None and t is not None]
+        ious = [x for x in (_num(r.get("iou_masque_median", "")) for r in rs) if x is not None]
+        if errs:
+            out.append(dict(analyse="echelle_metrique", telephone=phone, mode_echelle=mode, n=len(errs),
+                            biais_mm=round(statistics.fmean(errs), 2), mae_mm=round(statistics.fmean(abs(e) for e in errs), 2),
+                            rmse_mm=round(math.sqrt(statistics.fmean(e * e for e in errs)), 2)))
+        if ious:
+            out.append(dict(analyse="segmentation", telephone=phone, mode_echelle=mode, n=len(ious),
+                            iou_median=round(statistics.median(ious), 4), iou_min=round(min(ious), 4)))
+    return out
+
+
 def cmd_analyze(a):
     with a.csv.open(encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
@@ -134,6 +189,15 @@ def cmd_analyze(a):
     overall = summarize(rows, ["type_test", "telephone"])
     for r in overall:
         print(r)
+    extra = summarize_scale_and_segmentation(rows)
+    for r in extra:
+        print(r)
+    if a.out and extra:
+        with a.out.with_name(a.out.stem + "_echelle_segmentation.csv").open("w", newline="", encoding="utf-8") as f:
+            fields = ["analyse", "telephone", "mode_echelle", "n", "biais_mm", "mae_mm", "rmse_mm", "iou_median", "iou_min"]
+            w = csv.DictWriter(f, fieldnames=fields)
+            w.writeheader()
+            w.writerows(extra)
     if a.out:
         fields = keys + ["n_captures", "n_acceptees", "taux_rejet_pct", "biais_mm", "mae_mm", "rmse_mm", "p95_abs_mm",
                          "sd_repetabilite_mm", "coef_repetabilite_mm", "bland_altman_bas_mm", "bland_altman_haut_mm"]
@@ -152,6 +216,9 @@ def main() -> int:
     p = sub.add_parser("plan")
     p.add_argument("--out", type=Path, required=True)
     p.set_defaults(f=cmd_plan)
+    p = sub.add_parser("pilot")
+    p.add_argument("--out", required=True, type=Path)
+    p.set_defaults(f=cmd_pilot)
     p = sub.add_parser("analyze")
     p.add_argument("csv", type=Path)
     p.add_argument("--out", type=Path)

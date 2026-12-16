@@ -64,3 +64,24 @@ def test_plan_and_analyze_command_line(tmp_path):
     res = list(csv.DictReader(out.open(encoding="utf-8")))
     assert res and res[0]["serie"] == "TOUS"
     assert all(r["type_test"] in {"pipeline_complet", "geometrie_isolee"} for r in res)
+
+
+def test_pilot_is_small_and_one_phone():
+    from physical_campaign import pilot_rows
+    rows = pilot_rows()
+    assert len(rows) == 40
+    assert {r["telephone"] for r in rows} == {"AND_SAMSUNG_A"}
+    assert sum(r["type_test"] == "pipeline_complet" for r in rows) == 20
+    assert {r["mode_echelle"] for r in rows} == {"auto", "carte_aruco"}
+    assert all(r["id"].startswith("PILOT-") for r in rows)
+
+
+def test_scale_and_segmentation_are_separate_analyses():
+    from physical_campaign import summarize_scale_and_segmentation
+    rows = [dict(type_test="pipeline_complet", telephone="X", mode_echelle="auto", diametre_reel_mm="40",
+                 largeur_estimee_mm=str(40 + e), iou_masque_median=str(i)) for e, i in ((1, 0.95), (-1, 0.97), (2, 0.96))]
+    rows.append(dict(type_test="geometrie_isolee", telephone="X", mode_echelle="auto", diametre_reel_mm="40",
+                     largeur_estimee_mm="99", iou_masque_median="0.1"))  # ignored: not a pipeline capture
+    out = {r["analyse"]: r for r in summarize_scale_and_segmentation(rows)}
+    assert out["echelle_metrique"]["n"] == 3 and out["echelle_metrique"]["biais_mm"] == round(2 / 3, 2)
+    assert out["segmentation"]["iou_min"] == 0.95
