@@ -127,8 +127,9 @@ fun MeasurementFlow(
             researchEnabled = c.research.enabled,
             onCancel = onExit,
             onNext = { info ->
-                // Simulated records are labelled so they can never be mistaken for real children.
-                child = if (simulate != null) info.copy(householdCode = info.householdCode ?: "SIMULATION") else info
+                // Simulated records are ALWAYS labelled so they can never be mistaken for real children, even when the
+                // household field was filled in (it used to keep the typed code and lose the label).
+                child = if (simulate != null) info.copy(householdCode = simulationLabel(info.householdCode)) else info
                 step = Step.Instructions
             },
         )
@@ -210,4 +211,10 @@ fun MeasurementFlow(
             onExit = { frames = emptyList(); onExit() },
         )
     }
+}
+
+/** Household code of a simulated record: always starts with "SIMULATION"; a typed code is kept after it. */
+internal fun simulationLabel(typed: String?): String {
+    val t = typed?.trim().orEmpty()
+    return if (t.isEmpty() || t == "SIMULATION" || t.startsWith("SIMULATION ")) t.ifEmpty { "SIMULATION" } else "SIMULATION $t"
 }

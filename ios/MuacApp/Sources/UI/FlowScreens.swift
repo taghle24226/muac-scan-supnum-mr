@@ -32,8 +32,9 @@ struct MeasurementFlow: View {
         switch stage {
         case .form:
             ChildForm(child: $child, researchEnabled: model.research.enabled, onNext: {
-                // Simulated records are labelled so they can never be mistaken for real children.
-                if simulate != nil && child.household == nil { child.household = "SIMULATION" }
+                // Simulated records are ALWAYS labelled so they can never be mistaken for real children, even when the
+                // household field was filled in (it used to keep the typed code and lose the label).
+                if simulate != nil { child.household = simulationLabel(child.household) }
                 stage = .instructions
             }, onBack: { exit() })
         case .instructions:
@@ -442,4 +443,11 @@ struct PinField: View {
             .keyboardType(.numberPad).textContentType(.oneTimeCode).font(Fonts.title).padding(14)
             .background(RoundedRectangle(cornerRadius: 14).stroke(Brand.line, lineWidth: 2))
     }
+}
+
+/// Household code of a simulated record: always starts with "SIMULATION"; a typed code is kept after it (as Android).
+func simulationLabel(_ typed: String?) -> String {
+    let t = (typed ?? "").trimmingCharacters(in: .whitespaces)
+    if t.isEmpty { return "SIMULATION" }
+    return t == "SIMULATION" || t.hasPrefix("SIMULATION ") ? t : "SIMULATION \(t)"
 }
