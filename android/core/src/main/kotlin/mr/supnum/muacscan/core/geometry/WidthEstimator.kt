@@ -49,6 +49,25 @@ class WidthEstimator(private val config: MeasurementConfig.Geometry) {
         return plus + minus
     }
 
+    /**
+     * The two silhouette points of the mask on the line through [c] along [normal] (c − n·s₋, c + n·s₊), with the same
+     * edge search as [measure]; null if c is outside the mask or an edge is not found. Used by the experimental
+     * standalone ArUco mode (tangent points of the arm at M).
+     */
+    fun edgesAlongNormal(mask: FloatMask, c: Point2, normal: Point2): Pair<Point2, Point2>? {
+        val n = normal.normalized()
+        val thr = config.edgeThreshold
+        val maxDist = hypot(mask.width.toDouble(), mask.height.toDouble())
+        if (mask.sample(c.x, c.y) < thr) return null
+        val plus = findEdge(mask, c, n, maxDist, thr) ?: return null
+        val minus = findEdge(mask, c, n * -1.0, maxDist, thr) ?: return null
+        val a = c - n * minus
+        val b = c + n * plus
+        fun inside(p: Point2) = p.x in 2.0..(mask.width - 2.0) && p.y in 2.0..(mask.height - 2.0)
+        if (!inside(a) || !inside(b)) return null
+        return a to b
+    }
+
     private fun findEdge(mask: FloatMask, c: Point2, dir: Point2, maxDist: Double, thr: Double): Double? {
         val step = config.marchStepPx
         var sIn = 0.0

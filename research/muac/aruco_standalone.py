@@ -1,4 +1,7 @@
-"""Standalone ArUco measurement (no ARCore / ARKit): reference implementation, NOT yet in the apps.
+"""Standalone ArUco measurement (no ARCore / ARKit): Python reference of the experimental mode.
+
+Ports: android/core/.../card/StandaloneAruco.kt and ios/MuacCore/Sources/MuacCore/StandaloneAruco.swift, checked against
+this module on the same synthetic data (research/scripts/make_aruco_standalone_fixture.py).
 
 Report: docs/pre_anthrovision/ARUCO_STANDALONE_REPORT.md. Tests: research/tests/test_aruco_standalone.py.
 
@@ -416,7 +419,9 @@ def measure(views: list[View], K: Intrinsics, cfg: StandaloneConfig = DEFAULT) -
         prm, rms = fit_ellipse_to_tangents(lines, cfg)
     except (ValueError, np.linalg.LinAlgError) as e:
         return reject("FIT_FAILED", str(e), coverage_deg=cov, views_used=len(kept), rejected_views=rejected)
-    a, b = float(prm[2]), float(prm[3])
+    a, b = abs(float(prm[2])), abs(float(prm[3]))  # the support function only sees a^2 and b^2
+    if b > a:
+        a, b = b, a
     if not (cfg.min_semi_axis_mm <= b <= a <= cfg.max_semi_axis_mm):
         return reject("IMPLAUSIBLE_SECTION", f"demi-axes {a:.1f} / {b:.1f} mm", coverage_deg=cov, views_used=len(kept),
                       rejected_views=rejected)

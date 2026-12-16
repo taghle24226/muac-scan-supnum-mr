@@ -120,3 +120,22 @@ def test_card_moved_during_the_sweep_is_refused():
 def test_card_far_from_the_arm_is_refused():
     r = measure(synthetic_views(Scene(arm_x_mm=300.0, distance_mm=600.0)), PHONE)
     assert r.reason == "CARD_TOO_FAR"
+
+
+def test_shared_parity_fixture_is_current():
+    """The JSON read by the Kotlin and Swift parity tests still matches this reference (regenerate with
+    research/scripts/make_aruco_standalone_fixture.py after any change)."""
+    import json
+    data = json.loads((Path(__file__).resolve().parents[2] / "android/core/src/test/resources/aruco_standalone_cases.json").read_text())
+    from muac.aruco_standalone import Intrinsics, View
+    assert data["config"]["min_views"] == DEFAULT.min_views and data["config"]["max_marker_tilt_deg"] == DEFAULT.max_marker_tilt_deg
+    for c in data["cases"]:
+        k = c["intrinsics"]
+        K = Intrinsics(k["fx"], k["fy"], k["cx"], k["cy"], tuple(k["distortion"]) if k["distortion"] else None, k["source"])
+        views = [View(np.array(v["corners"]), np.array(v["edge_left"]), np.array(v["edge_right"]), np.array(v["shoulder"]),
+                      np.array(v["elbow"])) for v in c["views"]]
+        r = measure(views, K)
+        exp = c["expected"]
+        assert (r.status, r.reason) == (exp["status"], exp["reason"]), c["id"]
+        if r.status == "success":
+            assert abs(r.perimeter_mm - exp["perimeter_mm"]) < 1e-9, c["id"]
