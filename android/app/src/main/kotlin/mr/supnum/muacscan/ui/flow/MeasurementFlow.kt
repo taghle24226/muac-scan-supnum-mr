@@ -106,6 +106,12 @@ fun MeasurementFlow(
         return { c.research.save(id, capture, captureMode, metadata) }
     }
 
+    // The phone's Back button does what the on-screen Back does (Instructions and Capture → child form), and it never
+    // throws away a capture being measured or a computed measurement not saved yet (oedema answer required). Before,
+    // it left the whole flow: child form and measurement were lost silently (FlowBackTest).
+    BackHandler(enabled = step == Step.Instructions || step == Step.Capture || step == Step.Computing || step == Step.Oedema) {
+        if (step == Step.Instructions || step == Step.Capture) step = Step.Form
+    }
     when (val current = step) {
         is Step.Saving -> {
             var attempt by remember(current) { mutableStateOf(0) }
@@ -206,6 +212,7 @@ fun MeasurementFlow(
         Step.Result -> ResultScreen(
             record = record!!,
             classification = classification!!,
+            simulated = simulate != null,
             onSaveTape = { tape ->
                 val updated = record!!.copy(tapeMuacMm = tape)
                 val writeArchive = if (archived && researchOn()) archiveWrite(researchMeta(tape, updated.oedema)) else null

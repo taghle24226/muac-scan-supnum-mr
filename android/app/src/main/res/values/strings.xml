@@ -353,5 +353,6 @@
     <string name="rejected_card_far">La carte était trop loin du bras. Posez-la contre le bras.</string>
     <string name="rejected_coverage">Le téléphone n’a pas assez tourné autour du bras.</string>
     <string name="rejected_section">La forme reconstruite du bras n’est pas plausible.</string>
+    <string name="result_simulated">SIMULATION : bras synthétique, ce n\'est pas une mesure réelle.</string>
     <string name="result_standalone_note">Mesure en mode ArUco autonome (expérimental) : vérifiez au ruban MUAC.</string>
 </resources>

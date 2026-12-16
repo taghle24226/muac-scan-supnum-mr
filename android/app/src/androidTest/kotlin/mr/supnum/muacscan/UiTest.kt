@@ -86,6 +86,16 @@ class UiTest {
         compose.onNodeWithText("Malnutrition aiguë sévère (MAS)").assertIsDisplayed()
         compose.onNodeWithText("Référer immédiatement au centre de santé").assertIsDisplayed()
         compose.onNodeWithText("📏 Vérifier au ruban").assertIsDisplayed()
+        assertEquals("a real measurement must not say SIMULATION", 0,
+            compose.onAllNodesWithTextCount(context.getString(R.string.result_simulated)))
+    }
+
+    /** A simulated result says so on the result itself (not only in the history). */
+    @Test
+    fun simulatedResultIsLabelled() {
+        val (r, cls) = record(110.0, Oedema.NO)
+        compose.setContent { MuacScanTheme { ResultScreen(r, cls, {}, {}, simulated = true) } }
+        compose.onNodeWithText("SIMULATION : bras synthétique, ce n'est pas une mesure réelle.").assertIsDisplayed()
     }
 
     @Test

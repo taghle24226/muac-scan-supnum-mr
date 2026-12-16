@@ -73,7 +73,7 @@ struct MeasurementFlow: View {
             }
         case .result:
             if let outcome {
-                ResultFlow(outcome: outcome, child: child, config: config, research: archived ? research : nil, onExit: exit)
+                ResultFlow(outcome: outcome, child: child, config: config, research: archived ? research : nil, simulated: simulate != nil, onExit: exit)
             }
         }
     }
@@ -114,9 +114,13 @@ struct ChildForm: View {
     @State private var ageText = ""
     @State private var consent = false
     @State private var household = ""
+    /// The sex must be chosen by the agent (as on Android): nothing is pre-selected, so a forgotten choice cannot
+    /// silently record "girl".
+    @State private var sexChosen = false
 
     private var age: Int? { Int(ageText) }
-    private var valid: Bool { (age ?? 0) > 0 && consent }
+    /// Same rule as Android ChildFormScreen: an age of 0 to 120 months, a chosen sex and the parent's consent.
+    private var valid: Bool { (age.map { (0...120).contains($0) } ?? false) && sexChosen && consent }
 
     var body: some View {
         Screen(title: s.t("form_title"), onBack: onBack, backLabel: s.t("back"), symbol: "person.text.rectangle") {
@@ -124,17 +128,21 @@ struct ChildForm: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(s.t("form_age")).font(Fonts.titleMedium)
                     TextField("24", text: $ageText).keyboardType(.numberPad).font(Fonts.title).padding(14)
+                        .onChange(of: ageText) { v in   // digits only, 3 at most (as Android)
+                            let d = String(v.filter(\.isNumber).prefix(3)); if d != v { ageText = d }
+                        }
                         .background(RoundedRectangle(cornerRadius: 14).stroke(Brand.line, lineWidth: 2))
                     if let a = age, !Classifier.isAgeInValidRange(ageMonths: a, config: .default) {
                         Text(s.t("form_age_warning")).font(Fonts.bodyMedium).foregroundColor(Brand.error)
                     }
                     Text(s.t("form_sex")).font(Fonts.titleMedium)
                     HStack {
-                        ChoiceChip(title: s.t("form_girl"), selected: child.sex == .f) { child.sex = .f }
-                        ChoiceChip(title: s.t("form_boy"), selected: child.sex == .m) { child.sex = .m }
+                        ChoiceChip(title: s.t("form_girl"), selected: sexChosen && child.sex == .f) { child.sex = .f; sexChosen = true }
+                        ChoiceChip(title: s.t("form_boy"), selected: sexChosen && child.sex == .m) { child.sex = .m; sexChosen = true }
                     }
                     Text(s.t("form_household")).font(Fonts.titleMedium)
                     TextField("", text: $household).font(Fonts.body).padding(14)
+                        .onChange(of: household) { v in if v.count > 40 { household = String(v.prefix(40)) } }   // as Android
                         .background(RoundedRectangle(cornerRadius: 14).stroke(Brand.line, lineWidth: 2))
                 }
             }
@@ -200,6 +208,7 @@ struct ResultFlow: View {
     let config: MeasurementConfig
     /// Archived research session of this capture (nil outside research): re-written with the oedema and tape.
     var research: ResearchSession? = nil
+    var simulated = false
     let onExit: () -> Void
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var s: SettingsStore
@@ -227,7 +236,7 @@ struct ResultFlow: View {
                 }
             } else if let oedema, recordId != nil {
                 ResultScreen(r: r, c: classify(r, oedema), config: config, tapeText: $tapeText, tapeSaved: tapeSaved,
-                             onSaveTape: saveTape, onExit: onExit)
+                             onSaveTape: saveTape, onExit: onExit, simulated: simulated)
             } else {
                 Screen(title: s.t("result_title"), symbol: "heart.text.square") {
                     Card {
@@ -330,6 +339,8 @@ struct ResultScreen: View {
     let tapeSaved: Bool
     let onSaveTape: () -> Void
     let onExit: () -> Void
+    /// Synthetic arm (team tools): said on the result itself, so a screenshot can never pass for a real measurement.
+    var simulated = false
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var s: SettingsStore
 
@@ -339,6 +350,12 @@ struct ResultScreen: View {
         Screen(title: s.t("result_title"), symbol: "heart.text.square") {
             Card {
                 VStack(alignment: .leading, spacing: 12) {
+                    if simulated {
+                        Text(s.t("result_simulated")).font(Fonts.label).foregroundColor(Brand.ink)
+                            .padding(.horizontal, 12).padding(.vertical, 6)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(Brand.line))
+                            .accessibilityIdentifier("result_simulated")
+                    }
                     // Tenths kept, as on Android (a value just under a threshold must not be rounded onto it).
                     Text(s.t("muac_mm_value", r.correctedMuacMm)).font(.system(size: 56, weight: .black))
                         .lineLimit(1).minimumScaleFactor(0.6).foregroundColor(c.color == .yellow ? Brand.ink : color)

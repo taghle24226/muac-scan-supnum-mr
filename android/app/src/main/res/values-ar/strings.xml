@@ -342,5 +342,6 @@
     <string name="rejected_card_far">كانت البطاقة بعيدة جدًا عن الذراع. ضعها ملاصقة للذراع.</string>
     <string name="rejected_coverage">لم يدر الهاتف حول الذراع بما يكفي.</string>
     <string name="rejected_section">الشكل المُعاد بناؤه للذراع غير معقول.</string>
+    <string name="result_simulated">محاكاة: ذراع اصطناعية، هذا ليس قياسًا حقيقيًا.</string>
     <string name="result_standalone_note">قياس بوضع ArUco المستقل (تجريبي): تحقّق بشريط MUAC.</string>
 </resources>

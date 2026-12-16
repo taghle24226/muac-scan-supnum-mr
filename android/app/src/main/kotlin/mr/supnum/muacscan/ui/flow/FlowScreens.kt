@@ -188,7 +188,11 @@ private fun classTexts(c: Classification): Pair<Int, Int> = when {
 
 /** E7 — result (§2.3): big MUAC, WHO colour, class, advice, tape gauge, audio, tape check and entry (T5.3). */
 @Composable
-fun ResultScreen(record: MeasurementRecord, classification: Classification, onSaveTape: (Double?) -> Unit, onFinish: () -> Unit) {
+fun ResultScreen(
+    record: MeasurementRecord, classification: Classification, onSaveTape: (Double?) -> Unit, onFinish: () -> Unit,
+    /** Synthetic arm (team tools): said on the result itself, so a screenshot can never pass for a real measurement. */
+    simulated: Boolean = false,
+) {
     val context = LocalContext.current
     val (titleRes, adviceRes) = classTexts(classification)
     val bg = colorOf(classification.color)
@@ -211,6 +215,13 @@ fun ResultScreen(record: MeasurementRecord, classification: Classification, onSa
         ) {
             StepDots(5, FLOW_STEPS, onDark = classification.color != ResultColor.YELLOW)
             Text(stringResource(R.string.result_title), style = MaterialTheme.typography.titleMedium, color = fg.copy(alpha = 0.85f))
+            if (simulated) {
+                Text(
+                    stringResource(R.string.result_simulated), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                    color = Brand.Ink, textAlign = TextAlign.Center,
+                    modifier = Modifier.clip(MaterialTheme.shapes.medium).background(Color.White).padding(horizontal = 14.dp, vertical = 6.dp),
+                )
+            }
             Text(stringResource(R.string.muac_mm_value, record.correctedMuacMm), fontSize = 76.sp, fontWeight = FontWeight.Black, color = fg)
             Text(stringResource(titleRes), style = MaterialTheme.typography.headlineSmall, color = fg, textAlign = TextAlign.Center)
             Text(stringResource(adviceRes), style = MaterialTheme.typography.bodyLarge, color = fg, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)

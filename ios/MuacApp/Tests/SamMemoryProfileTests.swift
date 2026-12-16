@@ -184,12 +184,17 @@ final class SamMemoryProfileTests: XCTestCase {
         }
         var ends: [Double] = []
         var reference: [[Bool]]? = nil
-        let shared = try SamSegmenter(config: config, runtime: .default)
-        for n in 1...5 {
-            let masks = try autoreleasepool { try capture(shared) }
-            if let r = reference { XCTAssertEqual(masks, r, "capture \(n) masks differ") } else { reference = masks }
-            ends.append(footprintMb())
-            log(String(format: "repeated same-session capture %d: footprint %.0f MB, peak %.0f MB", n, footprintMb(), peakMb()))
+        // The shared segmenter is released before the new-session captures, as the app releases it when the capture
+        // screen closes. Keeping it alive counted two live sessions (~45 MB of weights) as "drift" whenever the
+        // allocator had returned the previous test's memory (failure of 16/12/2026: 147 MB -> 203 MB, test order).
+        do {
+            let shared = try SamSegmenter(config: config, runtime: .default)
+            for n in 1...5 {
+                let masks = try autoreleasepool { try capture(shared) }
+                if let r = reference { XCTAssertEqual(masks, r, "capture \(n) masks differ") } else { reference = masks }
+                ends.append(footprintMb())
+                log(String(format: "repeated same-session capture %d: footprint %.0f MB, peak %.0f MB", n, footprintMb(), peakMb()))
+            }
         }
         for n in 1...3 {
             let masks = try autoreleasepool { () -> [[Bool]] in
@@ -200,8 +205,10 @@ final class SamMemoryProfileTests: XCTestCase {
             ends.append(footprintMb())
             log(String(format: "repeated new-session capture %d: footprint %.0f MB, peak %.0f MB", n, footprintMb(), peakMb()))
         }
-        let drift = ends.last! - ends[1]
-        log(String(format: "repeated captures: drift from capture 2 to the last %.1f MB", drift))
+        // Drift inside each series (same session: capture 2 -> 5; new sessions: 1 -> 3), so the release of the shared
+        // session between the two series can neither hide nor fake a growth.
+        let drift = max(ends[4] - ends[1], ends[7] - ends[5])
+        log(String(format: "repeated captures: drift same-session %.1f MB, new-session %.1f MB", ends[4] - ends[1], ends[7] - ends[5]))
         XCTAssertLessThan(drift, 40, "footprint keeps growing over captures")
     }
 

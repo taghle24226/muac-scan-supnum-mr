@@ -172,6 +172,8 @@ fun OnboardingScreen(onDone: () -> Unit) {
         Triple(R.drawable.pict_ok, R.string.intro3_title, R.string.intro3_text),
     )
     val back = stringResource(R.string.back)
+    // The phone's Back goes to the previous page, like the on-screen Back (it used to close the app mid-onboarding).
+    androidx.activity.compose.BackHandler(enabled = page > 0) { page -= 1 }
     when (page) {
         0 -> ScreenScaffold(
             title = stringResource(R.string.onboarding_welcome),
