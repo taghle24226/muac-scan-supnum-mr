@@ -1,5 +1,11 @@
 package mr.supnum.muacscan.ui.home
 
+import androidx.compose.ui.platform.testTag
+import mr.supnum.muacscan.core.model.MeasurementMode
+import mr.supnum.muacscan.ui.common.detectModes
+import mr.supnum.muacscan.ui.common.modeNameText
+import mr.supnum.muacscan.ui.common.modeReasonText
+
 import android.app.Activity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
@@ -252,6 +258,7 @@ fun HomeScreen(onMeasure: () -> Unit, onHistory: () -> Unit, onSettings: () -> U
     val c = container()
     val state by c.settings.state.collectAsState()
     val modeText = when {
+        state.mode == ModePreference.STANDALONE -> R.string.home_mode_standalone
         state.mode == ModePreference.CARD || state.depthSupported == false -> R.string.home_mode_card
         state.depthSupported == true -> R.string.home_mode_arcore
         else -> R.string.home_mode_unknown
@@ -355,9 +362,28 @@ fun SettingsScreen(onResearch: () -> Unit, onAbout: () -> Unit, onTools: () -> U
     ) {
         LanguageChoice()
         SectionCard(title = stringResource(R.string.settings_mode), pict = R.drawable.pict_card) {
+            val context = LocalContext.current
+            val modes = remember(state.depthSupported) { detectModes(context.applicationContext, state.depthSupported) }
+            val standaloneOk = modes.first { it.mode == MeasurementMode.STANDALONE_ARUCO }.available
             ChoiceRow {
                 Choice(stringResource(R.string.settings_mode_auto), state.mode == ModePreference.AUTO) { settings.setMode(ModePreference.AUTO) }
                 Choice(stringResource(R.string.settings_mode_card), state.mode == ModePreference.CARD) { settings.setMode(ModePreference.CARD) }
+            }
+            // The experimental mode is offered only when this phone really can use it.
+            if (standaloneOk || state.mode == ModePreference.STANDALONE) {
+                ChoiceRow {
+                    Choice(stringResource(R.string.settings_mode_standalone), state.mode == ModePreference.STANDALONE) { settings.setMode(ModePreference.STANDALONE) }
+                }
+                Notice(stringResource(R.string.mode_standalone_warning), MaterialTheme.colorScheme.error)
+            }
+            Text(stringResource(R.string.settings_modes_title), style = MaterialTheme.typography.titleSmall)
+            modes.forEach { o ->
+                Text(
+                    stringResource(modeNameText(o.mode)) + " — " + if (o.available) stringResource(R.string.mode_available)
+                    else stringResource(R.string.mode_unavailable, o.reasons.joinToString(" ") { r -> context.getString(modeReasonText(r)) }),
+                    style = MaterialTheme.typography.bodyMedium, color = if (o.available) Brand.GreenDark else Brand.InkSoft,
+                    modifier = Modifier.testTag("mode_" + o.mode.name),
+                )
             }
             Text(
                 stringResource(when (state.depthSupported) { true -> R.string.settings_depth_yes; false -> R.string.settings_depth_no; null -> R.string.settings_depth_unknown }),

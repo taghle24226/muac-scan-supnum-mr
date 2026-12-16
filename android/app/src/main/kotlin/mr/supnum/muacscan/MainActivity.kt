@@ -108,7 +108,7 @@ fun MuacScanNav(nav: NavHostController = rememberNavController()) {
         composable(Routes.HOME) {
             HomeScreen(onMeasure = { go(Routes.MEASURE) }, onHistory = { go(Routes.HISTORY) }, onSettings = { go(Routes.SETTINGS) })
         }
-        composable(Routes.MEASURE) { MeasurementFlow(onExit = back, forceCardMode = c.settings.forceCard()) }
+        composable(Routes.MEASURE) { MeasurementFlow(onExit = back, forceCardMode = c.settings.forceCard(), standalone = c.settings.standalone()) }
         composable(Routes.HISTORY) { HistoryScreen(onBack = back) }
         composable(Routes.SETTINGS) {
             SettingsScreen(onResearch = { go(Routes.RESEARCH) }, onAbout = { go(Routes.ABOUT) }, onTools = { go(Routes.TOOLS) }, onBack = back)

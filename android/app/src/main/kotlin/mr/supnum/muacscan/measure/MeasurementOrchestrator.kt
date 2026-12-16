@@ -6,6 +6,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import mr.supnum.muacscan.capture.CapturedFrame
+import mr.supnum.muacscan.capture.StandaloneCapture
+import mr.supnum.muacscan.core.card.StandaloneAruco
+import mr.supnum.muacscan.core.geometry.ArmFrameResult
+import mr.supnum.muacscan.core.geometry.ArmGeometry
+import mr.supnum.muacscan.core.geometry.WidthEstimator
+import mr.supnum.muacscan.core.pipeline.StandaloneMeasurement
 import mr.supnum.muacscan.core.card.ArucoDetector
 import mr.supnum.muacscan.core.card.CardScale
 import mr.supnum.muacscan.core.config.MeasurementConfig
@@ -55,6 +61,48 @@ class MeasurementOrchestrator(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            MeasurementResult.Rejected(RejectionReason.INFERENCE_FAILED, e.javaClass.simpleName)
+        }
+        timings.totalMs = (System.nanoTime() - t0) / 1_000_000
+        MeasurementOutcome(result, timings, diags.toList())
+    }
+
+    /**
+     * EXPERIMENTAL standalone ArUco: MobileSAM on each kept view, one after the other (never two at once), then the
+     * multi-view reconstruction. A view whose mask has no clear border at M is dropped (counted in the diagnostics);
+     * the geometry then decides if enough views remain. No time budget: every kept view is processed (the number of
+     * views is not reduced arbitrarily).
+     */
+    suspend fun measureStandalone(capture: StandaloneCapture): MeasurementOutcome = withContext(Dispatchers.Default) {
+        val t0 = System.nanoTime()
+        val timings = Timings()
+        val diags = arrayOfNulls<KeyframeDiagnostics>(capture.views.size)
+        val result = try {
+            val sam = segmenter()
+            val widths = WidthEstimator(config.geometry)
+            val views = ArrayList<StandaloneAruco.View>()
+            for ((i, kv) in capture.views.withIndex()) {
+                coroutineContext.ensureActive()
+                val arm = (ArmGeometry.frame(kv.shoulder, kv.elbow, kv.payload.height, config.landmarks) as? ArmFrameResult.Ok)?.frame ?: continue
+                var t = System.nanoTime()
+                val img = kv.payload
+                val image = YuvConverter.toArgb(img.y, img.u, img.v, img.width, img.height)
+                timings.conversionMs += (System.nanoTime() - t) / 1_000_000
+                t = System.nanoTime()
+                val seg = sam.segment(image, arm)
+                timings.segmentationMs += (System.nanoTime() - t) / 1_000_000
+                t = System.nanoTime()
+                val v = StandaloneAruco.viewFrom(kv.corners, seg.softMask, arm, widths)
+                timings.widthMs += (System.nanoTime() - t) / 1_000_000
+                diags[i] = KeyframeDiagnostics(v?.let { it.edgeLeft.distanceTo(it.edgeRight) }, if (v != null) 1 else 0, null, 0, null)
+                if (v != null) views += v
+            }
+            val t = System.nanoTime()
+            StandaloneMeasurement.run(views, capture.calibration, config).also { timings.fitMs = (System.nanoTime() - t) / 1_000_000 }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "standalone measurement failed", e)
             MeasurementResult.Rejected(RejectionReason.INFERENCE_FAILED, e.javaClass.simpleName)
         }
         timings.totalMs = (System.nanoTime() - t0) / 1_000_000

@@ -223,6 +223,9 @@ fun ResultScreen(record: MeasurementRecord, classification: Classification, onSa
             if (classification.needsTapeCheck) {
                 Notice("📏 " + stringResource(R.string.tape_check), MaterialTheme.colorScheme.error)
             }
+            if (record.mode == mr.supnum.muacscan.core.model.MeasurementMode.STANDALONE_ARUCO) {
+                Notice(stringResource(R.string.result_standalone_note), MaterialTheme.colorScheme.error)
+            }
             SectionCard(title = stringResource(R.string.result_gauge_label)) {
                 if (classification.color != ResultColor.NEUTRAL) {
                     MuacGauge(record.correctedMuacMm, record.uncertaintyMm, Modifier.fillMaxWidth())
@@ -261,6 +264,11 @@ fun RejectedScreen(result: MeasurementResult.Rejected, canExport: Boolean, onExp
         RejectionReason.INCONSISTENT_WIDTHS -> R.string.rejected_inconsistent
         RejectionReason.FIT_FAILED -> R.string.rejected_fit
         RejectionReason.INFERENCE_FAILED -> R.string.rejected_inference
+        RejectionReason.CALIBRATION_UNAVAILABLE -> R.string.rejected_calibration
+        RejectionReason.ARM_OR_CARD_MOVED -> R.string.rejected_moved
+        RejectionReason.CARD_TOO_FAR -> R.string.rejected_card_far
+        RejectionReason.COVERAGE_TOO_SMALL -> R.string.rejected_coverage
+        RejectionReason.IMPLAUSIBLE_SECTION -> R.string.rejected_section
     }
     ScreenScaffold(
         title = stringResource(R.string.rejected_title),
