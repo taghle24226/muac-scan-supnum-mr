@@ -260,4 +260,22 @@
     <string name="models_benchmark_failed">%1$s: فشل (%2$s)</string>
     <string name="models_benchmark_note">صورة اصطناعية بلا شخص: يقيس هذا الاختبار السرعة والذاكرة فقط، وليس الدقة. يتوقف كاشف الوضعية فيها أبكر مما في صورة حقيقية، لذا فزمنه أقل من الواقع.</string>
     <string name="models_share">مشاركة النتائج (CSV)</string>
+    <!-- Écran Diagnostic (outil de l'équipe, pas un message médical). Relecture par un arabophone recommandée. -->
+    <string name="diag_title">تشخيص (اختبار) — %1$d/ث — اللمس: عرض الكل / الأخطاء فقط</string>
+    <string name="diag_models_error">نماذج MediaPipe غير محمّلة: لا يمكن اكتشاف الذراع</string>
+    <string name="diag_tracking">تتبّع ARCore (حرّك الهاتف ببطء)</string>
+    <string name="diag_light">الإضاءة Y = %1$s (بين %2$s و%3$s)</string>
+    <string name="diag_no_person">لم يكتشف MediaPipe أي شخص (الكتف والمرفق الأيسران غير موجودين)</string>
+    <string name="diag_arm_ok">تم اكتشاف الذراع اليسرى (وضوح الكتف %1$s، المرفق %2$s)</string>
+    <string name="diag_low_visibility">الذراع اليسرى غير واضحة: الكتف %1$s، المرفق %2$s (الحد الأدنى %3$s)</string>
+    <string name="diag_too_short">الذراع صغيرة جدًا في الصورة: %1$s بكسل (الحد الأدنى %2$s بكسل)</string>
+    <string name="diag_sleeve">الكم: %1$s %% من القماش (الحد الأقصى %2$s %%)</string>
+    <string name="diag_distance">المسافة %1$s مم (بين %2$s و%3$s) · عمق موثوق %4$s بكسل (الحد الأدنى %5$d)</string>
+    <string name="diag_card">تم اكتشاف بطاقة ArUco</string>
+    <string name="diag_angle">الزاوية %1$s° (الحد الأقصى %2$s°)</string>
+    <string name="diag_blur">الوضوح %1$s (الحد الأدنى %2$s)</string>
+    <string name="diag_wrong_arm">الذراع اليمنى ظاهرة والذراع اليسرى غير ظاهرة (الكتف الأيسر %1$s، المرفق الأيسر %2$s): أدِر الطفل</string>
+    <string name="diag_elbow_hidden">المرفق الأيسر مخفي أو خارج الإطار (الكتف %1$s، المرفق %2$s، الحد الأدنى %3$s)</string>
+    <string name="diag_shoulder_hidden">الكتف الأيسر مخفي أو خارج الإطار (الكتف %1$s، المرفق %2$s، الحد الأدنى %3$s)</string>
+    <string name="diag_blur_unknown">الوضوح: يُقاس عند العثور على الذراع</string>
 </resources>
