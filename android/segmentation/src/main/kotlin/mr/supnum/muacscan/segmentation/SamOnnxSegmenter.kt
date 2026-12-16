@@ -36,6 +36,12 @@ class SamOnnxSegmenter(
     decoderModel: ByteArray,
     private val config: MeasurementConfig = MeasurementConfig.DEFAULT,
     options: OrtSession.SessionOptions = OrtSession.SessionOptions(),
+    /**
+     * Run option `memory.enable_memory_arena_shrinkage=cpu:0`: the CPU arena gives back its unused memory after each run.
+     * Same masks pixel for pixel (SamOnnxSegmenterTest); on iOS, which shares this ONNX Runtime, the peak fell from
+     * 782 to 456 MB (docs/pre_anthrovision/MOBILE_MEMORY_OPTIMIZATION.md).
+     */
+    shrinkArenaAfterRun: Boolean = true,
 ) : AutoCloseable {
     private val lock = ReentrantLock()
     @Volatile private var closed = false
@@ -47,6 +53,12 @@ class SamOnnxSegmenter(
     private val encoder = env.createSession(encoderModel, options)
     private val decoder = env.createSession(decoderModel, options)
     private val target = config.segmentation.samInputSize
+    private val runOptions: OrtSession.RunOptions? = if (shrinkArenaAfterRun) {
+        OrtSession.RunOptions().also { it.addRunConfigEntry("memory.enable_memory_arena_shrinkage", "cpu:0") }
+    } else null
+
+    private fun OrtSession.runWith(inputs: Map<String, OnnxTensor>): OrtSession.Result =
+        if (runOptions != null) run(inputs, runOptions) else run(inputs)
 
     /**
      * @param resizedArgb the image resized so that its longest side is [MeasurementConfig.Segmentation.samInputSize]
@@ -61,7 +73,7 @@ class SamOnnxSegmenter(
         val t0 = System.nanoTime()
         val tensor = SamTransforms.toTensor(resizedArgb, rw, rh, target)
         val embeddings: FloatArray = OnnxTensor.createTensor(env, FloatBuffer.wrap(tensor), longArrayOf(1, 3, target.toLong(), target.toLong())).use { input ->
-            encoder.run(mapOf("image" to input)).use { out ->
+            encoder.runWith(mapOf("image" to input)).use { out ->
                 val t = out[0] as OnnxTensor
                 val buf = t.floatBuffer
                 FloatArray(buf.remaining()).also { buf.get(it) }
@@ -80,7 +92,7 @@ class SamOnnxSegmenter(
             "orig_im_size" to OnnxTensor.createTensor(env, FloatBuffer.wrap(floatArrayOf(height.toFloat(), width.toFloat())), longArrayOf(2)),
         )
         val (logits, score) = try {
-            decoder.run(inputs).use { out ->
+            decoder.runWith(inputs).use { out ->
                 val masks = (out.get("masks").get() as OnnxTensor).floatBuffer
                 val iouBuf = (out.get("iou_predictions").get() as OnnxTensor).floatBuffer
                 val iou = FloatArray(iouBuf.remaining()).also { iouBuf.get(it) }
@@ -109,7 +121,7 @@ class SamOnnxSegmenter(
         try {
             encoder.close()
         } finally {
-            decoder.close()
+            try { decoder.close() } finally { runOptions?.close() }
         }
     }
 }

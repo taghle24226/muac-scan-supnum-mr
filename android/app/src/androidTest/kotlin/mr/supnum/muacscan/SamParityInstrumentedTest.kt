@@ -1,6 +1,7 @@
 package mr.supnum.muacscan
 
 import android.graphics.BitmapFactory
+import android.os.Debug
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -46,6 +47,7 @@ class SamParityInstrumentedTest {
     fun onDeviceOnnxRuntimeReproducesPyTorchMasks() {
         val cases = JSONObject(assets.open("sam_reference/index.json").bufferedReader().readText()).getJSONArray("cases")
         val raw = ArrayList<Double>(); val clean = ArrayList<Double>()
+        Log.i("SAM_PARITY", "android pss before sessions %d MB".format(Debug.getPss() / 1024))
         MobileSamSegmenter(context, config).use { seg ->
             for (i in 0 until cases.length()) {
                 val c = cases.getJSONObject(i)
@@ -56,8 +58,9 @@ class SamParityInstrumentedTest {
                 val r = seg.segment(Image(w, h, px), arm)
                 raw += iou(r.rawMask, mask("${name}_mask.png"))
                 clean += iou(r.mask, mask("${name}_mask_clean.png"))
-                Log.i("SAM_PARITY", "android $name: IoU raw=%.4f clean=%.4f score=%.3f enc=%dms dec=%dms post=%dms"
-                    .format(raw.last(), clean.last(), r.score, r.encoderMs, r.decoderMs, r.postMs))
+                // PSS = memory of the test process (app + ONNX Runtime) as Android counts it, in MB.
+                Log.i("SAM_PARITY", "android $name: IoU raw=%.4f clean=%.4f score=%.3f enc=%dms dec=%dms post=%dms pss=%dMB"
+                    .format(raw.last(), clean.last(), r.score, r.encoderMs, r.decoderMs, r.postMs, Debug.getPss() / 1024))
             }
         }
         Log.i("SAM_PARITY", "android min raw %.4f, min clean %.4f".format(raw.min(), clean.min()))
