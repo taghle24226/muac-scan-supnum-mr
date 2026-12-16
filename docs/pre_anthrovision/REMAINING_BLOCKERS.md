@@ -28,13 +28,17 @@ physique n'a été utilisé. Le bilan fonction par fonction est dans `FINAL_TECH
 - CoreML (Neural Engine) échoue sur l'encodeur avec ONNX Runtime 1.32.0 : à réessayer sur iPhone physique.
 - Reste : mémoire et durée réelles sur iPhone d'entrée de gamme (Instruments) et sur Android (Profiler).
 
-## 4. ArUco sans ARCore/ARKit — calcul prêt, capture non écrite
+## 4. ArUco sans ARCore/ARKit — dans l'app, à essayer sur téléphone
 
-- Calcul porté et identique en Python, Kotlin et Swift sur 15 cas simulés (`ARUCO_STANDALONE_REPORT.md`).
-- **Pas encore utilisable dans l'app** : il manque la capture sans ARCore/ARKit (CameraX/Camera2, AVFoundation) et la
-  lecture des intrinsèques d'usine. C'est un nouvel écran (design à autoriser) qui ne peut être vérifié qu'avec un
-  téléphone. Sur iPhone, la distorsion d'usine est une table radiale : conversion à écrire et tester.
-- Seuils proposés, à confirmer par la série B de la campagne physique.
+- **Fait (16/12/2026)** : écran de capture autonome Android (Camera2) et iPhone (AVFoundation), choix du mode dans
+  Paramètres avec la raison quand il est indisponible, refus expliqués, FR/AR (`ARUCO_STANDALONE_REPORT.md` §8).
+- **Bloqué sans téléphone** : lecture des vrais étalonnages d'usine, vraie table de distorsion de l'iPhone, bruit réel
+  des coins et des masques, vitesse de l'analyse en direct, taux de refus réel. La caméra arrière de l'émulateur Android ne
+  publie pas d'étalonnage d'usine, le simulateur iOS n'a pas de caméra : le mode y est (correctement) indisponible.
+- iPhone : il faut un iPhone avec au moins deux objectifs arrière (ou LiDAR) ; avec un seul objectif, Apple ne publie
+  pas la distorsion et le mode n'est pas proposé.
+- Seuils issus de simulations, **expérimentaux** : à confirmer par la série B de la campagne physique.
+- Limite connue : un mouvement latéral du bras peut être en partie pris pour de la profondeur (vues proches).
 
 ## 5. Licences et autorisations
 

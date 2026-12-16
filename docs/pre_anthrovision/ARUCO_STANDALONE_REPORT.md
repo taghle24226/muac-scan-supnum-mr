@@ -103,21 +103,71 @@ n'est connu qu'avec de vraies images.
 
 ## 7. Ce qui ne peut pas être vérifié sans téléphone
 
-- **Intrinsèques réelles** : Android `CameraCharacteristics.LENS_INTRINSIC_CALIBRATION` et `LENS_DISTORTION` (absents
-  sur certains téléphones → refus), à remettre à l'échelle de l'image analysée ; iPhone `AVCameraCalibrationData`, qui
-  donne une **table de distorsion radiale** et non k1–k3 (une conversion sera à écrire et à tester).
+- **Intrinsèques réelles** : Android `LENS_INTRINSIC_CALIBRATION` et `LENS_DISTORTION` (absents sur certains
+  téléphones → mode non proposé, raison affichée) ; iPhone `AVCameraCalibrationData` (table radiale, conversion écrite
+  et testée sur une table simulée). Les vraies valeurs ne se lisent que sur un téléphone.
 - Bruit réel des coins (flou, reflets, carte plastifiée), des bords de masque et des points épaule/coude.
 - Stabilité réelle de la carte contre le bras pendant le balayage.
 - Le comportement des seuils sur de vraies captures (taux de refus).
 
-## 8. Ce qui n'est PAS encore fait (et pourquoi)
+## 8. Intégration dans l'application (16/12/2026, autorisée par la coordination)
 
-- **La capture sans ARCore/ARKit** (caméra CameraX/Camera2 sur Android, AVFoundation sur iPhone, lecture des
-  intrinsèques d'usine) **n'est pas écrite**. Aujourd'hui, toutes les images de l'app viennent d'ARCore/ARKit. Ce
-  nouveau chemin de capture demande un nouvel écran (changement de design, à autoriser) et ne peut être vérifié
-  qu'avec un téléphone. Le calcul est prêt et testé ; il ne manque que l'arrivée des images.
-- Le mode n'est donc **pas proposé à l'utilisateur**. Quand il le sera, son résultat devra porter la mention
-  « expérimental » et ne jamais remplacer les modes de référence.
+Le mode est maintenant **dans l'app Android et iPhone**, sous le nom « ArUco autonome (expérimental) ». Il n'est
+**jamais choisi automatiquement** : l'utilisateur le choisit dans **Paramètres**, et seulement si le téléphone peut
+vraiment l'utiliser. S'il ne peut pas, la raison est affichée, et l'app ne passe **jamais** d'elle-même à un autre
+mode pendant une capture.
+
+| Où | Android | iPhone |
+|---|---|---|
+| Choix du mode, raisons | `core/capture/CaptureModes.kt`, `ui/common/ModeTexts.kt`, Paramètres | `CaptureModes.swift`, `ModeTexts` dans `StandaloneCaptureScreen.swift`, Paramètres |
+| Caméra sans ARCore/ARKit | `capture/StandaloneCamera.kt` (Camera2) | `Services/StandaloneCamera.swift` (AVFoundation) |
+| Analyse en direct | `capture/StandaloneCaptureController.kt` | `Services/StandaloneCaptureController.swift` |
+| Règles de la capture (commun) | `core/capture/StandaloneCaptureSession.kt` | `StandaloneCaptureSession.swift` |
+| Écran | `ui/capture/StandaloneCaptureScreen.kt` | `UI/StandaloneCaptureScreen.swift` |
+| Mesure finale (MobileSAM vue par vue) | `MeasurementOrchestrator.measureStandalone` | `MeasurementOrchestrator.measureStandalone` |
+
+### 8.1 Contrôles scientifiques, un par un
+
+| Point | Ce que fait l'app | Vérifié |
+|---|---|---|
+| Intrinsèques | Android : `LENS_INTRINSIC_CALIBRATION` (usine) lue **à chaque image** dans le résultat de capture, ramenée à l'image analysée (recadrage centré + échelle). iPhone : matrice intrinsèque livrée avec chaque image (`CameraIntrinsicMatrix`), sinon celle de `AVCameraCalibrationData` ramenée à l'image. Jamais estimée. | calcul : tests `CameraCalibration` (simulé) ; lecture réelle : téléphone |
+| Distorsion | Android : `LENS_DISTORTION` (k1, k2, k3, p1, p2), correction automatique du téléphone **coupée** ; si elle ne peut pas l'être → mode refusé. iPhone : table radiale d'Apple convertie en k1–k3, p1, p2 par moindres carrés ; si l'écart dépasse 0,3 px → refus (`CONVERSION_IMPRECISE`). Correction géométrique d'Apple coupée. | conversion : test Swift sur table connue (simulé) ; vraie table : iPhone |
+| 4 coins | détecteur ArUco en pleine résolution ; les 4 coins entrent dans la pose | tests de parité |
+| Taille physique du marqueur | 50,0 mm (`config.card.markerSideMm`), à vérifier au réglet sur l'impression | protocole §9 |
+| Pose de la caméra | PnP plan sur les 4 coins ; refus si écart de reprojection, ambiguïté ou inclinaison trop grands (« carte mal vue ») | tests (simulé) |
+| Stabilité du marqueur | la carte doit rester contre le bras : les rayons épaule/coude de toutes les vues doivent se croiser à moins de 10 mm ; 5 refus de suite → capture arrêtée (« le bras ou la carte bouge ») | test « carte déplacée » (simulé) |
+| Reconstruction multi-vues | 10 vues valides et 40° de tour (au plus 20 vues ; à 20, il faut au moins 30°) | test de balayage (simulé) |
+| Angles de capture | une nouvelle vue n'est gardée que si elle est à ≥ 4° de toutes les autres autour de l'axe du bras | test (simulé) |
+| Correction de profondeur | la carte et le bras **ne sont jamais supposés dans le même plan** : la profondeur du bras vient de la triangulation épaule/coude, pas de la carte | Monte Carlo §6 |
+| Cohérence des coordonnées | toutes les vues sont exprimées dans le repère de la carte ; mise au point verrouillée après la 1re vue ; si l'étalonnage change (focale > 0,5 %, centre > 2 px) → capture arrêtée | test « étalonnage changé » (simulé) |
+| Stabilité du bras | même contrôle des rayons que pour la carte | test (simulé) |
+| Conditions de refus | carte absente, trop petite, mal vue, bras invisible ou hors cadre, lumière, flou, manche, mouvement, couverture, temps (90 s), interruption | 15 tests Kotlin + 12 Swift + 8 tests d'écran Android |
+
+### 8.2 Ce que l'écran montre (toujours des valeurs réelles)
+
+Aperçu caméra ; carte, épaule, coude et point milieu dessinés sur l'image ; une consigne avec pictogramme et voix
+(FR/AR par la voix du téléphone, faute d'enregistrements) ; nombre de vues valides ; tour du bras en degrés
+(**« calculé après 2 vues »** tant qu'il n'est pas connu, jamais estimé) ; distance téléphone-carte ; écart de pose de
+la carte ; écart de mouvement ; lumière, netteté et manche avec leur seuil. Une valeur inconnue n'est pas affichée.
+
+### 8.3 Mémoire et modèles
+
+Pendant la capture : ArUco, pose (BlazePose Full / Apple Vision) et manche (Selfie Multiclass). **MobileSAM n'est
+lancé qu'après**, une vue à la fois, avec les optimisations mémoire inchangées (arène rendue après chaque image).
+Deux modèles lourds ne tournent jamais en même temps. Les images des vues gardées sont libérées après la mesure ; elles
+ne sont pas archivées, même en mode recherche (le ZIP garde les métadonnées et le résultat).
+
+### 8.4 Limites connues
+
+- Un mouvement **latéral** du bras dans le sens du déplacement du téléphone peut être en partie pris pour de la
+  profondeur quand les vues sont proches (le test utilise donc un déplacement le long du bras). La campagne physique
+  doit mesurer ce cas.
+- Les seuils (10 mm, 4°, 10 vues, 40°, plancher d'incertitude 3 mm) viennent de **simulations** : ils sont
+  **expérimentaux**. Chaque résultat de ce mode porte la mention « expérimental » et demande une vérification au ruban.
+- iPhone : la distorsion n'est publiée qu'avec la profondeur ; un iPhone à un seul objectif arrière ne peut pas
+  utiliser ce mode (raison affichée). Que la table d'Apple corresponde bien à l'objectif grand-angle utilisé doit être
+  vérifié sur un iPhone réel.
+- Rien de tout cela n'a été essayé sur un téléphone physique.
 
 ## 9. Protocole physique proposé (série B de la campagne)
 

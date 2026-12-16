@@ -3,6 +3,9 @@
 Aucune donnée pédiatrique n'a été utilisée. **Aucun modèle n'est validé chez l'enfant. L'application n'est pas prête
 pour un usage médical.** Aucun test n'a été fait sur un téléphone physique.
 
+**Nouveau (16/12/2026)** : l'écran de capture « ArUco autonome (expérimental) », sans ARCore ni ARKit, est dans
+l'app Android et iPhone. On le choisit dans **Paramètres** ; s'il n'est pas utilisable, la raison est affichée.
+
 **Commencer par** [FINAL_TECHNICAL_READINESS.md](FINAL_TECHNICAL_READINESS.md) : état PASS / FAIL / BLOCKED / NOT TESTED
 de chaque fonction, et la liste de ce qui demande une action humaine.
 
@@ -13,7 +16,7 @@ de chaque fonction, et la liste de ce qui demande une action humaine.
 | [ANDROID_IOS_TEST_MATRIX.md](ANDROID_IOS_TEST_MATRIX.md) | ce qui a été vérifié, et comment |
 | [MOBILE_MEMORY_OPTIMIZATION.md](MOBILE_MEMORY_OPTIMIZATION.md) | mémoire de MobileSAM, optimisations, protocole Instruments |
 | [ORT_IOS_BUILD_GUIDE.md](ORT_IOS_BUILD_GUIDE.md) | compilation reproductible d'ONNX Runtime iOS, sans télémétrie |
-| [ARUCO_STANDALONE_REPORT.md](ARUCO_STANDALONE_REPORT.md) | mesure ArUco sans ARCore/ARKit (expérimental, simulé) |
+| [ARUCO_STANDALONE_REPORT.md](ARUCO_STANDALONE_REPORT.md) | mode ArUco autonome sans ARCore/ARKit : méthode, écran Android et iPhone, contrôles, limites (expérimental, jamais essayé sur téléphone) |
 | [REAL_DEVICE_INSTALLATION_GUIDE.md](REAL_DEVICE_INSTALLATION_GUIDE.md) | installer l'APK Android et l'app iPhone, premiers tests |
 | [PHYSICAL_TEST_PROTOCOL.md](PHYSICAL_TEST_PROTOCOL.md) | essais sur objets, pilote, faisabilité (pas une validation clinique) |
 | [PHYSICAL_TEST_PILOT.csv](PHYSICAL_TEST_PILOT.csv) / [PHYSICAL_TEST_CAMPAIGN.csv](PHYSICAL_TEST_CAMPAIGN.csv) | 40 et 720 lignes à remplir sur place (résultats vides) |

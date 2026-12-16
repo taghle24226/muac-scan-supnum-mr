@@ -11,8 +11,9 @@ d'usage médical.
 
 ### Ce qui est prêt
 
-- Fichier : `android/app/build/outputs/apk/offline/debug/app-offline-debug.apk` (92 Mo, construit le 16/12/2026).
-- Empreinte SHA-256 : `098b2fae7e72165fa1092646e783fb9871bf8e436fcb003379668ed13912d236`
+- Fichier : `android/app/build/outputs/apk/offline/debug/app-offline-debug.apk` (92 083 545 octets, construit le
+  16/12/2026, **avec le mode ArUco autonome**).
+- Empreinte SHA-256 : `a344886d86928bed049af3775bdc666124b4baa23af066aa656730ad90e94db8`
   (une nouvelle compilation donne une autre empreinte : c'est normal).
 - Permissions : **caméra** et **vibration** seulement. **Aucune permission Internet** (vérifié avec `aapt2`).
 - Version 0.1.0, Android 7.0 (API 24) minimum, processeurs **arm64** seulement.
@@ -24,8 +25,9 @@ d'usage médical.
 - **Mesure sans carte** : téléphone avec ARCore **et** l'API Depth (liste Google « ARCore supported devices »,
   colonne Depth). L'app le vérifie au premier lancement.
 - **Mode carte** : ARCore sans Depth suffit (carte ArUco imprimée).
-- Sans ARCore : l'app s'ouvre, mais la capture n'est pas possible aujourd'hui (le mode ArUco autonome n'a pas encore
-  d'écran de capture, voir `ARUCO_STANDALONE_REPORT.md`).
+- **Sans ARCore** : mode **ArUco autonome (expérimental)**, si le téléphone publie l'étalonnage d'usine de sa caméra
+  (Android 9 ou plus). L'app le vérifie elle-même : **Paramètres → Modes de capture sur ce téléphone** dit pour chaque
+  mode « Disponible » ou la raison exacte.
 
 ### Installation (méthode 1, avec le Mac et un câble)
 
@@ -68,6 +70,9 @@ Le téléphone doit apparaître dans la liste, puis « Success » s'affiche.
 - Compilation **pour un vrai iPhone** vérifiée le 16/12/2026, **sans signature** (`BUILD SUCCEEDED`, Release, arm64).
   La signature avec votre compte et l'installation restent à faire par vous.
 - iPhone avec iOS 16 ou plus récent. Sans LiDAR, l'app utilise le mode carte.
+- Mode **ArUco autonome (expérimental)**, sans ARKit : demande un iPhone avec **au moins deux objectifs arrière** ou le
+  LiDAR (Apple ne publie la distorsion de l'objectif qu'avec la profondeur). Avec un seul objectif arrière, le mode
+  n'est pas proposé et Paramètres en donne la raison. Procédure d'essai : partie D.
 
 ### Ce qu'il faut
 
@@ -146,6 +151,28 @@ Pour chaque téléphone, noter le résultat dans `PHYSICAL_TEST_PILOT.csv` (une 
 7. **Historique et export CSV** : la mesure apparaît, le CSV s'ouvre.
 8. Si l'app se ferme toute seule : noter le modèle du téléphone, l'étape, et envoyer le journal
    (Android : `adb logcat -d > journal.txt` ; iPhone : Xcode → **Window → Devices and Simulators** → **Open Console**).
+
+## Partie D — Essayer le mode ArUco autonome (sans ARCore ni ARKit)
+
+Matériel : la carte ArUco imprimée (`docs/carte_aruco_50mm.pdf`, vérifier au réglet que le carré noir fait 50,0 mm),
+du ruban adhésif, un tube ou un bras d'adulte volontaire (jamais un enfant).
+
+1. **Paramètres** (Android : bouton Paramètres de l'accueil ; iPhone : idem) → descendre à **Modes de capture sur ce
+   téléphone**. Noter ce qui est écrit pour les 3 modes (photo d'écran). Si « ArUco autonome » est indisponible, la
+   raison est donnée : la noter, le test s'arrête là pour ce téléphone (c'est un résultat utile).
+2. S'il est disponible : toucher **ArUco autonome (expérimental)**. L'accueil affiche « Mode : carte ArUco sans ARCore
+   (expérimental) ».
+3. Fixer la carte **contre** le tube ou le bras, à mi-hauteur, bien à plat. Elle ne doit plus bouger.
+4. **Nouvelle mesure** → fiche (nom fictif) → consentement → **Commencer la mesure**.
+5. Tenir le téléphone à 40–60 cm, carte et bras (épaule → coude) visibles. Suivre la consigne en haut de l'écran.
+   Quand elle dit « Tournez lentement autour du bras », se déplacer lentement autour : le compteur **Vues valides**
+   monte jusqu'à 10 et **Tour du bras** jusqu'à 40°.
+6. Noter : le résultat ou le motif de refus, le nombre d'images/s affiché en bas, le temps total.
+7. Essais de refus volontaires (un à la fois) : cacher la carte ; bouger la carte pendant le tour ; mettre une manche ;
+   éteindre la lumière ; recevoir un appel ou verrouiller le téléphone (les vues doivent être effacées) ; toucher
+   **Retour** pendant la capture. Chaque fois, l'écran doit dire pourquoi, sans donner de mesure.
+8. Comparer au ruban. Le résultat porte toujours la mention « expérimental » : c'est voulu.
+9. Pour revenir au mode habituel : **Paramètres → Automatique**.
 
 Rappel : ces essais portent sur des **objets**. Aucune mesure d'enfant tant que la validation scientifique et
 l'autorisation éthique ne sont pas obtenues.
